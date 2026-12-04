@@ -10,14 +10,15 @@ Ada dua tahap muat yang terpisah: **splash beranda** (`index.html`) dan **muat g
  HTML #splash tampil ─► splash.js (skrip klasik SINKRON tepat setelah markup, agar langsung terlukis)
    INTRO 2,4 s: ilustrasi layar-muat*.webp (contain + latar blur), bar terisi, efek: riak portal,
                 sapuan judul, kilau, mata & dada Nara menyala, kedip, balon kata
-   OUTRO 0,6 s: zoom ke portal ─► beranda
+   MENUNGGU   : tidak pernah masuk otomatis, pemain harus menekan MULAI GAME
+   OUTRO 0,6 s: (setelah ditekan) zoom ke portal ─► beranda
    waktu = jam dinding, berhenti hanya saat tab tersembunyi
 ```
 
 | Situasi | Perilaku |
 | :-- | :-- |
 | Halaman belum `load` di 2,4 s | Bar tertahan di 95% (maks 15 s) |
-| MULAI GAME / Enter / Spasi / Esc | Masuk lebih cepat |
+| MULAI GAME / Enter / Spasi / Esc | Satu-satunya cara masuk (sebelum beranda siap: ditunda sampai siap) |
 | Pointer / sentuh | Paralaks, partikel `#splash-motes`, percikan, Nara bereaksi |
 | `prefers-reduced-motion` | Layar statis 3 s |
 | Tanpa JS | `hidden`, beranda langsung tampil |

@@ -6,7 +6,7 @@
 
 | Halaman | Skrip | Untuk |
 | :-- | :-- | :-- |
-| `index.html` | `splash.js` (sinkron), `landing.js`, `peta3d.js` | Beranda: splash 3 detik, enam pos, diorama peta 3D, info guru & privasi |
+| `index.html` | `splash.js` (sinkron), `landing.js`, `peta3d.js` | Beranda: splash (menunggu klik MULAI GAME), enam pos, diorama peta 3D, info guru & privasi |
 | `play.html` | Skrip klasik A/B lalu modul `world3d.js`, `app.js` | Aplikasi siswa |
 | `admin.html` | `admin.js`, `admin-rekap.js`, `xlsx.js` | Panel guru |
 

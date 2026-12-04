@@ -4,12 +4,14 @@
  * sebelum beranda (Three.js, diorama, kartu pos) selesai dimuat. Tanpa JavaScript, #splash tetap `hidden`
  * dan beranda langsung terbuka.
  *
- * Urutan waktu (INTRO + OUTRO = 3 detik, dihitung sejak ilustrasi tampil; berhenti saat tab tersembunyi):
+ * Urutan waktu (dihitung sejak ilustrasi tampil; berhenti saat tab tersembunyi):
  *   0–2,4 s  gambar masuk, riak portal, kilau judul, Nara berkedip & menyapa, bilah muat 0→100%
- *   2,4–3 s  kamera melaju masuk portal, lalu beranda terbuka
+ *   lalu     layar pembuka menunggu: TIDAK pernah masuk otomatis, pemain sendiri yang menekan MULAI GAME
+ *   +0,6 s   setelah ditekan, kamera melaju masuk portal, lalu beranda terbuka
  * Interaksi: kursor/jari menggerakkan paralaks dan menyibak butir cahaya, klik/ketuk memercikkan cahaya,
  * Nara bereaksi saat disentuh. MULAI GAME, Enter, Spasi, atau Esc langsung masuk tanpa menunggu.
- * Bila beranda belum selesai dimuat pada 2,4 s, bilah tertahan di 95% sampai siap (paling lama 15 s).
+ * Bila beranda belum selesai dimuat pada 2,4 s, bilah tertahan di 95% sampai siap (paling lama 15 s);
+ * MULAI GAME yang ditekan sebelum siap ditunda sampai beranda siap.
  * Lapisan efeknya (riak, kilau, mata, balon) ada di theme.css, diletakkan dalam persen ilustrasi.
  */
 (function () {
@@ -30,7 +32,7 @@
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var touch = matchMedia('(pointer: coarse)').matches;
 
-  var INTRO = 2400, OUTRO = 600; // total 3 detik
+  var INTRO = 2400, OUTRO = 600; // intro bilah muat, animasi keluar setelah MULAI GAME
   var STAGES = [
     [0, 'Menyiapkan Kepulauan NUTRANTARA…'],
     [0.34, 'Menanam jagung, kedelai, dan pepaya…'],
@@ -75,7 +77,7 @@
     fill.style.width = n + '%';
     pct.textContent = n + '%';
     bar.setAttribute('aria-valuenow', String(n));
-    if (n >= 100) { splash.classList.add('is-full'); text.textContent = 'Siap berangkat!'; return; }
+    if (n >= 100) { splash.classList.add('is-full'); text.textContent = 'Siap berangkat! Tekan MULAI GAME untuk masuk.'; return; }
     if (waiting) return;
     for (var s = STAGES.length - 1; s >= 0; s--) {
       if (p >= STAGES[s][0]) {
@@ -251,7 +253,7 @@
         var eased = 1 - Math.pow(1 - k, 1.5);
         setProgress(loaded ? eased : Math.min(eased, 0.95));
         if (!blinked && t > 1400) { blinked = true; blink(); }
-        if (k >= 1) enter();
+        // Sengaja tidak masuk otomatis: beranda baru terbuka saat pemain menekan MULAI GAME.
       }
       parallax(dt);
       drawFx(dt);
