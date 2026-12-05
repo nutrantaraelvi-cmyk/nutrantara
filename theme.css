@@ -1241,6 +1241,11 @@ body.in-world .boss-panel{top:178px;max-height:calc(100vh - 196px)}
 .music-btn:focus-visible,.music-panel input:focus-visible{outline:3px solid #1fc3d3;outline-offset:2px}
 .music-panel{order:-1;width:min(290px,calc(100vw - 28px));background:#fffaf0;border:3px solid #f5b72b;border-radius:14px;padding:12px 14px;box-shadow:0 8px 22px rgba(60,40,20,.25);color:#3b2a1a;font-size:12px}
 .music-panel[hidden]{display:none}
+.music-bar{display:flex;gap:6px;align-items:center}
+.music-mute{width:40px;height:40px;border-radius:50%;border:2px solid #9a5b2e;background:#fffaf0;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(60,40,20,.22)}
+.music-mute[data-on="true"]{border-color:#1fc3d3;background:#e6fbfd}
+.music-mute:disabled{opacity:.55;cursor:not-allowed}
+.music-mute:focus-visible{outline:3px solid #1fc3d3;outline-offset:2px}
 .music-now{margin:0 0 10px;display:grid;gap:2px}
 .music-now small{font:10px var(--mono);letter-spacing:.12em;color:#7a644e}
 .music-now b{font:700 16px var(--display);color:#7a3f1c}
@@ -1352,3 +1357,85 @@ body.in-world .music-ctl{bottom:12px;right:14px}
 @media (max-width:700px){.isl-head{flex-wrap:wrap}.isl-spot{width:34px;height:34px}}
 @media (prefers-reduced-motion:reduce){.isl-mist,.isl-sway,.isl-flow,.isl-fall,.isl-beam path,.isl-glow,.isl-pulse,.isl-smoke{animation:none}}
 @media print{.isl-world,.card-island{display:none}}
+
+/* Aksesibilitas (Agent 5, Des 2026): cincin fokus papan ketik yang seragam untuk kontrol alur masuk, lobi, dan panel guru yang belum punya gaya fokus sendiri. */
+.swatch.on{outline:2px solid #3b2a1a;outline-offset:2px}
+.auth-tabs button:focus-visible,.pass-toggle:focus-visible,.swatch:focus-visible,.link-button:focus-visible,.party-go:focus-visible,.party-join button:focus-visible,.more summary:focus-visible,.more-menu button:focus-visible,.admin-chat .icon-button:focus-visible,.admin-rubric select:focus-visible{outline:3px solid #0f93a6;outline-offset:2px}
+
+/* ---------- Halaman awal: Tujuan Pembelajaran (play.html, sebelum login) ---------- */
+.tujuan-card{width:min(640px,100%);margin:auto}
+.tujuan-kicker{margin:0;font:700 12px/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--wood)}
+.tujuan-card h1{font-family:var(--display);font-size:clamp(28px,4vw,36px);line-height:1.1;margin:4px 0 6px;color:var(--maroon)}
+.tujuan-lead{margin:0 0 14px;color:#3b2a1a;font-size:14px}
+.tujuan-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px}
+.tujuan-list li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;padding:12px 14px;border:1px solid rgba(154,91,46,.22);border-radius:12px;background:#fff8ea}
+.tujuan-no{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--leaf);color:#fff;font:800 18px var(--display)}
+.tujuan-list h2{margin:0 0 4px;font-family:var(--display);font-size:17px;line-height:1.25;color:#2b2118}
+.tujuan-list p{margin:0;font-size:13.5px;line-height:1.55;color:#3b2a1a}
+.tujuan-list .tujuan-pos{margin-top:6px;display:inline-block;padding:2px 10px;border-radius:99px;background:rgba(245,183,43,.25);font-size:12px;font-weight:700;color:var(--wood)}
+.tujuan-tanya{padding:12px 14px;border-left:4px solid var(--gold);border-radius:0 10px 10px 0;background:rgba(143,216,245,.18);margin-bottom:6px}
+.tujuan-tanya h2{margin:0 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--wood)}
+.tujuan-tanya p{margin:0;font-size:14px;line-height:1.55;font-style:italic;color:#2b2118}
+/* Pengarahan Nara, bukti keberhasilan, dan alur ekspedisi */
+.tujuan-nara{border-radius:12px;margin:6px 0 12px;background:rgba(255,243,220,.75)}
+.tujuan-nara .nara-avatar{width:40px;height:40px}
+.tujuan-nara p{font-size:14px;line-height:1.55}
+.tujuan-tanya + .tujuan-lead{margin-top:14px}
+.tujuan-list .tujuan-bukti{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(47,163,107,.09);border:1px dashed rgba(47,163,107,.35);font-size:13px}
+.tujuan-alur-title{margin:4px 0 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--wood)}
+.tujuan-alur{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;counter-reset:alur}
+.tujuan-alur li{counter-increment:alur;padding:10px;border-radius:10px;background:#fff8ea;border:1px solid rgba(154,91,46,.22);display:grid;gap:2px;font-size:12.5px;line-height:1.35;color:#3b2a1a}
+.tujuan-alur li b::before{content:counter(alur) ". ";color:var(--leaf)}
+.tujuan-alur li b{font-family:var(--display);font-size:14px;color:#2b2118}
+.tujuan-note{margin:0;font-size:12px;color:#6b5641;font-style:italic}
+@media (max-width:560px){.tujuan-alur{grid-template-columns:1fr 1fr}}
+.tujuan-card .button{margin-top:14px;justify-content:center;text-align:center;font-size:15px}
+.phase-tujuan{align-items:start}
+@media (min-height:760px){.phase-tujuan{align-items:center}}
+/* Panel guru: notifikasi segel yang dibatalkan server (ide #7). Status tidak hanya dibedakan warna: ada ikon ⚠ dan label BARU. */
+.seal-alerts{border-color:#e2553f;background:rgba(255,236,224,.85)}
+.seal-alerts .panel-heading span{color:#b3361f;font-weight:700}
+.seal-alert-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.seal-alert-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:rgba(255,250,240,.9)}
+.seal-alert-list li.new{border-color:#e2553f;box-shadow:inset 4px 0 0 #e2553f}
+.seal-alert-list li div{display:grid;gap:2px;font-size:13px}
+.seal-alert-list li span{color:#5a4632}
+.seal-alert-list time{font:11px var(--mono);color:var(--muted)}
+.seal-alert-list .more-note{display:block;font-size:12px;color:var(--muted)}
+.seal-alert-list button:focus-visible{outline:3px solid #0f93a6;outline-offset:2px}
+/* Perjalanan cepat & tunggangan (play.html #travel-dialog, app.js). Status tidak hanya warna: ikon + teks (📍 🔒 ✓ ⏳). */
+.travel-dialog{width:min(560px,calc(100% - 24px));max-height:88vh;overflow:auto;border:3px solid #f5b72b;border-radius:18px;padding:16px 18px;background:#fffaf0;color:#2b2118;box-shadow:0 20px 50px rgba(60,40,20,.35)}
+.travel-dialog::backdrop{background:rgba(20,40,50,.45)}
+.travel-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.travel-head h2{margin:0;font:700 22px var(--display)}
+.travel-desc,.travel-wait{margin:6px 0;font-size:13px;color:#5a4632}
+.travel-wait{font-weight:700;color:#0f6f7d}
+.travel-list{list-style:none;margin:8px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.travel-list li{display:grid;gap:4px}
+.travel-list button,.travel-mount{display:grid;gap:2px;text-align:left;width:100%;padding:9px 11px;border:2px solid rgba(154,91,46,.3);border-radius:12px;background:#fff3dc;color:inherit;font:inherit;cursor:pointer}
+.travel-list li.open button{border-color:#1fc3d3;background:#e9fbfd}
+.travel-list li.here button{border-style:dashed}
+.travel-list button[aria-disabled=true],.travel-mount[aria-disabled=true]{cursor:not-allowed;opacity:.7}
+.travel-list small,.travel-mount small{font-size:11px;color:#6b5540}
+.travel-list span{font-size:11px;color:#5a4632}
+.travel-sub{margin:4px 0 6px;font:700 15px var(--display)}
+.travel-mounts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.travel-mount[aria-pressed=true]{border-color:#2fa36b;background:#e7f7ee;box-shadow:inset 0 0 0 1px #2fa36b}
+.travel-mount[aria-pressed=true] b::after{content:' ✓'}
+.travel-msg{min-height:1.2em;margin:10px 0 0;font-size:13px;font-weight:600}
+.travel-list button:focus-visible,.travel-mount:focus-visible,.travel-chip:focus-visible,#travel-close:focus-visible{outline:3px solid #0f93a6;outline-offset:2px}
+.travel-chip{cursor:pointer;font:inherit}
+
+/* Beranda: pertanyaan penggerak tepat di bawah hero, dengan tujuan pembelajaran & bukti keberhasilan */
+.question{margin:10px auto 48px}
+.question .loop{margin-bottom:28px}
+.goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;text-align:left}
+.goal-card{padding:20px 22px;border:1px solid rgba(154,91,46,.22);border-radius:14px;background:#fffdf8;box-shadow:0 8px 22px rgba(120,70,20,.06);display:grid;gap:8px;align-content:start}
+.goal-tag{margin:0;font:700 12px/1.4 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--wood)}
+.goal-tag span{display:inline-block;margin-right:6px;padding:2px 10px;border-radius:99px;background:var(--leaf);color:#fff}
+.goal-card h3{margin:0;font-family:var(--display);font-size:20px;line-height:1.25;color:var(--maroon)}
+.goal-card > p:not(.goal-tag){margin:0;font-size:14.5px;line-height:1.6;color:#3b2a1a}
+.goal-proof{margin-top:4px;padding:12px 14px;border-radius:10px;border:1px dashed rgba(47,163,107,.4);background:rgba(47,163,107,.08)}
+.goal-proof strong{display:block;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--green)}
+.goal-proof p{margin:4px 0 0;font-size:14px;line-height:1.55;color:#2b2118}
+@media (max-width:760px){.goal-grid{grid-template-columns:1fr}}

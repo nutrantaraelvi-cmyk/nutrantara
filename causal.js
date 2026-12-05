@@ -486,7 +486,7 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
     if (!ts() || !Array.isArray(ts().deck) || !ts().deck.length) {
       const per = Math.max(1, Math.floor(S.deal / LK.length));
       const deck = shuffle(LK.flatMap((lens) => shuffle(S.cards.map((c, i) => [c, i]).filter(([c]) => c.lens === lens)).slice(0, per).map(([, i]) => i)));
-      game.updateActivity(it.pos, (a) => { a.siaran = { deck, done: [], wrong: 0, best: 0 }; });
+      game.updateActivity(it.pos, (a) => { a.siaran = { deck, done: [], wrong: 0, streak: 0 }; });
     }
     const gateOf = (k) => (TEAM() ? TEAM().check(it.pos, 'card', null, k) : { ok: true });
     const ownerOf = (k) => (TEAM() ? TEAM().tag(it.pos, 'card', null, k) : '');
@@ -546,7 +546,7 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         const stars = starsFor(s.wrong || 0);
         const already = Boolean(game.activityState(it.pos).stations.siaran);
         if (!already) game.updateActivity(it.pos, (a) => { if (a.siaran) a.siaran.stars = stars; a.stations.siaran = true; }, 'menuntaskan Menara Siaran');
-        el.querySelector('.ms-studio').innerHTML = `<div class="sg-result"><p class="lab-stars">${starText(stars)}</p><p><b>Semua berita diperiksa!</b> Salah lensa: ${s.wrong || 0} · streak terbaik: ${s.best || 0}</p></div>`;
+        el.querySelector('.ms-studio').innerHTML = `<div class="sg-result"><p class="lab-stars">${starText(stars)}</p><p><b>Semua berita diperiksa!</b> Salah lensa: ${s.wrong || 0} · streak terbaik: ${s.streak || 0}</p></div>`;
         el.querySelector('.ms-lenses').hidden = true;
         el.querySelector('.sg-wait').textContent = '';
         fb.innerHTML = '<b class="ok">✓ Kunci menara:</b> sebelum menyiarkan "A menyebabkan B", periksa apakah faktor lain ikut berubah, apakah buktinya cukup banyak dan lama, dan apakah itu hasil uji atau hanya hubungan. Kesimpulan yang jujur menyebut batas buktinya.';
@@ -573,7 +573,8 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
           if (air) { tower.classList.remove('live'); void tower.offsetWidth; tower.classList.add('live'); }
           btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit');
           fb.innerHTML = `<b class="ok">✓ ${esc(L[lens].label)}.</b> ${esc(c.why)}${c.fix ? `<span class="ms-fix"><b>Siaran jujur:</b> “${esc(c.fix)}”</span>` : ''}`;
-          game.updateActivity(it.pos, (a) => { if (!a.siaran.done.includes(k)) a.siaran.done.push(k); a.siaran.best = Math.max(a.siaran.best || 0, streak); }, `memeriksa berita dengan lensa ${L[lens].label}${g.takeover ? ' (mengambil alih)' : ''}`);
+          // Rekor beruntun disimpan sebagai `streak`, bukan `best`: rpg-data.js membaca `best` sebagai bintang.
+          game.updateActivity(it.pos, (a) => { if (!a.siaran.done.includes(k)) a.siaran.done.push(k); a.siaran.streak = Math.max(a.siaran.streak || 0, streak); }, `memeriksa berita dengan lensa ${L[lens].label}${g.takeover ? ' (mengambil alih)' : ''}`);
           skip = skip.filter((x) => x !== k);
           setTimeout(() => { busy = false; if (el.isConnected) showCard(); }, reduced() ? 60 : 1100);
         } else {

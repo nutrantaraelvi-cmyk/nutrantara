@@ -35,13 +35,57 @@
     <script type="module" src="shop.js"></script>
   </head>
   <body class="app" data-phase="boot">
+    <div class="phase phase-tujuan phase-auth" id="phase-tujuan" hidden>
+      <div class="auth-sky" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b></div>
+      <main class="tujuan-card auth-card" aria-labelledby="tujuan-title">
+        <a class="wordmark" href="index.html" aria-label="Kembali ke beranda NUTRANTARA"><span class="wordmark-mark" aria-hidden="true">N</span><span><strong>NUTRANTARA</strong><small>MISI PANGAN NUSANTARA</small></span></a>
+        <p class="tujuan-kicker">Biologi SMA Kelas XI · Sistem Pencernaan pada Manusia</p>
+        <h1 id="tujuan-title">Tujuan Pembelajaran</h1>
+        <div class="nara-message tujuan-nara">
+          <div class="nara-avatar" aria-hidden="true"><span>◉</span><i></i></div>
+          <div><strong>NARA <span>· PENGARAHAN EKSPEDISI</span></strong>
+          <p>Halo, penjelajah! Aku Nara, robot penjaga Arsip Pangan Nusantara. Arsip itu tercerai-berai di <b>enam pos</b> kepulauan terapung. Setiap misi yang kamu selesaikan menghasilkan <b>bukti</b>. Kumpulkan bukti itu, karena kita memakainya untuk menjawab satu pertanyaan besar.</p></div>
+        </div>
+        <div class="tujuan-tanya">
+          <h2>Misi utama · Pertanyaan penggerak</h2>
+          <p>Bagaimana kita merancang satu porsi menu berbahan pangan lokal untuk siswa SMA di lingkungan sekolah dengan mempertimbangkan komposisi, porsi, dan fungsi zat gizi berdasarkan bukti?</p>
+        </div>
+        <p class="tujuan-lead">Setelah menyelesaikan ekspedisi NUTRANTARA, kamu diharapkan mampu:</p>
+        <ol class="tujuan-list">
+          <li>
+            <span class="tujuan-no" aria-hidden="true">1</span>
+            <div><h2>Menganalisis data pangan dan proses pencernaan</h2>
+            <p>Di Pos 1–5 kamu memilah bukti, membandingkan angka, membedakan pencernaan dan penyerapan, serta memeriksa hubungan sebab akibat dan asumsi di balik sebuah klaim.</p>
+            <p class="tujuan-bukti"><b>Bukti keberhasilan:</b> jawaban analitis di <b>Paspor</b> dan soal individu berbasis stimulus baru di <b>Proyek PjBL</b>. Kamu memakai data yang relevan, menautkan data dengan kesimpulan, dan menyebutkan keterbatasan bukti.</p>
+            <p class="tujuan-pos">Pos 1–5 · Paspor · Proyek PjBL</p></div>
+          </li>
+          <li>
+            <span class="tujuan-no" aria-hidden="true">2</span>
+            <div><h2>Merancang prototipe menu sehat berbasis pangan lokal</h2>
+            <p>Di Pos 6 kamu menetapkan sasaran, memilih bahan dan porsi, menghitung perkiraan gizi, memberi alasan, lalu merevisi rancangan.</p>
+            <p class="tujuan-bukti"><b>Bukti keberhasilan:</b> produk awal dan hasil revisi berupa spesifikasi atau kartu menu yang memuat sumber data, perhitungan per porsi, masukan, dan alasan perubahan.</p>
+            <p class="tujuan-pos">Pos 6 · Dapur Juara</p></div>
+          </li>
+        </ol>
+        <h2 class="tujuan-alur-title">Alur ekspedisimu</h2>
+        <ol class="tujuan-alur">
+          <li><b>Jelajahi</b><span>Datangi pos dan temukan arsip</span></li>
+          <li><b>Kumpulkan bukti</b><span>Selesaikan misi dan tantangan</span></li>
+          <li><b>Segel pos</b><span>Tulis alasan berbasis bukti</span></li>
+          <li><b>Rancang &amp; revisi</b><span>Susun menu, terima masukan, perbaiki</span></li>
+        </ol>
+        <p class="tujuan-note">Semua angka gizi di Pos 1–5 adalah data simulasi untuk latihan analisis, bukan saran gizi.</p>
+        <button type="button" class="button button-primary full-width" id="tujuan-next">Saya siap berangkat bersama Nara ↗</button>
+      </main>
+    </div>
+
     <div class="phase phase-auth" id="phase-auth" hidden>
       <div class="auth-sky" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b></div>
       <div class="auth-card">
         <a class="wordmark" href="index.html" aria-label="Kembali ke beranda NUTRANTARA"><span class="wordmark-mark" aria-hidden="true">N</span><span><strong>NUTRANTARA</strong><small>MISI PANGAN NUSANTARA</small></span></a>
         <div class="auth-tabs" role="tablist" aria-label="Masuk atau daftar">
           <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="form-login">Masuk</button>
-          <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="form-register">Daftar akun</button>
+          <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="form-register" tabindex="-1">Daftar akun</button>
         </div>
         <form id="form-login" class="auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
           <h1>Selamat datang kembali, <em>penjelajah.</em></h1>
@@ -74,10 +118,10 @@
       </div>
     </div>
 
-    <div class="phase phase-loading" id="phase-loading" hidden aria-live="polite">
+    <div class="phase phase-loading" id="phase-loading" hidden>
       <div class="load-islands" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="load-nara" aria-hidden="true"><div class="load-nara-body"><i></i><i></i></div><div class="load-nara-leaf"></div><div class="load-nara-ring"></div></div>
-      <p class="load-step" id="load-step">Menyiapkan ekspedisi…</p>
+      <p class="load-step" id="load-step" role="status" aria-live="polite">Menyiapkan ekspedisi…</p>
       <div class="load-bar" role="progressbar" aria-label="Memuat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="load-fill"></i></div>
       <p class="load-tip" id="load-tip"></p>
     </div>
@@ -339,5 +383,14 @@
       <footer class="site-footer"><span>© NUTRANTARA <b>·</b> MATERI UJI KELAS</span><span>VERSI PROTOTIPE <span id="app-version"></span> <b>·</b> MULTIPEMAIN KELAS</span></footer>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog class="travel-dialog" id="travel-dialog" aria-labelledby="travel-title" aria-describedby="travel-desc">
+      <div class="travel-head"><h2 id="travel-title">🧭 Perjalanan cepat</h2><button type="button" class="icon-button" id="travel-close" aria-label="Tutup perjalanan cepat">×</button></div>
+      <p id="travel-desc" class="travel-desc">Pilih desa yang sudah pernah kamu kunjungi. Titik baru terbuka setelah kamu berjalan ke sana. Tunggu 30 detik di antara dua perjalanan.</p>
+      <p class="travel-wait" id="travel-wait" role="status"></p>
+      <ul class="travel-list" id="travel-list"></ul>
+      <h3 class="travel-sub">Tunggangan</h3>
+      <div class="travel-mounts" id="travel-mounts" role="group" aria-label="Pilih tunggangan"></div>
+      <p class="travel-msg" id="travel-msg" role="status" aria-live="polite"></p>
+    </dialog>
   </body>
 </html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demo Gameplay NUTRANTARA — Jawaban Salah</title>
+<style>
+  :root { --teal:#1fc3d3; --gold:#f5b72b; --cokelat:#3b2a1a; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family: system-ui, "Segoe UI", sans-serif; color:var(--cokelat);
+         background:#fff6e4 repeating-linear-gradient(45deg, transparent 0 18px, rgba(245,183,43,.10) 18px 20px);
+         display:flex; flex-direction:column; align-items:center; padding:24px 14px; gap:16px; }
+  h1 { margin:0; font-size:clamp(22px,4vw,34px); color:#7a3f1c; text-align:center; }
+  p.sub { margin:0; color:#7a644e; text-align:center; max-width:640px; }
+  .panggung { position:relative; width:min(960px,100%); border:4px solid var(--gold); border-radius:18px;
+              overflow:hidden; background:#000; box-shadow:0 10px 30px rgba(60,40,20,.3); }
+  video { display:block; width:100%; height:auto; }
+  .bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  button { font:700 15px inherit; font-family:inherit; display:inline-flex; align-items:center; gap:8px;
+           padding:10px 18px; border-radius:99px; border:3px solid #9a5b2e; background:#fffaf0;
+           color:var(--cokelat); cursor:pointer; box-shadow:0 4px 12px rgba(60,40,20,.2); }
+  button[data-on="true"] { border-color:var(--teal); background:#e6fbfd; }
+  button:focus-visible { outline:3px solid var(--teal); outline-offset:3px; }
+  .ico { font-size:20px; line-height:1; }
+  label { display:flex; align-items:center; gap:8px; font-weight:600; }
+  input[type=range] { accent-color:var(--teal); width:140px; }
+  .mute-besar { position:absolute; top:12px; right:12px; width:52px; height:52px; padding:0; justify-content:center;
+                border-radius:50%; font-size:24px; }
+  small.ket { color:#7a644e; text-align:center; }
+</style>
+</head>
+<body>
+  <h1>NUTRANTARA — Demo Gameplay</h1>
+  <p class="sub">Contoh saat siswa menjawab salah: jawaban benar dan penjelasan langsung ditampilkan, lalu siswa lanjut ke tantangan berikutnya.</p>
+
+  <div class="panggung">
+    <video id="vid" src="gameplay-jawaban-salah-audio.mp4" playsinline loop preload="metadata"></video>
+    <button type="button" class="mute-besar" id="mute2" aria-label="Bisukan musik"><span aria-hidden="true">🔊</span></button>
+  </div>
+
+  <div class="bar">
+    <button type="button" id="play"><span class="ico" aria-hidden="true">▶</span> <span>Putar</span></button>
+    <button type="button" id="mute" data-on="true"><span class="ico" aria-hidden="true">🔊</span> <span>Musik: nyala</span></button>
+    <label for="vol">Volume <input type="range" id="vol" min="0" max="100" step="5" value="70" /> <output id="volOut">70%</output></label>
+  </div>
+  <small class="ket">Musik: lagu orisinal NUTRANTARA (gamelan sintetis). Tekan Spasi untuk putar/jeda, M untuk musik nyala/mati.</small>
+
+<script>
+  const v = document.getElementById('vid');
+  const play = document.getElementById('play'), mute = document.getElementById('mute'), mute2 = document.getElementById('mute2');
+  const vol = document.getElementById('vol'), volOut = document.getElementById('volOut');
+  const KEY = 'nutrantara-demo-musik';
+  v.muted = localStorage.getItem(KEY) === 'mati';
+  v.volume = 0.7;
+
+  function render() {
+    const on = !v.muted;
+    mute.dataset.on = mute2.dataset.on = String(on);
+    mute.querySelector('.ico').textContent = mute2.firstElementChild.textContent = on ? '🔊' : '🔇';
+    mute.lastElementChild.textContent = on ? 'Musik: nyala' : 'Musik: mati';
+    mute2.setAttribute('aria-label', on ? 'Bisukan musik' : 'Putar musik');
+    mute.setAttribute('aria-pressed', String(!on));
+    play.querySelector('.ico').textContent = v.paused ? '▶' : '⏸';
+    play.lastElementChild.textContent = v.paused ? 'Putar' : 'Jeda';
+  }
+  function toggleMute() { v.muted = !v.muted; localStorage.setItem(KEY, v.muted ? 'mati' : 'nyala'); render(); }
+  function togglePlay() { v.paused ? v.play() : v.pause(); }
+
+  play.onclick = togglePlay;
+  v.onclick = togglePlay;
+  mute.onclick = mute2.onclick = toggleMute;
+  vol.oninput = () => { v.volume = vol.value / 100; volOut.textContent = vol.value + '%'; if (v.muted && vol.value > 0) toggleMute(); };
+  v.addEventListener('play', render); v.addEventListener('pause', render);
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+    if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    if (e.key === 'm' || e.key === 'M') toggleMute();
+  });
+  render();
+</script>
+</body>
+</html>

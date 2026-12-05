@@ -31,7 +31,7 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
       const half = Math.floor(S.deal / 2);
       const pickIdx = (gate) => shuffle(S.cards.map((c, i) => [c, i]).filter(([c]) => c.gate === gate)).slice(0, half).map(([, i]) => i);
       const deck = shuffle([...pickIdx('cerna'), ...pickIdx('serap')]);
-      game.updateActivity(it.pos, (a) => { a.pilah = { deck, done: [], wrong: 0, best: 0 }; });
+      game.updateActivity(it.pos, (a) => { a.pilah = { deck, done: [], wrong: 0, streak: 0 }; });
     }
     const gateOf = (k) => (TEAM() ? TEAM().check(it.pos, 'card', null, k) : { ok: true });
     const ownerOf = (k) => (TEAM() ? TEAM().tag(it.pos, 'card', null, k) : '');
@@ -91,11 +91,12 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
         const already = Boolean(game.activityState(it.pos).stations.sortir);
         if (!already) {
           game.updateActivity(it.pos, (a) => {
-            a.sort = { stars: Math.max(stars, (a.sort && a.sort.stars) || 0), best: Math.max(s.best || 0, (a.sort && a.sort.best) || 0) };
+            // Streak disimpan sebagai `streak`: `best` dibaca rpg-data.js sebagai jumlah bintang (maks. 3).
+            a.sort = { stars: Math.max(stars, (a.sort && a.sort.stars) || 0), streak: Math.max(s.streak || 0, (a.sort && a.sort.streak) || 0) };
             a.stations.sortir = true;
           }, 'menuntaskan Gerbang Pilah');
         }
-        el.querySelector('.sg-arena').innerHTML = `<div class="sg-result"><p class="lab-stars">${starText(stars)}</p><p><b>Semua kartu terpilah!</b> Salah kirim: ${s.wrong || 0} · streak terbaik: ${s.best || 0}</p></div>`;
+        el.querySelector('.sg-arena').innerHTML = `<div class="sg-result"><p class="lab-stars">${starText(stars)}</p><p><b>Semua kartu terpilah!</b> Salah kirim: ${s.wrong || 0} · streak terbaik: ${s.streak || 0}</p></div>`;
         el.querySelector('.sg-wait').textContent = '';
         fb.innerHTML = '<b class="ok">✓ Kunci gerbang:</b> pencernaan <b>memecah</b> molekul besar menjadi kecil; penyerapan <b>memindahkan</b> molekul kecil ke darah atau limfa. Enzim di mikrovili tetap termasuk pencernaan.';
         const solo = !(TEAM() && TEAM().shared());
@@ -119,7 +120,7 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
           card.className = `sg-card fly-${gate}`;
           gateEl.classList.remove('hit'); void gateEl.offsetWidth; gateEl.classList.add('hit');
           fb.innerHTML = `<b class="ok">✓ ${esc(S.gates[gate].label)}.</b> ${esc(c.why)}`;
-          game.updateActivity(it.pos, (a) => { if (!a.pilah.done.includes(k)) a.pilah.done.push(k); a.pilah.best = Math.max(a.pilah.best || 0, streak); }, `memilah kartu ke ${S.gates[gate].label}${g.takeover ? ' (mengambil alih)' : ''}`);
+          game.updateActivity(it.pos, (a) => { if (!a.pilah.done.includes(k)) a.pilah.done.push(k); a.pilah.streak = Math.max(a.pilah.streak || 0, streak); }, `memilah kartu ke ${S.gates[gate].label}${g.takeover ? ' (mengambil alih)' : ''}`);
           skip = skip.filter((x) => x !== k);
           setTimeout(() => { busy = false; showCard(); }, reduced() ? 50 : 520);
         } else {

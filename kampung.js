@@ -76,7 +76,8 @@
     }
     const q = C.QUEST[r.quest];
     if (action === 'accept') { note = { kind: 'ok', html: `<b>Quest diterima: ${esc(q.title)}</b>` }; return; }
-    if (action === 'answer' && r.correct === false) { note = { kind: 'warn', html: '<b>Belum tepat.</b> <span>Baca lagi pertanyaannya, lalu coba pilihan lain.</span>' }; return; }
+    if (action === 'answer' && r.correct === false) {
+      if (window.NutraMusic) window.NutraMusic.sting('salah'); note = { kind: 'warn', html: '<b>Belum tepat.</b> <span>Baca lagi pertanyaannya, lalu coba pilihan lain.</span>' }; return; }
     if (r.state === 'done') {
       note = { kind: 'ok', html: `<b>✦ Quest tuntas: ${esc(q.title)}</b> <span>${q.kind === 'quiz' ? `${esc(q.explain)} ` : ''}${esc(rewardText(r))}</span>` };
       game.showToast(`✦ Quest tuntas: ${q.title}`);

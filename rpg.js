@@ -137,6 +137,22 @@
       <div class="rpg-bar" role="progressbar" aria-label="XP menuju level berikutnya" aria-valuemin="0" aria-valuemax="${v.need}" aria-valuenow="${v.into}"><i style="width:${v.pct}%"></i></div>
       <small>${v.level >= R.MAX_LEVEL ? `${v.xp} XP · level tertinggi` : `${v.into}/${v.need} XP menuju Lv ${v.level + 1}`}</small>`;
   }
+  // Pesan sekali: XP bisa turun karena bintang lama Gerbang Pilah/Menara Siaran dihitung ulang (utang #10).
+  const clampKey = () => `nutrantara-rpg-jepit-v1:${aliasKey()}`;
+  let clampOpen = false; // pesan tetap tampil selama layar Prestasi ini terbuka
+  function clampNotice(v) {
+    const lost = (v.facts && v.facts.clampedXp) || 0;
+    if (!lost || !game.state.alias) return '';
+    if (!clampOpen) {
+      try { if (localStorage.getItem(clampKey())) return ''; localStorage.setItem(clampKey(), String(lost)); } catch { return ''; }
+      clampOpen = true;
+    }
+    return `<section class="rpg-card rpg-clamp" role="status" aria-label="Pemberitahuan perhitungan XP">
+      <h3><span aria-hidden="true">ℹ</span> XP-mu dihitung ulang</h3>
+      <p>Bintang Gerbang Pilah dan Menara Siaran sekarang dihitung dari jumlah kesalahan. Dulu rekor jawaban beruntun ikut terbaca sebagai bintang, sehingga XP-mu sedikit berlebih. Karena itu XP-mu berkurang ${lost} XP.</p>
+      <p class="field-hint">Skor rapor (maks. 420), poin Butik, dan busanamu tidak berubah. Kamu bisa memainkan ulang mini-game itu untuk meraih bintang lagi.</p>
+      <button type="button" class="button button-secondary" data-clamp-ok>Mengerti</button></section>`;
+  }
   function renderScreen() {
     const body = $('#prestasi-body');
     if (!body) return;
@@ -158,6 +174,7 @@
         </div>
         <div class="rpg-hero-stats">${stat(`${v.badges.length}/${R.BADGES.length}`, 'lencana')}${stat(`${v.facts.sealed}/6`, 'segel')}${stat(v.facts.starTotal, 'bintang ★')}${stat(`${v.facts.shards}/${R.SHARD_GOAL}`, 'kepingan')}</div>
       </div>
+      ${clampNotice(v)}
       <div class="rpg-cols">
         <section class="rpg-card" aria-labelledby="rpg-xp-title"><h3 id="rpg-xp-title">Sumber XP</h3>
           ${v.parts.length ? `<table class="rpg-table"><tbody>${v.parts.map((p) => `<tr><th>${esc(p.label)}</th><td>+${p.xp} XP</td></tr>`).join('')}</tbody></table>` : '<p class="field-hint">Belum ada XP. Pindai terminal, jawab Papan Laporan, dan kumpulkan kepingan arsip!</p>'}
@@ -168,7 +185,14 @@
       ${groups.map((g) => `<section class="rpg-card" aria-label="Lencana ${esc(g)}"><h3>${esc(g)}</h3><div class="rpg-badges">${R.BADGES.filter((b) => b.group === g).map((b) => { const on = earned.has(b.id); return `<div class="rpg-badge ${on ? 'on' : 'off'}"><span class="ico" aria-hidden="true">${on ? b.icon : '🔒'}</span><b>${esc(b.name)}</b><small>${esc(b.desc)}</small><em>${on ? '✓ Diraih' : 'Belum diraih'}</em></div>`; }).join('')}</div></section>`).join('')}`;
   }
 
-  document.addEventListener('nutra:screen', (e) => { if (e.detail === 'prestasi') renderScreen(); });
+  document.addEventListener('nutra:screen', (e) => { if (e.detail === 'prestasi') renderScreen(); else clampOpen = false; });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-clamp-ok]');
+    if (!b) return;
+    clampOpen = false;
+    const card = b.closest('.rpg-clamp');
+    if (card) card.remove();
+  });
 
   // ---------- Jelajah: kepingan & pulau dilaporkan ke server ----------
   const sendExplore = () => { if (online()) net.explore(shardsLocal(), islandsLocal()); };
@@ -286,11 +310,13 @@
       renderBoss();
     });
     net.on('boss-q', (m) => { q = m.q; result = null; readyAt = Date.now() + 1300; if (!panel.hidden) { renderPanel(); } });
-    net.on('boss-result', (m) => { result = m; q = null; if (!panel.hidden) { renderPanel(); const f = panel.querySelector('.boss-next'); if (f) f.focus(); } });
+    net.on('boss-result', (m) => { result = m; if (m && m.correct === false && window.NutraMusic) window.NutraMusic.sting('salah'); q = null; if (!panel.hidden) { renderPanel(); const f = panel.querySelector('.boss-next'); if (f) f.focus(); } });
     net.on('boss-error', (m) => {
       if (/Baca dulu/.test(m.message)) { readyAt = Date.now() + 600; renderPanel(); return; }
       if (/sudah dijawab/.test(m.message)) { q = null; result = null; net.bossAct({ action: 'next' }); return; }
       game.showToast(m.message);
+      // Galat lain (mis. permainan dijeda guru): tombol jawaban yang tadi dinonaktifkan dihidupkan lagi agar bisa dicoba ulang.
+      if (!panel.hidden) renderPanel();
     });
     net.on('status', renderBoss);
   }

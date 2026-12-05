@@ -6,7 +6,7 @@ Nutrantara memandu kelompok siswa menemani Nara menjelajahi 6 POS. Setiap POS ad
 
 * **POS 1–5:** penjelajahan \+ 10 pertanyaan analisis per POS (total 50 soal), masing-masing dengan kunci dan feedback benar/salah.  
 * **POS 6:** tantangan merancang menu, dengan lembar kerja, aturan validasi otomatis (sebagai feedback), dan rubrik.  
-* **Sasaran:** siswa SMA kelas XI (usia 15-16 tahun), materi zat makanan, gizi seimbang, dan sistem pencernaan.  
+* **Sasaran:** siswa SMA kelas XI (usia 16–18 tahun), materi zat makanan, gizi seimbang, dan sistem pencernaan.  
 * **Acuan gizi:** Pedoman Gizi Seimbang dan Isi Piringku (Kemenkes), AKG 2019 (Permenkes No. 28/2019), serta batas gula–garam–lemak harian (Permenkes No. 30/2013: gula 50 g, natrium 2.000 mg / garam 5 g, lemak 67 g).
 
 ## **Langkah-langkah Project Based Learning**
@@ -451,7 +451,7 @@ Nama lokasi adalah usulan dan dapat diganti sesuai desain dunia game.
 | R | Kuning kecokelatan (tetap) | Biru (tetap) | Merah bata | Tidak transparan |
 | S | Kuning kecokelatan (tetap) | Biru (tetap) | Biru (tetap) | Transparan (noda minyak) |
 
-**Rumus bantu:** energi \= (karbohidrat × 4\) \+ (protein × 4\) \+ (lemak × 9\) kkal, dengan satuan gram. Target makan siang sekitar 30% kebutuhan harian, yaitu sekitar 615–720 kkal untuk remaja 13–15 tahun (AKG 2019: 2.050 kkal perempuan, 2.400 kkal laki-laki).
+**Rumus bantu:** energi \= (karbohidrat × 4\) \+ (protein × 4\) \+ (lemak × 9\) kkal, dengan satuan gram. Target makan siang sekitar 30% kebutuhan harian, yaitu sekitar 630–795 kkal untuk remaja 16–18 tahun (AKG 2019: 2.100 kkal perempuan, 2.650 kkal laki-laki).
 
 **1\. Berdasarkan tabel, sampel mana yang paling cocok dijadikan lauk sumber protein?**
 
@@ -498,7 +498,7 @@ Nama lokasi adalah usulan dan dapat diganti sesuai desain dunia game.
 
 **Kunci: D**
 
-* **Benar:** (60 × 4\) \+ (20 × 4\) \+ (15 × 9\) \= 240 \+ 80 \+ 135 \= 455 kkal. Angka ini masih di bawah target sekitar 615–720 kkal.  
+* **Benar:** (60 × 4\) \+ (20 × 4\) \+ (15 × 9\) \= 240 \+ 80 \+ 135 \= 455 kkal. Angka ini masih di bawah target sekitar 630–795 kkal.  
 * **Salah:** Jangan hanya menjumlahkan gram (95) atau mengalikan lemak dengan 4\. Lemak menghasilkan 9 kkal per gram.
 
 **5\. Draf menu 2 mengandung karbohidrat 80 g, protein 25 g, dan lemak 30 g (total 690 kkal). Zat gizi mana yang perlu dikurangi?**
@@ -645,7 +645,7 @@ Nama lokasi adalah usulan dan dapat diganti sesuai desain dunia game.
 * **Benar:** Seharusnya sayur dan buah mengisi separuh piring. Di piring ini nasi memakan separuh piring dan buah tidak ada sama sekali.  
 * **Salah:** Kehadiran tiga kelompok makanan belum cukup; proporsinya harus tepat dan buah harus ada.
 
-**6\. Menu 1 mengandung protein 22 g. Kebutuhan protein harian siswi 13–15 tahun adalah 65 g, dan makan siang ditargetkan memenuhi 30%-nya. Apa kesimpulannya?**
+**6\. Menu 1 mengandung protein 22 g. Kebutuhan protein harian siswi 16–18 tahun adalah 65 g, dan makan siang ditargetkan memenuhi 30%-nya. Apa kesimpulannya?**
 
 * A. Kurang, hanya memenuhi sekitar 50% target  
 * B. Terpenuhi, sekitar 113% dari target makan siang (19,5 g)  
@@ -741,8 +741,8 @@ Ambang di bawah ini adalah usulan berdasarkan AKG 2019 dan Permenkes No. 30/2013
 | :---- | :---- | :---- |
 | Keempat kelompok Isi Piringku ada | Piringmu lengkap: makanan pokok, lauk, sayur, dan buah. | Masih ada kelompok yang kosong. Periksa apakah sudah ada sayur dan buah. |
 | Sayur \+ buah mengisi ≥ 50% piring | Proporsi sayur dan buah sudah separuh piring. | Sayur dan buah masih kurang dari separuh piring. Kurangi nasi, tambah sayur atau buah. |
-| Energi makan siang 615–720 kkal | Energi cukup untuk belajar sampai sore. | Energi terlalu rendah atau tinggi. Atur ulang porsi makanan pokok dan lauk. |
-| Protein ≥ 19,5 g (siswi) atau ≥ 21 g (siswa) | Protein cukup untuk pertumbuhan. | Protein kurang. Tambah tempe, tahu, telur, atau ikan. |
+| Energi makan siang 630–795 kkal | Energi cukup untuk belajar sampai sore. | Energi terlalu rendah atau tinggi. Atur ulang porsi makanan pokok dan lauk. |
+| Protein ≥ 19,5 g (siswi) atau ≥ 22,5 g (siswa) | Protein cukup untuk pertumbuhan. | Protein kurang. Tambah tempe, tahu, telur, atau ikan. |
 | Energi dari lemak ≤ 30% | Lemak terkendali. | Lemak berlebih. Ganti olahan goreng dengan kukus, rebus, atau pepes. |
 | Gula tambahan ≤ 12 g (sekitar 1 sdm) dan tanpa minuman manis kemasan | Gula aman. Air putih pilihan terbaik. | Gula berlebih. Ganti minuman manis dengan air putih atau kurangi gula. |
 | Natrium ≤ 600 mg | Garam terkendali. | Natrium tinggi. Kurangi kecap, saus, kerupuk, dan bumbu instan; pakai rempah. |

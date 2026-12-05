@@ -65,7 +65,7 @@
   function gradeChallenge(m, index, response) {
     const def = m.challenges[index];
     const c = post(m.id).challenges[index];
-    c.attempts += 1;
+    c.attempts = 1; // satu jawaban per tantangan; sama dengan validateProgress di server.js
     const correct = isCorrect(def, response);
     c.response = response;
     c.draft = null;
@@ -74,11 +74,82 @@
     c.points = correct ? awardForAttempt(c.attempts) : 0;
     c.log.push({ attempt: c.attempts, response, correct, at: new Date().toISOString() });
     post(m.id).started = true;
+    if (!correct && window.NutraMusic) window.NutraMusic.sting('salah');
     return { correct, points: c.points, attempts: c.attempts, success: def.success, explanation: explanation(def), correctText: responseText(def, def.correct), yourText: responseText(def, response) };
   }
   const isRight = (c) => c.complete && c.correct !== false;
+
+  // ---------- Kunci jawaban (utang #1) ----------
+  // Mode tamu/static hosting memakai def.correct dari missions.js. Server kelas menyajikan missions.js tanpa
+  // correct/success/hints, lalu menilai lewat NutraNet.grade. Kunci yang diterima disimpan di objek misi di memori
+  // (bukan di progres) agar tanda benar/salah, penjelasan, dan rapor tetap tampil.
+  const hasKey = (def) => Boolean(def) && def.correct !== undefined;
+  function learnKey(m, variant, index, key, success) {
+    if (!m || key === undefined || key === null) return;
+    const list = m.variants && Number.isInteger(variant) && m.variants[variant] ? m.variants[variant].mission.challenges : m.challenges;
+    const def = list && list[index];
+    if (!def) return;
+    def.correct = key;
+    if (typeof success === 'string') def.success = success;
+  }
+  // Balasan `graded` dari server diterapkan ke progres lokal; aturan poin sama dengan server (benar 30, salah 0).
+  function applyGraded(m, index, r) {
+    const p = post(m.id);
+    learnKey(m, Number.isInteger(r.variant) ? r.variant : p.variant, index, r.key, r.success);
+    const def = m.challenges[index];
+    const c = p.challenges[index];
+    const fresh = !c.complete;
+    c.attempts = 1;
+    if (r.response !== undefined && r.response !== null) c.response = r.response;
+    c.draft = null;
+    c.correct = Boolean(r.correct);
+    c.complete = true;
+    c.points = c.correct ? awardForAttempt(1) : 0;
+    if (fresh) c.log.push({ attempt: 1, response: c.response, correct: c.correct, at: new Date().toISOString() });
+    p.started = true;
+    if (fresh && !c.correct && window.NutraMusic) window.NutraMusic.sting('salah');
+    return { correct: c.correct, points: c.points, attempts: 1, success: def.success, explanation: explanation(def), correctText: responseText(def, def.correct), yourText: responseText(def, c.response), already: Boolean(r.already) };
+  }
+  const NOT_CONNECTED = 'Belum tersambung ke server. Coba lagi sebentar.';
+  // Tamu di server kelas menerima missions.js tanpa kunci dan belum bergabung, jadi jawabannya tidak bisa dinilai.
+  const NEED_LOGIN = 'Masuk dengan akun kelas untuk menilai jawaban.';
+  // Mengembalikan Promise berisi hasil seperti gradeChallenge, atau { empty, message } bila gagal dinilai.
+  function gradeRemote(m, index, response) {
+    if (!net || typeof net.grade !== 'function') return Promise.resolve({ empty: true, message: NOT_CONNECTED });
+    if (!net.me) return Promise.resolve({ empty: true, message: NEED_LOGIN });
+    return Promise.resolve(net.grade(m.id, index, response, post(m.id).variant)).then((r) => {
+      if (!r || r.type === 'grade-error' || r.correct === undefined) return { empty: true, message: (r && r.message) || 'Jawaban belum bisa dinilai. Coba lagi.' };
+      const res = applyGraded(m, index, r);
+      state.activePos = m.id;
+      saveState();
+      updatePlayerChip();
+      return res;
+    }, (err) => ({ empty: true, message: (err && err.message) || NOT_CONNECTED }));
+  }
+  // Pesan `keys` dari server: kunci untuk tantangan yang sudah dijawab (setelah masuk, atur ulang, atau jawaban regu terkunci).
+  document.addEventListener('nutra:keys', (event) => {
+    const detail = event.detail || {};
+    const posts = (detail.posts || (detail.replace === undefined ? detail : null)) || {};
+    // replace: true (setelah masuk atau atur ulang guru) = kunci lama di memori dibuang dulu.
+    // Aman karena pesan ini hanya datang dari server kelas, yang menyajikan missions.js tanpa kunci.
+    if (detail.replace) {
+      MISSIONS.forEach((m) => {
+        const lists = [m.challenges, ...(m.variants || []).map((v) => v.mission && v.mission.challenges)];
+        lists.forEach((list) => (list || []).forEach((def) => { delete def.correct; delete def.success; }));
+      });
+    }
+    Object.entries(posts).forEach(([pid, list]) => {
+      const m = missionById(pid);
+      if (!m || !m.challenges || !list || typeof list !== 'object') return;
+      const variant = Number.isInteger(list.variant) ? list.variant : post(m.id) && post(m.id).variant;
+      Object.entries(list).forEach(([i, k]) => { if (/^\d+$/.test(i) && k) learnKey(m, variant, Number(i), k.key, k.success); });
+    });
+    if (visibleScreen() === 'mission') { const m = missionById(state.activePos); if (m && m.challenges) renderChallenge(m, challengeView); }
+    document.dispatchEvent(new CustomEvent('nutra:state'));
+  });
+
   function markClass(def, value, selected, done) {
-    if (!done) return '';
+    if (!done || !hasKey(def)) return '';
     const right = Array.isArray(def.correct) ? def.correct.includes(value) : def.correct === value;
     if (right) return ' is-correct';
     return selected.includes(value) ? ' is-wrong' : '';
@@ -98,7 +169,7 @@
       const c = p1.challenges[i];
       c.attempts = old[tries] || 0;
       c.complete = Boolean(old[done]);
-      c.points = c.complete ? awardForAttempt(c.attempts) : 0;
+      c.points = c.complete ? awardForAttempt(1) : 0; // server menghitung ulang dengan attempts = 1
     });
     if (old.evidence && old.evidence.length) p1.challenges[1].response = old.evidence;
     if (p1.challenges[0].complete) p1.challenges[0].response = 'different';
@@ -128,7 +199,11 @@
         const stored = saved.posts[m.id];
         if (!stored) return;
         if (m.type === 'project') base.posts[m.id] = { ...base.posts[m.id], ...stored, review: { ...base.posts[m.id].review, ...stored.review }, reflection: { ...base.posts[m.id].reflection, ...stored.reflection } };
-        else base.posts[m.id] = { ...base.posts[m.id], ...stored, challenges: base.posts[m.id].challenges.map((c, i) => ({ ...c, ...(stored.challenges || [])[i] })) };
+        else {
+          base.posts[m.id] = { ...base.posts[m.id], ...stored, challenges: base.posts[m.id].challenges.map((c, i) => ({ ...c, ...(stored.challenges || [])[i] })) };
+          // Simpanan lama bisa berisi poin dari percobaan ke-2+ (25/20). Samakan dengan server: benar = 30, salah = 0.
+          base.posts[m.id].challenges.forEach((c) => { c.points = c.complete && c.correct !== false ? awardForAttempt(1) : 0; });
+        }
         // Progres lama tanpa nomor varian yang sudah berjalan memakai kasus asli (varian 0).
         if (m.variants && !validVariant(m, stored.variant)) base.posts[m.id].variant = stored.started ? 0 : randomVariant(m);
       });
@@ -537,15 +612,17 @@
   }
 
   function isCorrect(def, response) {
-    if (def.type === 'single') return response === def.correct;
-    if (def.type === 'multi') return response.length === def.correct.length && def.correct.every((v) => response.includes(v));
-    if (def.type === 'order') return def.correct.every((v, i) => response[i] === v);
-    if (def.type === 'sort') return Object.keys(def.correct).every((k) => response[k] === def.correct[k]);
+    // Sama persis dengan isCorrect di server.js (termasuk cek tipe & panjang jawaban urutan).
+    if (def.type === 'single') return typeof response === 'string' && response === def.correct;
+    if (def.type === 'multi') return Array.isArray(response) && response.length === def.correct.length && def.correct.every((v) => response.includes(v));
+    if (def.type === 'order') return Array.isArray(response) && response.length === def.correct.length && def.correct.every((v, i) => response[i] === v);
+    if (def.type === 'sort') return Boolean(response) && typeof response === 'object' && Object.keys(def.correct).every((k) => response[k] === def.correct[k]);
     return false;
   }
 
   const EMPTY_PROMPT = { single: 'Pilih salah satu jawaban terlebih dahulu.', multi: 'Pilih minimal satu bukti terlebih dahulu.', sort: 'Kelompokkan semua pernyataan terlebih dahulu.' };
 
+  let gradingBusy = false; // mencegah kirim ganda saat menunggu penilaian server
   $('#challenge-area').addEventListener('submit', (event) => {
     event.preventDefault();
     const m = missionById(state.activePos);
@@ -561,12 +638,30 @@
       renderChallenge(m, challengeView);
       return;
     }
-    const res = gradeChallenge(m, challengeView, response);
+    const view = challengeView;
+    const show = (res) => {
+      if (res.empty) { showToast(res.message); renderChallenge(m, view); return; }
+      if (state.activePos !== m.id || challengeView !== view) return;
+      renderChallenge(m, view);
+      $('#nara-message').textContent = res.correct ? (view === 0 ? m.nara.afterOne : m.nara.afterTwo) : 'Tidak apa-apa! Baca penjelasannya, lalu lanjut ke tugas berikutnya.';
+      updatePlayerChip();
+      const next = $('#challenge-next');
+      if (next) next.focus();
+    };
+    if (!hasKey(def)) {
+      // Server kelas: missions.js tanpa kunci, jadi jawaban dinilai server.
+      if (gradingBusy) return;
+      gradingBusy = true;
+      const fb = $('#challenge-feedback');
+      if (fb) { fb.hidden = false; fb.className = 'feedback'; fb.textContent = 'Menilai jawaban…'; }
+      const btn = $('button[type="submit"]', event.target);
+      if (btn) btn.disabled = true;
+      gradeRemote(m, view, response).then((res) => { gradingBusy = false; show(res); });
+      return;
+    }
+    const res = gradeChallenge(m, view, response);
     saveState();
-    renderChallenge(m, challengeView);
-    $('#nara-message').textContent = res.correct ? (challengeView === 0 ? m.nara.afterOne : m.nara.afterTwo) : 'Tidak apa-apa! Baca penjelasannya, lalu lanjut ke tugas berikutnya.';
-    updatePlayerChip();
-    $('#challenge-next').focus();
+    show(res);
   });
 
   $('#challenge-area').addEventListener('change', (event) => {
@@ -1195,6 +1290,8 @@
       if (!window.NutraTeam.vote(id, index, response)) return { empty: true, message: 'Belum tersambung ke server. Coba lagi sebentar.' };
       return { proposed: true, need: window.NutraTeam.needVotes() };
     }
+    // Tanpa kunci di klien (server kelas): kembalikan Promise; quest.js menunggunya.
+    if (!hasKey(def)) return gradeRemote(m, index, response);
     const res = gradeChallenge(m, index, response);
     state.activePos = id;
     saveState();

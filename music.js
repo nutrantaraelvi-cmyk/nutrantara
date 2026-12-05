@@ -313,6 +313,8 @@
     segel: (c, t, o) => { [0, 2, 3, 5].forEach((d, i) => INST.saron(c, t + i * 0.12, freq(THEMES.menu, d, 1), 0, 0.3, o)); INST.gong(c, t + 0.5, freq(THEMES.menu, 0, -1), 0, 0.5, o); },
     naik: (c, t, o) => { [0, 1, 2, 3, 4, 5].forEach((d, i) => INST.angklung(c, t + i * 0.08, freq(THEMES['pulau-8'], d, 1), 0.25, 0.22, o)); INST.kolintang(c, t + 0.55, freq(THEMES['pulau-8'], 5, 1), 0.8, 0.3, o); },
     lencana: (c, t, o) => { INST.kolintang(c, t, freq(THEMES.butik, 4, 1), 0, 0.3, o); INST.kolintang(c, t + 0.14, freq(THEMES.butik, 7, 1), 0, 0.3, o); },
+    // Jawaban salah: dua nada turun yang lembut + gong rendah, tidak menghukum.
+    salah: (c, t, o) => { INST.kolintang(c, t, freq(THEMES.arsip, 4, 0), 0, 0.26, o); INST.kolintang(c, t + 0.18, freq(THEMES.arsip, 2, 0), 0, 0.26, o); INST.gong(c, t + 0.4, freq(THEMES.arsip, 0, -1), 0, 0.3, o); },
     menang: (c, t, o) => { [0, 2, 4, 7].forEach((d, i) => INST.bonang(c, t + i * 0.14, freq(THEMES['pulau-0'], d, 1), 0, 0.3, o)); INST.gong(c, t + 0.6, freq(THEMES['pulau-0'], 0, -1), 0, 0.6, o); }
   };
 
@@ -334,6 +336,8 @@
     const horizon = ctx.currentTime + 0.25;
     [track, ...fading].forEach((tr) => {
       if (!tr || !tr.alive) return;
+      // Setelah halaman tersendat (mis. dunia 3D sedang dimuat), langkah yang sudah lewat dilompati, bukan dibunyikan sekaligus.
+      while (tr.next < ctx.currentTime - 0.05) { tr.next += tr.spb; tr.step += 1; }
       while (tr.next < horizon) { playStep(ctx, tr, tr.next); tr.next += tr.spb; tr.step += 1; }
     });
   }
@@ -374,7 +378,7 @@
     if (scr === 'pjbl') return ['pjbl', true];
     if (scr === 'map') return ['peta', false];
     if (ARCHIVE.has(scr)) return ['arsip', false];
-    if (CALM_SCREENS.has(scr)) return [`pulau-${game.state.activePos}`, true];
+    if (CALM_SCREENS.has(scr)) return [THEMES[`pulau-${game.state.activePos}`] ? `pulau-${game.state.activePos}` : `pulau-${lastIsland}`, true];
     if (document.body.classList.contains('overview')) return ['peta', false];
     const boss = window.NutraRPG && window.NutraRPG.boss;
     if (boss && boss.state === 'active') return ['bos', false];
@@ -419,11 +423,14 @@
   const box = document.createElement('div');
   box.className = 'music-ctl';
   box.innerHTML = `
+    <div class="music-bar">
+    <button type="button" class="music-mute" id="music-mute" aria-pressed="false" aria-label="Musik: nyala/mati"><span aria-hidden="true" id="music-mute-ico">🔊</span></button>
     <button type="button" class="music-btn" id="music-btn" aria-expanded="false" aria-controls="music-panel"><span aria-hidden="true">♪</span> <span id="music-state">Musik</span></button>
+    </div>
     <div class="music-panel" id="music-panel" role="group" aria-label="Pengaturan musik" hidden>
       <p class="music-now"><small>SEDANG DIPUTAR</small><b id="music-title">—</b><span id="music-note"></span></p>
       <label class="music-row"><input type="checkbox" id="music-on" /> Musik latar</label>
-      <label class="music-row"><input type="checkbox" id="music-fx" /> Efek segel, level &amp; lencana</label>
+      <label class="music-row"><input type="checkbox" id="music-fx" /> Efek segel, level, lencana &amp; jawaban salah</label>
       <label class="music-vol" for="music-vol">Volume <output id="music-vol-out"></output></label>
       <input type="range" id="music-vol" min="0" max="100" step="5" />
       <p class="music-hint" id="music-hint"></p>
@@ -436,6 +443,8 @@
   btn.addEventListener('click', () => setOpen(panel.hidden));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); } });
   document.addEventListener('pointerdown', (e) => { if (!panel.hidden && !box.contains(e.target)) setOpen(false); });
+  // Satu ketukan: putar / bisukan musik (seperti tombol musik di kuis daring).
+  $('#music-mute').addEventListener('click', () => { if (teacherMuted()) return; prefs.on = !prefs.on; if (prefs.on && prefs.vol === 0) prefs.vol = 0.5; savePrefs(); unlock(); update(); render(); });
   $('#music-on').addEventListener('change', (e) => { prefs.on = e.target.checked; if (prefs.on && prefs.vol === 0) prefs.vol = 0.5; savePrefs(); update(); });
   $('#music-fx').addEventListener('change', (e) => { prefs.fx = e.target.checked; savePrefs(); update(); if (prefs.fx) sting('lencana'); });
   $('#music-vol').addEventListener('input', (e) => { prefs.vol = Number(e.target.value) / 100; savePrefs(); update(); });
@@ -454,6 +463,11 @@
     const th = THEMES[sceneId];
     $('#music-state').textContent = muted ? 'Musik: dibisukan guru' : on ? 'Musik: nyala' : 'Musik: mati';
     btn.dataset.on = String(on);
+    const mb = $('#music-mute'); mb.dataset.on = String(on); mb.disabled = muted;
+    mb.setAttribute('aria-pressed', String(!prefs.on));
+    mb.setAttribute('aria-label', muted ? 'Musik dibisukan guru' : prefs.on ? 'Bisukan musik' : 'Putar musik');
+    mb.title = mb.getAttribute('aria-label');
+    $('#music-mute-ico').textContent = on ? '🔊' : '🔇';
     $('#music-on').checked = prefs.on; $('#music-on').disabled = muted;
     $('#music-fx').checked = prefs.fx; $('#music-fx').disabled = muted;
     $('#music-vol').value = String(Math.round(prefs.vol * 100)); $('#music-vol').disabled = muted;
@@ -465,12 +479,15 @@
   render();
 
   // Render luring sebuah lagu (untuk uji/QA): NutraMusic.renderTheme('pulau-3', 20) → Promise<AudioBuffer>.
-  function renderTheme(id, seconds = 20, rate = 44100) {
+  // stings: [[nama, detik], ...] ikut dirender (mis. untuk video demo).
+  function renderTheme(id, seconds = 20, rate = 44100, stings = []) {
     const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const c = new Off(2, Math.ceil(seconds * rate), rate);
     const chn = chain(c); chn.music.gain.value = volGain();
     const tr = makeTrack(c, chn, THEMES[id], 0, false); tr.gain.gain.value = 1;
     while (tr.next < seconds - 0.5) { playStep(c, tr, tr.next); tr.next += tr.spb; tr.step += 1; }
+    chn.sfx.gain.value = volGain() * 1.2;
+    stings.forEach(([name, t]) => { if (!STINGS[name]) return; chn.music.gain.setTargetAtTime(volGain() * 0.35, t, 0.05); chn.music.gain.setTargetAtTime(volGain(), t + 1.8, 0.4); STINGS[name](c, t, chn.sfx); });
     return c.startRendering();
   }
 

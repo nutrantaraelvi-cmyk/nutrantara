@@ -28,6 +28,23 @@
   const posLabel = (r) => (r.pos ? `Pos ${r.pos}` : '—');
   const hasilHtml = (r) => (r.hasil === 'Benar' ? '<span class="rk-hasil ok">✓ Benar</span>' : r.hasil === 'Salah' ? '<span class="rk-hasil no">✗ Salah</span>' : '<span class="rk-hasil">—</span>');
   const sebaranText = (r) => (r.sebaran || []).map((o) => `${o.pilihan}: ${o.n}${o.kunci ? ' (kunci)' : ''}`).join(' | ');
+  // Nilai dari pos yang sudah dikerjakan: sama dengan rapor sementara siswa (evaluateAll di game.js).
+  // Pos dihitung bila sudah ada jawaban (Pos 1–5) atau sudah dimulai (Pos 6); maks. per pos = tantangan × 30 + segel 20.
+  // Bila keenam pos tersegel, dasarnya seluruh 420 sehingga sama dengan nilai ekspedisi.
+  const MISSIONS = window.NUTRANTARA_MISSIONS || [];
+  const predikatOf = (n) => (n >= 90 ? 'A' : n >= 75 ? 'B' : n >= 60 ? 'C' : 'D');
+  const maxPos = (m) => (m.type === 'analysis' ? m.challenges.length * 30 : 0) + 20;
+  const progresCache = new WeakMap();
+  function progres(r) {
+    if (progresCache.has(r)) return progresCache.get(r);
+    const started = MISSIONS.filter((m) => (m.type === 'analysis' ? r[`pos${m.id}`] !== null && r[`pos${m.id}`] !== undefined : r[`pos${m.id}`] && r[`pos${m.id}`] !== 'Belum mulai'));
+    const finished = MISSIONS.length > 0 && Number(r.segel) >= MISSIONS.length;
+    const base = finished ? MISSIONS.reduce((n, m) => n + maxPos(m), 0) : started.reduce((n, m) => n + maxPos(m), 0);
+    const nilai = base ? Math.min(100, Math.round(((Number(r.skor) || 0) / base) * 100)) : null;
+    const out = { dikerjakan: started.length, maks: base, nilai, predikat: nilai === null ? '—' : predikatOf(nilai) };
+    progresCache.set(r, out);
+    return out;
+  }
   const decimal = (n) => (n === null || n === undefined ? '—' : n.toFixed(2).replace('.', ','));
 
   // Kolom: h = judul, v = nilai untuk berkas/CSV, w = lebar Excel, wrap = teks terbungkus,
@@ -44,13 +61,17 @@
       label: 'Ringkasan Nilai',
       filters: ['regu', 'siswa'],
       rows: () => R.siswa,
-      hint: 'Satu baris per siswa. Skor ekspedisi maks. 420 (nilai 0–100 = skor ÷ 420 × 100; predikat A ≥ 90, B ≥ 75, C ≥ 60, selain itu D). Skor PjBL terpisah, maks. 500. Kolom tambahan (per POS PjBL, XP, Bos, Kampung) ada di berkas Excel/CSV.',
+      hint: 'Satu baris per siswa. Skor ekspedisi maks. 420 (nilai 0–100 = skor ÷ 420 × 100; predikat A ≥ 90, B ≥ 75, C ≥ 60, selain itu D). “Nilai pos dikerjakan” = skor ÷ maks. pos yang sudah dikerjakan × 100, sama dengan rapor sementara yang dilihat siswa; setelah 6 segel kedua nilai sama. Skor PjBL terpisah, maks. 500. Kolom tambahan (per POS PjBL, XP, Bos, Kampung) ada di berkas Excel/CSV.',
       cols: [
         C.siswa, C.regu,
         { h: 'Status', v: (r) => r.daring, w: 9, screen: false },
         { h: 'Skor ekspedisi (/420)', v: (r) => r.skor, w: 12 },
         { h: 'Nilai ekspedisi (0–100)', v: (r) => r.nilai, w: 12 },
         { h: 'Predikat', v: (r) => r.predikat, w: 9 },
+        { h: 'Pos dikerjakan (/6)', v: (r) => progres(r).dikerjakan, w: 10 },
+        { h: 'Maks. pos dikerjakan', v: (r) => progres(r).maks, w: 10, screen: false },
+        { h: 'Nilai pos dikerjakan (0–100)', v: (r) => progres(r).nilai, w: 13, html: (r) => { const g = progres(r); return g.nilai === null ? '—' : `${g.nilai} <small>(${esc(g.predikat)})</small>`; } },
+        { h: 'Predikat pos dikerjakan', v: (r) => progres(r).predikat, w: 10, screen: false },
         { h: 'Segel (/6)', v: (r) => r.segel, w: 9 },
         { h: 'Benar ekspedisi (/10)', v: (r) => r.ekspBenar, w: 12 },
         ...[1, 2, 3, 4, 5].map((n) => ({ h: `Pos ${n} benar (/2)`, v: (r) => r[`pos${n}`], w: 10 })),
@@ -177,8 +198,12 @@
 
   // ---------- Tampilan ----------
 
+  let loadTimer = null;
   function setBusy(on) {
     loading = on;
+    clearTimeout(loadTimer);
+    // Bila koneksi putus di tengah pemuatan, balasan tidak pernah datang: jangan biarkan tombol terkunci "Memuat…".
+    if (on) loadTimer = setTimeout(() => { if (loading) { setBusy(false); render(); admin().toast('Rekap belum diterima dari server. Periksa koneksi, lalu tekan Muat rekap lagi.'); } }, 30000);
     const b = $('#rk-load');
     b.disabled = on;
     b.textContent = on ? 'Memuat…' : R ? '⟳ Muat ulang rekap' : '⟳ Muat rekap';
@@ -269,7 +294,7 @@
         ['Data server per', stamp(m.dibuat)],
         ['Kode kelas', m.kelas || '(tanpa kode kelas)'],
         ['Jumlah siswa', m.jumlahSiswa],
-        ['Ringkasan Nilai', `Satu baris per siswa: skor ekspedisi (maks. ${m.maksEkspedisi}), nilai 0–100 dan predikat (A ≥ 90, B ≥ 75, C ≥ 60, D), segel, benar per pos, skor PjBL (maks. ${m.maksPjbl}), rubrik prototype, level, quest Kampung, jawaban Bos Mitos Gizi, dan catatan validasi server.`],
+        ['Ringkasan Nilai', `Satu baris per siswa: skor ekspedisi (maks. ${m.maksEkspedisi}), nilai 0–100 dan predikat dari ${m.maksEkspedisi} (A ≥ 90, B ≥ 75, C ≥ 60, D), nilai dan predikat dari pos yang sudah dikerjakan (sama dengan rapor sementara siswa; sama dengan nilai dari ${m.maksEkspedisi} setelah 6 segel), segel, benar per pos, skor PjBL (maks. ${m.maksPjbl}), rubrik prototype, level, quest Kampung, jawaban Bos Mitos Gizi, dan catatan validasi server.`],
         ['Jawaban per Soal', 'Satu baris per siswa per soal yang sudah dijawab: soal, jawaban siswa, kunci, hasil (Benar/Salah), poin, keterangan, dan waktu. Ekspedisi: tiap tantangan dijawab sekali (benar 30 poin). Pos 1 dan Pos 2 punya beberapa varian kasus, jadi soal dan kunci mengikuti kasus masing-masing siswa. Pada pos yang dikerjakan regu, jawaban tantangan adalah jawaban bersama regu. PjBL: Hasil menilai pilihan pribadi siswa; Poin berasal dari jawaban kelompok (benar di percobaan 1 = 10, percobaan 2 = 5).'],
         ['Matriks Ekspedisi / PjBL', '1 = benar, 0 = salah, kosong = belum dijawab. Siap dipakai untuk analisis butir lanjutan (mis. aplikasi analisis soal).'],
         ['Analisis Butir', `Tingkat kesukaran (persentase benar: > 70% mudah, 30–70% sedang, < 30% sukar), daya beda (kelompok atas − bawah 27%: ≥ 0,40 sangat baik, 0,30–0,39 baik, 0,20–0,29 cukup, < 0,20 perlu ditinjau; dihitung bila ≥ ${m.minDayaBeda} siswa menjawab), sebaran jawaban, dan jawaban keliru terbanyak. Ekspedisi: jawaban regu dihitung sekali per regu. Bos Mitos Gizi: jumlah jawaban seluruh event.`],
@@ -293,7 +318,7 @@
     const rows = filtered();
     const one = F.siswa && v.filters.includes('siswa') ? R.siswa.find((s) => s.sid === F.siswa) : null;
     const title = one && view === 'jawaban' ? `Lembar Jawaban · ${one.siswa}` : v.label;
-    const sub = one ? `Skor ekspedisi ${one.skor}/420 (nilai ${one.nilai}, predikat ${one.predikat}) · ${one.segel}/6 segel · PjBL ${one.pjbl ?? 0}/500${one.regu ? ` · regu ${one.regu}` : ''}` : '';
+    const sub = one ? `Skor ekspedisi ${one.skor}/420 (nilai ${one.nilai}, predikat ${one.predikat}; dari ${progres(one).dikerjakan} pos dikerjakan: ${progres(one).nilai ?? '—'}, predikat ${progres(one).predikat}) · ${one.segel}/6 segel · PjBL ${one.pjbl ?? 0}/500${one.regu ? ` · regu ${one.regu}` : ''}` : '';
     const cellHtml = (c, r) => (c.html ? c.html(r) : esc(c.v(r) ?? ''));
     $('#rekap-print').innerHTML = `<h1>NUTRANTARA · ${esc(title)}</h1>${sub ? `<p><b>${esc(sub)}</b></p>` : ''}<p>${esc(describeFilters())} · ${rows.length} baris · dicetak ${esc(stamp(new Date().toISOString()))} · data server ${esc(stamp(R.meta.dibuat))}</p>
       <table><thead><tr>${cols.map((c) => `<th scope="col">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td${c.cls ? ` class="${c.cls}"` : ''}>${cellHtml(c, r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;

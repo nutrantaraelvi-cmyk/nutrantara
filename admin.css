@@ -23,7 +23,7 @@
 .post-toggle i{font:normal 10px var(--mono)}
 .post-toggle[aria-pressed="true"]{border-color:rgba(17,163,181,0.55);color:var(--cyan)}
 .post-toggle:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
-#admin-map{display:block;width:100%;max-width:820px;margin-left:auto;margin-right:auto;aspect-ratio:960/600;margin-top:10px;border:1px solid var(--line);border-radius:4px}
+#admin-map{display:block;width:100%;max-width:820px;margin-left:auto;margin-right:auto;aspect-ratio:32400/15200;margin-top:10px;border:1px solid var(--line);border-radius:4px}
 #admin-map.targeting{cursor:crosshair;outline:2px solid var(--yellow)}
 .admin-filter{width:140px;padding:6px 8px;margin-left:6px}
 .admin-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}

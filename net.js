@@ -26,6 +26,12 @@ window.NutraNet = (() => {
   let settings = { paused: false, chatEnabled: true, movementLocked: false, openPosts: ALL_POSTS.slice(), announcement: '', shopOpen: true, musicOn: true };
   let progressTimer = null;
   let pendingProgress = null;
+  // Progres terakhir yang sudah dikirim; dikirim ulang bila server membuangnya karena batas laju.
+  let sentProgress = null;
+  // Penilaian di server (sejak 2.0): janji yang menunggu balasan `graded`/`grade-error`, kunci per pos/tantangan.
+  const gradeWaits = new Map(); // "pos:index" -> [{ resolve, reject, timer }]
+  let mountState = null; // tunggangan & perjalanan cepat: { mount, open, travel: { open, nextAt } } dari server
+  let keys = {}; // { [pos]: { [index]: { key, success } } } untuk tantangan yang sudah dijawab
 
   const canConnect = location.protocol === 'http:' || location.protocol === 'https:';
 
@@ -103,6 +109,8 @@ window.NutraNet = (() => {
       connected = false;
       joined = false;
       players.clear();
+      gradeWaits.forEach((list) => list.forEach((w) => { clearTimeout(w.timer); w.reject(new Error('Koneksi ke server kelas terputus.')); }));
+      gradeWaits.clear();
       emit('status', status());
       if (wasJoined) emit('players', players);
       if (event.code === 4003 || event.code === 4001) { stopped = true; return; }
@@ -130,6 +138,7 @@ window.NutraNet = (() => {
         emit('players', players);
         emit('chat-reset', chat);
         emit('leaderboard', leaderboard);
+        sentProgress = null;
         if (pendingProgress) flushProgress();
         if (settings.announcement) showBanner(settings.announcement, false);
         break;
@@ -230,6 +239,12 @@ window.NutraNet = (() => {
         showBanner(msg.text, Boolean(msg.private));
         emit('announce', msg);
         break;
+      case 'progress-nack':
+        // Server membuang progres karena batas laju: antre ulang (progres lebih baru tetap didahulukan).
+        if (!pendingProgress && sentProgress) pendingProgress = sentProgress;
+        clearTimeout(progressTimer);
+        progressTimer = setTimeout(flushProgress, Math.max(300, Math.min(5000, Number(msg.retryMs) || 1000)));
+        break;
       case 'notice':
         emit('notice', msg.message);
         break;
@@ -242,6 +257,40 @@ window.NutraNet = (() => {
         leaderboard = msg.leaderboard;
         emit('leaderboard', leaderboard);
         break;
+      case 'travel':
+        if (mountState && msg.open) mountState = { ...mountState, travel: { open: msg.open, nextAt: msg.nextAt } };
+        emit('travel', msg);
+        break;
+      case 'mount':
+        mountState = { mount: msg.mount, open: msg.open, travel: msg.travel };
+        if (me) me.mount = msg.mount;
+        emit('mount', msg);
+        break;
+      case 'player-mount': {
+        const p = players.get(msg.id);
+        if (p) p.mount = msg.mount;
+        emit('player-mount', msg);
+        break;
+      }
+      case 'keys':
+        keys = msg.replace ? {} : keys;
+        Object.entries(msg.posts || {}).forEach(([pos, list]) => { keys[pos] = { ...(keys[pos] || {}), ...list }; });
+        emit('keys', keys);
+        document.dispatchEvent(new CustomEvent('nutra:keys', { detail: { posts: keys, replace: Boolean(msg.replace) } }));
+        break;
+      case 'graded':
+      case 'grade-error': {
+        const id = `${msg.pos}:${msg.index}`;
+        if (msg.type === 'graded') {
+          const row = (keys[msg.pos] ||= {});
+          if (Number.isInteger(msg.variant)) row.variant = msg.variant;
+          row[msg.index] = { key: msg.key, success: msg.success };
+          document.dispatchEvent(new CustomEvent('nutra:keys', { detail: { posts: keys, replace: false } }));
+        }
+        (gradeWaits.get(id) || []).forEach((w) => { clearTimeout(w.timer); if (msg.type === 'graded') w.resolve(msg); else w.reject(new Error(msg.message || 'Jawaban tidak bisa dinilai.')); });
+        gradeWaits.delete(id);
+        break;
+      }
       case 'progress-sync':
         emit('progress-sync', msg);
         break;
@@ -299,8 +348,32 @@ window.NutraNet = (() => {
   function flushProgress() {
     if (!pendingProgress || !joined) return;
     const { state, screen } = pendingProgress;
-    if (send({ type: 'progress', state, screen })) pendingProgress = null;
+    if (send({ type: 'progress', state, screen })) { sentProgress = pendingProgress; pendingProgress = null; }
   }
+
+  /**
+   * Nilai satu tantangan di server: Promise → { pos, index, correct, points, key, success, response, variant, already? }.
+   * Ditolak bila luring, server menolak (grade-error), atau tidak ada balasan dalam 8 detik.
+   */
+  function grade(pos, index, response, variant) {
+    if (!joined) return Promise.reject(new Error('Tidak tersambung ke server kelas.'));
+    return new Promise((resolve, reject) => {
+      const id = `${pos}:${index}`;
+      const w = { resolve, reject, timer: null };
+      w.timer = setTimeout(() => {
+        const list = (gradeWaits.get(id) || []).filter((x) => x !== w);
+        if (list.length) gradeWaits.set(id, list); else gradeWaits.delete(id);
+        reject(new Error('Server tidak menjawab. Coba lagi.'));
+      }, 8000);
+      gradeWaits.set(id, [...(gradeWaits.get(id) || []), w]);
+      if (!send({ type: 'grade', pos, index, response, ...(Number.isInteger(variant) ? { variant } : {}) })) { clearTimeout(w.timer); gradeWaits.delete(id); reject(new Error('Tidak tersambung ke server kelas.')); }
+    });
+  }
+
+  /** Perjalanan cepat ke pulau `to` (0–12); jawaban: event 'travel' { ok, to, message?, open, nextAt } dan, bila berhasil, 'teleport'. */
+  function travel(to) { return joined && send({ type: 'travel', to }); }
+  /** Pilih tunggangan (id dari NUTRANTARA_RPG.MOUNTS) atau null untuk turun; jawaban: event 'mount'. */
+  function mount(id) { return joined && send({ type: 'mount', id: id || null }); }
 
   function sendMove(x, y, h = 0) { if (joined) send({ type: 'move', x: Math.round(x), y: Math.round(y), h: Math.round(h * 10) }); }
   function sendChat(text) { return joined && send({ type: 'chat', text }); }
@@ -375,7 +448,10 @@ window.NutraNet = (() => {
   return {
     on, join, pushProgress, sendMove, sendChat, isPostOpen, status,
     api, serverStatus, register, login, resume, logout, getSession, sendZone, spawn, emote,
-    spawnNear, partyCreate, partyJoin, partyLeave, isTeammate, teamOp, teamVote, shop, pjbl, explore, bossAct, kampungAct,
+    spawnNear, partyCreate, partyJoin, partyLeave, isTeammate, teamOp, teamVote, shop, pjbl, explore, bossAct, kampungAct, grade,
+    get keys() { return keys; },
+    travel, mount,
+    get mountState() { return joined ? mountState : null; },
     get kampung() { return joined ? kampung : null; },
     get rpg() { return joined ? rpg : null; },
     get boss() { return joined ? boss : { state: 'idle' }; },

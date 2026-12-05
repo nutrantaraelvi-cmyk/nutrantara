@@ -203,7 +203,10 @@ function turntable(canvas) {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
   canvas.addEventListener('pointerdown', (e) => { dragging = e.clientX; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => { if (dragging !== null) { spin += (e.clientX - dragging) * 0.01; dragging = e.clientX; } });
-  canvas.addEventListener('pointerup', () => { dragging = null; });
+  const release = () => { dragging = null; };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release); // gulir sentuh membatalkan pointer: putaran otomatis jangan macet
+  canvas.addEventListener('lostpointercapture', release);
   let first = true;
   function loop() {
     requestAnimationFrame(loop);

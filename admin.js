@@ -17,6 +17,7 @@
   const positions = new Map();
   let selected = null; // id pemain yang dipilih untuk dipindahkan
   let toastTimer;
+  let mapLoop = false; // satu putaran requestAnimationFrame saja, juga setelah tersambung ulang
 
   function toast(message) {
     const el = $('#toast');
@@ -25,6 +26,72 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
   }
+
+  // ---------- Catatan validasi server dalam bahasa yang mudah dibaca ----------
+  // Bentuk catatan dari server: "2026-12-04T02:10:00.000Z · Pos 3: segel tidak memenuhi syarat dan dibatalkan".
+  // Bila server kelak menambahkan alasan setelah "dibatalkan" (mis. "dibatalkan: alasan Paspor kurang dari 20 karakter"), alasan itu ikut ditampilkan.
+  const SEAL_RULES = {
+    analysis: 'Syarat segel: kedua tantangan sudah dijawab, pos sebelumnya sudah tersegel, dan alasan Paspor minimal 20 karakter.',
+    project: 'Syarat segel Pos 6: Pos 5 sudah tersegel, serta rancangan awal, telaah, dan revisi menu sudah disimpan.'
+  };
+  function explainFlag(raw) {
+    const text = String(raw || '');
+    const m = text.match(/^(\S+) · (.*)$/);
+    const at = m && !Number.isNaN(Date.parse(m[1])) ? m[1] : null;
+    const body = m && at ? m[2] : text;
+    const pm = body.match(/^Pos (\d+)/);
+    const pos = pm ? Number(pm[1]) : null;
+    const mission = pos ? MISSIONS.find((x) => x.id === pos) : null;
+    const posName = mission ? `Pos ${pos} · ${mission.title} ${mission.titleEm}` : pos ? `Pos ${pos}` : 'Progres';
+    if (/segel .*dibatalkan/.test(body)) {
+      const extra = (body.split(/dibatalkan[:,;]?\s*/)[1] || '').trim();
+      const rule = mission && mission.type === 'project' ? SEAL_RULES.project : SEAL_RULES.analysis;
+      return { kind: 'seal', at, pos, title: `Segel ${posName} dibatalkan`, detail: extra ? `Alasan: ${extra}. ${rule}` : `Syaratnya belum lengkap saat diperiksa server. ${rule}` };
+    }
+    if (/tanpa jawaban/.test(body)) return { kind: 'answer', at, pos, title: `${posName}: tantangan kosong`, detail: 'Tantangan ditandai selesai tetapi tidak ada jawabannya, jadi dikembalikan menjadi belum dijawab.' };
+    if (/terkunci tidak bisa diganti/.test(body)) return { kind: 'answer', at, pos, title: `${posName}: jawaban coba diganti`, detail: 'Jawaban yang sudah terkunci tidak bisa diubah; server mempertahankan jawaban pertama.' };
+    if (/varian/.test(body)) return { kind: 'variant', at, pos, title: `${posName}: kasus diganti`, detail: 'Nomor kasus (varian) tidak boleh berubah; server mengembalikannya ke kasus semula.' };
+    return { kind: 'other', at, pos, title: posName, detail: body };
+  }
+  const flagTime = (at) => (at ? new Date(at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '');
+  const flagLine = (f) => { const e = explainFlag(f); return `${e.at ? `${flagTime(e.at)} · ` : ''}${e.title}. ${e.detail}`; };
+
+  // Notifikasi segel batal: catatan yang sudah ada saat panel dibuka dianggap lama; yang datang sesudahnya ditandai "BARU".
+  const SEEN_KEY = 'nutrantara-admin-segel-dibaca';
+  let seenSeal = null; // Set kunci catatan yang sudah dibaca
+  try { const saved = JSON.parse(sessionStorage.getItem(SEEN_KEY)); if (Array.isArray(saved)) seenSeal = new Set(saved); } catch { /* abaikan */ }
+  const sealKey = (p, f) => `${p.id}|${f}`;
+  function renderSealAlerts() {
+    const list = [];
+    snapshot.players.forEach((p) => (p.flags || []).forEach((f) => { const e = explainFlag(f); if (e.kind === 'seal') list.push({ p, f, e }); }));
+    list.sort((a, b) => String(b.e.at || '').localeCompare(String(a.e.at || '')));
+    const first = seenSeal === null;
+    if (first) seenSeal = new Set(list.map((x) => sealKey(x.p, x.f)));
+    const fresh = list.filter((x) => !seenSeal.has(sealKey(x.p, x.f)));
+    const announced = new Set(JSON.parse($('#seal-alerts').dataset.announced || '[]'));
+    const newly = fresh.filter((x) => !announced.has(sealKey(x.p, x.f)));
+    if (newly.length) {
+      const msg = newly.length === 1 ? `⚠ ${newly[0].p.alias}: ${newly[0].e.title}.` : `⚠ ${newly.length} segel siswa dibatalkan server.`;
+      toast(msg);
+      $('#seal-alert-live').textContent = msg;
+      newly.forEach((x) => announced.add(sealKey(x.p, x.f)));
+      $('#seal-alerts').dataset.announced = JSON.stringify([...announced]);
+    }
+    $('#seal-alerts').hidden = !list.length;
+    $('#seal-alerts-read').hidden = !fresh.length;
+    $('#seal-alerts-title').textContent = `⚠ SEGEL DIBATALKAN SERVER · ${list.length}${fresh.length ? ` (${fresh.length} BARU)` : ''}`;
+    $('#seal-alert-list').innerHTML = list.slice(0, 30).map((x) => {
+      const isNew = !seenSeal.has(sealKey(x.p, x.f));
+      return `<li class="${isNew ? 'new' : ''}"><div><b>${isNew ? '<span class="tag warn">BARU</span> ' : ''}${esc(x.p.alias)} · ${esc(x.e.title)}</b><span>${esc(x.e.detail)}</span>${x.e.at ? `<time datetime="${esc(x.e.at)}">${esc(flagTime(x.e.at))}</time>` : ''}</div><button type="button" class="button button-secondary admin-small" data-alert-detail="${esc(x.p.id)}">Lihat detail</button></li>`;
+    }).join('') + (list.length > 30 ? `<li class="more-note">${list.length - 30} catatan lama lainnya ada di Detail tiap siswa.</li>` : '');
+  }
+  $('#seal-alerts-read').addEventListener('click', () => {
+    if (!snapshot) return;
+    snapshot.players.forEach((p) => (p.flags || []).forEach((f) => seenSeal.add(sealKey(p, f))));
+    try { sessionStorage.setItem(SEEN_KEY, JSON.stringify([...seenSeal].slice(-500))); } catch { /* abaikan */ }
+    renderSealAlerts();
+  });
+  $('#seal-alert-list').addEventListener('click', (e) => { const b = e.target.closest('[data-alert-detail]'); if (b) command('detail', { playerId: b.dataset.alertDetail }); });
 
   function setConn(state, text) { const el = $('#admin-conn'); el.dataset.state = state; el.textContent = text; }
 
@@ -50,12 +117,16 @@
         $('#admin-view').hidden = false;
         setConn('on', '● TERSAMBUNG SEBAGAI GURU');
         renderChat(m.chat || []);
-        requestAnimationFrame(drawMap);
+        if (!mapLoop) { mapLoop = true; requestAnimationFrame(drawMap); }
         break;
       case 'admin-error':
         if (!authed) {
           sessionStorage.removeItem(PIN_KEY);
           pin = '';
+          // Mis. server dimulai ulang dengan PIN baru: tampilkan lagi form PIN, jangan biarkan panel lama terlihat.
+          $('#admin-view').hidden = true;
+          $('#login-view').hidden = false;
+          setConn('wait', '◌ TERSAMBUNG — MASUKKAN PIN');
           const err = $('#login-error');
           err.hidden = false;
           err.textContent = m.message;
@@ -91,6 +162,7 @@
     const finished = players.filter((p) => p.finishedAt).length;
     const avg = players.length ? Math.round(players.reduce((s, p) => s + p.score, 0) / players.length) : 0;
     const flagged = players.filter((p) => p.flags.length).length;
+    renderSealAlerts();
     $('#admin-stats').innerHTML = [
       ['DARING', `${online.length} <small>/ ${players.length}</small>`],
       ['SELESAI 6 POS', `${finished}`],
@@ -155,6 +227,9 @@
     if ($('#players-body details[open]')) return;
     const q = $('#player-filter').value.trim().toLocaleLowerCase('id');
     const rows = snapshot.players.filter((p) => !q || p.alias.toLocaleLowerCase('id').includes(q));
+    // Simpan fokus papan ketik (baris + tombol) agar tidak hilang saat tabel digambar ulang tiap pembaruan.
+    const fa = document.activeElement;
+    const keep = fa && $('#players-body').contains(fa) && fa.dataset.act ? { id: fa.closest('tr').dataset.id, act: fa.dataset.act } : null;
     if (!rows.length) { $('#players-body').innerHTML = `<tr><td colspan="8">${snapshot.players.length ? 'Tidak ada yang cocok.' : 'Belum ada siswa yang bergabung. Bagikan alamat server kepada siswa.'}</td></tr>`; return; }
     $('#players-body').innerHTML = rows.map((p) => {
       const cells = p.posts.map((s) => {
@@ -164,7 +239,7 @@
       }).join('');
       const answered = p.posts.reduce((n, s) => n + (s.total ? s.done : 0), 0);
       const right = p.posts.reduce((n, s) => n + (s.total ? (s.correct ?? s.done) : 0), 0);
-      const flags = p.flags.length ? ` <span class="warn" title="${esc(p.flags.join('\n'))}">⚠</span>` : '';
+      const flags = p.flags.length ? ` <span class="warn" title="${esc(p.flags.map(flagLine).join('\n'))}" aria-label="${p.flags.length} catatan validasi server">⚠</span>` : '';
       const tags = `${p.muted ? ' <span class="tag">bisu</span>' : ''}${p.blocked ? ' <span class="tag warn">dikeluarkan</span>' : ''}${!p.hasPassword ? ' <span class="tag warn">tanpa kata sandi</span>' : ''}${p.party ? ` <span class="tag" title="Regu proyek">🤝 ${esc(p.party)}</span>` : ''}${p.pjbl && (p.pjbl.total || p.pjbl.menu) ? ` <span class="tag" title="Skor analisis PjBL POS 1–5 (terpisah dari skor ekspedisi)${p.pjbl.presented ? '; menu POS 6 sudah disajikan' : ''}">PjBL ${p.pjbl.total}/${p.pjbl.max}${p.pjbl.presented ? ' · menu ✓' : ''}</span>` : ''}`;
       return `<tr data-id="${p.id}"${selected === p.id ? ' class="selected"' : ''}>
         <th scope="row"><span class="roster-dot" style="background:${esc(p.color)}"></span> ${esc(p.alias)} <span class="tag" title="Level penjelajah (XP ${p.xp || 0})">Lv ${p.lv || 1}</span>${p.kampung && (p.kampung.quests || p.kampung.cooked) ? ` <span class="tag" title="Kampung: quest warga tuntas, resep dikuasai, bahan dipetik">🏡 ${p.kampung.quests} quest · 🍳 ${p.kampung.cooked} resep</span>` : ''} <small class="${p.online ? 'on' : 'off'}">${p.online ? '● daring' : '○ luring'}</small>${flags}${tags}</th>
@@ -184,6 +259,10 @@
           </div></details>
         </td></tr>`;
     }).join('');
+    if (keep) {
+      const back = $(`#players-body tr[data-id="${CSS.escape(keep.id)}"] [data-act="${CSS.escape(keep.act)}"]`);
+      if (back) back.focus({ preventScroll: true });
+    }
   }
 
   $('#player-filter').addEventListener('input', renderPlayers);
@@ -283,6 +362,8 @@
 
   const map = $('#admin-map');
   const mctx = map.getContext('2d');
+  // Rasio kanvas = rasio dunia (32400×15200); rasio CSS lama 960/600 membuat peta gepeng.
+  map.style.aspectRatio = `${W.width} / ${W.height}`;
 
   function updateMapMode() {
     const p = selected && snapshot && snapshot.players.find((x) => x.id === selected);
@@ -302,7 +383,7 @@
   });
 
   function drawMap() {
-    if (!authed) return;
+    if (!authed) { mapLoop = false; return; }
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.round(map.getBoundingClientRect().width * dpr);
     const h = Math.round((w * W.height) / W.width);
@@ -359,17 +440,22 @@
       const kasus = m.variants ? `<p><b>Kasus:</b> varian ${(Number.isInteger(s.variant) ? s.variant : 0) + 1}/${m.variants.length} · ${esc((m.variants[s.variant] || m.variants[0]).name)}</p>` : '';
       return `<article class="passport-record"><h2>Pos ${m.id} · ${esc(m.title)} ${esc(m.titleEm)} ${s.sealed ? '✓' : ''}</h2>${kasus}<ul>${ch}</ul><p><b>Alasan:</b> ${esc(s.reason || '—')}</p></article>`;
     }).join('') : '<p>Belum ada progres.</p>';
-    const flags = p.flags.length ? `<div class="feedback"><b>Catatan validasi server:</b><ul>${p.flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>` : '';
+    const flags = p.flags.length ? `<div class="feedback"><b>Catatan validasi server:</b><ul>${p.flags.map((f) => { const e = explainFlag(f); return `<li><b>${esc(e.title)}</b>${e.at ? ` <small>(${esc(flagTime(e.at))})</small>` : ''}<br>${esc(e.detail)}</li>`; }).join('')}</ul></div>` : '';
     // Butik Nusantara: belanja tidak mengurangi skor; saldo = skor − poin dibelanjakan.
     const SHOP = window.NUTRANTARA_SHOP;
     const itemName = (id) => { const it = SHOP && SHOP.byId(id); return it ? it.name : id; };
     const shop = p.shop ? `<article class="passport-record"><h2>Butik Nusantara</h2><p><b>Dibelanjakan:</b> ${p.shop.spent} poin · <b>Saldo:</b> ${p.shop.balance} poin (skor tetap ${p.score})</p><p><b>Busana milik:</b> ${p.shop.owned.length ? p.shop.owned.map((id) => esc(itemName(id))).join(', ') : '—'}</p><p><b>Sedang dipakai:</b> ${p.wear ? Object.values(p.wear).map((id) => esc(itemName(id))).join(', ') : '—'}</p></article>` : '';
+    const dlg = $('#detail-dialog');
+    const fa = document.activeElement;
+    const keepRubric = dlg.open && fa && fa.dataset && fa.dataset.rubric;
     $('#detail-title').textContent = `DETAIL · ${p.alias.toUpperCase()} · ${p.score} POIN · ${p.seals}/6 SEGEL`;
     const sheet = `<div class="admin-controls"><button type="button" class="button button-primary admin-small" id="detail-sheet">📄 Lembar jawaban lengkap (bisa dicetak)</button></div>`;
     $('#detail-body').innerHTML = `${sheet}${flags}${pjblDetail(p)}${posts}${shop}`;
     $('#detail-sheet').addEventListener('click', () => { $('#detail-dialog').close(); if (window.NutraRekap) window.NutraRekap.focusStudent(p.id); });
     detailId = p.id;
-    $('#detail-dialog').showModal();
+    // Detail dimuat ulang setelah rubrik diubah: dialog sudah terbuka, jadi jangan showModal lagi (InvalidStateError di sebagian browser).
+    if (!dlg.open) dlg.showModal();
+    if (keepRubric) { const sel = $(`#detail-body [data-rubric="${CSS.escape(keepRubric)}"]`); if (sel) sel.focus(); }
   }
 
   // Proyek PjBL POS 1–6 (sejak 1.3): skor analisis, logbook, prototype menu, rubrik guru, refleksi.

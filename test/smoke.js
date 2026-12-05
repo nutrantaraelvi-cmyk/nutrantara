@@ -172,6 +172,7 @@ async function adminProbe() {
     ok((await fetch(`http://localhost:${PORT}/server.js`)).status === 404, 'berkas server tidak dapat diunduh');
     const health = await fetch(`http://localhost:${PORT}/health`).then((r) => r.json());
     ok(health.ok === true && health.storage === true, '/health melaporkan folder data bisa ditulis');
+    ok(typeof health.accounts === 'number' && typeof health.uptime === 'number' && 'lastSave' in health, '/health melaporkan metrik penyimpanan');
 
     // ---------- Akun ----------
     const regA = await api('register', { username: 'Penjelajah07', password: 'rahasia123', color: '#ffd17c' });
@@ -329,6 +330,9 @@ async function adminProbe() {
     const tamat = RPG.compute(RPG.factsFrom({ posts: allPosts }, { shards: 48, islands: 6 }));
     ok(tamat.xp === 1338 && tamat.level === 7 && ['tamat', 'sempurna', 'panggung', 'keping', 'pulau'].every((id) => tamat.badges.includes(id)), 'RPG: ekspedisi tamat + jelajah penuh memberi level tinggi dan lencananya');
     ok(RPG.compute(RPG.factsFrom({ posts: allPosts }, { shards: 999 })).facts.shards === RPG.SHARD_GOAL, 'RPG: jumlah kepingan dibatasi jumlah yang ada di dunia');
+    // Gerbang Pilah & Menara Siaran dulu menyimpan streak di `best`: data lama itu tidak boleh terbaca sebagai bintang.
+    const legacy = RPG.factsFrom({ posts: { 3: { activity: { sort: { stars: 1, best: 9 }, villi: { best: 2 } } }, 4: { activity: { siaran: { stars: 3, wrong: 4, best: 7 } } } } });
+    ok(legacy.stars.sortir === 1 && legacy.stars.vili === 2 && legacy.stars.siaran === 1 && legacy.starTotal === 4, 'RPG: streak lama di `best` (Pilah/Siaran) bukan bintang; bintang Siaran dijepit jumlah salah lensa');
     a.drain(type('rpg'));
     a.send({ type: 'explore', shards: [0, 1, 2, 2, 'x', -1, 999], islands: [7, 99, 0] });
     const rv = await a.wait((m) => m.type === 'rpg' && m.rpg.facts.shards === 3);
@@ -398,6 +402,7 @@ async function adminProbe() {
     ok(KC.apply(ks, { action: 'gather', node: '1:0' }, { island: 1, now: t0 }).ok && ks.items.jagung === 1, 'Kampung: memetik di pulau yang sama menambah bahan ke tas');
     ok(/Pelan/.test(KC.apply(ks, { action: 'gather', node: '1:1' }, { island: 1, now: t0 + 500 }).message), 'Kampung: ada jeda antarpetik');
     ok(/belum tumbuh/.test(KC.apply(ks, { action: 'gather', node: '1:0' }, { island: 1, now: t0 += 5000 }).message), 'Kampung: titik yang sama tumbuh lagi setelah jeda');
+    ok(/belum tumbuh/.test(KC.apply(ks, { action: 'gather', node: '1:00' }, { island: 1, now: t0 += 2000 }).message) && /tidak dikenal/.test(KC.apply(ks, { action: 'gather', node: '1:0.0' }, { island: 1, now: t0 }).message), 'Kampung: ejaan id titik lain tidak bisa melewati jeda tumbuh');
     KC.apply(ks, { action: 'gather', node: '1:1' }, { island: 1, now: t0 += 2000 });
     ok(/Bahan kurang/.test(KC.apply(ks, { action: 'cook', recipe: 'sayur-bening' }, { now: t0 }).message), 'Kampung: memasak dengan bahan kurang ditolak');
     KC.apply(ks, { action: 'gather', node: '1:6' }, { island: 1, now: t0 += 2000 });
@@ -502,6 +507,127 @@ async function adminProbe() {
     b.send({ type: 'progress', state: forged });
     const sync = await b.wait(type('progress-sync'));
     ok(sync.progress.posts[2].sealed === false, 'segel tanpa menjawab semua tantangan dibatalkan server');
+
+    // Pos 6 (Dapur Juara): server memakai syarat segel yang sama dengan game.js, termasuk refleksi individu.
+    const keysOf = (m) => (m.variants ? m.variants[0].mission.challenges : m.challenges).map((c) => c.correct);
+    const fullState = (reflection) => {
+      const st = fakeState();
+      MISSIONS.filter((m) => m.type === 'analysis').forEach((m) => {
+        st.posts[m.id] = { started: true, sealed: true, reason: 'Alasan berbasis bukti dari data pos ini.', challenges: keysOf(m).map((r) => ({ complete: true, attempts: 1, response: r, log: [] })) };
+        if (m.variants) st.posts[m.id].variant = 0;
+      });
+      const at = new Date().toISOString();
+      st.posts[6] = { started: true, sealed: true, initial: { savedAt: at }, review: { savedAt: at }, revision: { savedAt: at }, reflection };
+      return st;
+    };
+    await resetB();
+    b.send({ type: 'progress', state: fullState({ learned: '', contribution: '' }) });
+    ok((await b.wait(type('progress-sync'))).progress.posts[6].sealed === false, 'segel Pos 6 tanpa refleksi individu dibatalkan server');
+    await resetB();
+    b.send({ type: 'progress', state: fullState({ learned: 'Menu seimbang butuh protein, serat, dan porsi yang tepat.', contribution: 'Menghitung porsi bahan.' }) });
+    ok(Boolean(await scoreB((r) => r.score === 420 && r.seals === MISSIONS.length)), 'enam pos tersegel sah = 420 poin (sama dengan maksimum di game.js)');
+    await resetB();
+    // Urutan dengan kartu tambahan tidak sah (panjang jawaban harus sama dengan kunci).
+    const ord = keysOf(MISSIONS[1]).map((r, i) => (i === 0 ? [...r, 'ekstra'] : r));
+    b.send({ type: 'progress', state: p2State(0, ord) });
+    ok(Boolean(await scoreB((r) => r.score === 110)), 'jawaban urutan dengan kartu tambahan tidak dinilai benar');
+    // Batas laju: progres yang terbuang dibalas progress-nack, lalu kiriman ulang setelah retryMs diterima.
+    await resetB();
+    for (let i = 0; i < 45; i += 1) b.send({ type: 'ping' });
+    const p2ok = p2State(0, keysOf(MISSIONS[1]));
+    b.send({ type: 'progress', state: p2ok });
+    const nack = await b.wait(type('progress-nack'));
+    ok(nack.retryMs > 0, 'progres yang terbuang karena batas laju dibalas progress-nack');
+    await new Promise((r) => setTimeout(r, nack.retryMs + 100));
+    b.send({ type: 'progress', state: p2ok });
+    ok(Boolean(await scoreB((r) => r.score === 140)), 'progres yang dikirim ulang setelah progress-nack tersimpan');
+    const netSrc = fs.readFileSync(path.join(ROOT, 'net.js'), 'utf8');
+    ok(netSrc.includes("case 'progress-nack'") && /send\(\{ type: 'progress', state/.test(netSrc), 'net.js mengantre ulang progres dan menulis type sebagai kunci pertama');
+    // ---------- Kunci jawaban hanya di server (sejak 2.0, utang #1) ----------
+    {
+      const res = await fetch(`http://localhost:${PORT}/missions.js`, { headers: { 'Accept-Encoding': 'gzip' } });
+      const src = await res.text();
+      const pub = vm.createContext({ window: {} });
+      vm.runInContext(src, pub);
+      const PM = pub.window.NUTRANTARA_MISSIONS;
+      const allCh = PM.flatMap((m) => [...(m.challenges || []), ...(m.variants || []).flatMap((v) => (v.mission && v.mission.challenges) || [])]);
+      ok(res.status === 200 && res.headers.get('content-encoding') === 'gzip' && Array.isArray(PM) && PM.length === MISSIONS.length && pub.window.NUTRANTARA_TEAM && pub.window.NUTRANTARA_TEAM.roles !== undefined === (TEAMDEF.roles !== undefined), '/missions.js server kelas disajikan (gzip) beserta NUTRANTARA_TEAM');
+      ok(allCh.length > 0 && allCh.every((c) => !('correct' in c) && !('success' in c) && !('hints' in c)), '/missions.js server kelas tanpa kunci, penjelasan, dan petunjuk (termasuk varian)');
+      ok(PM[0].variants.length === MISSIONS[0].variants.length && PM[0].variants[5].mission.challenges[0].question === MISSIONS[0].variants[5].mission.challenges[0].question, 'soal dan varian kasus tetap lengkap tanpa kunci');
+      const etag = res.headers.get('etag');
+      ok(etag && (await fetch(`http://localhost:${PORT}/missions.js`, { headers: { 'If-None-Match': etag } })).status === 304, '/missions.js memakai ETag (304 bila tidak berubah)');
+
+      const regK = await api('register', { username: 'UjiKunci', password: 'kunci12345' });
+      const k = client(); await k.open();
+      k.send({ type: 'join', session: regK.token });
+      await k.wait(type('welcome'));
+      const keys0 = await k.wait(type('keys'));
+      ok(keys0.replace === true && Object.keys(keys0.posts).length === 0, 'akun baru menerima keys kosong setelah welcome');
+      const P1 = MISSIONS[0];
+      const v = 7;
+      const defs1 = P1.variants[v].mission.challenges;
+      k.send({ type: 'grade', pos: 2, index: 0, response: defs1[0].correct });
+      ok(/belum terbuka/.test((await k.wait(type('grade-error'))).message), 'grade untuk pos yang belum terbuka ditolak');
+      k.send({ type: 'grade', pos: 1, index: 0, response: defs1[0].correct, variant: v });
+      const g1 = await k.wait(type('graded'));
+      ok(g1.correct === true && g1.points === 30 && g1.variant === v && JSON.stringify(g1.key) === JSON.stringify(defs1[0].correct) && g1.success === defs1[0].success, 'grade benar: 30 poin, kunci & penjelasan varian siswa dikirim');
+      const wrong = defs1[1].type === 'single' ? (defs1[1].options.find((o) => o.value !== defs1[1].correct) || {}).value : [defs1[1].options.map((o) => o.value).find((x) => !defs1[1].correct.includes(x))];
+      k.send({ type: 'grade', pos: 1, index: 1, response: wrong, variant: 0 });
+      const g2 = await k.wait(type('graded'));
+      ok(g2.correct === false && g2.points === 0 && g2.variant === v, 'grade salah: 0 poin, varian tidak bisa ditukar setelah ada jawaban');
+      k.send({ type: 'grade', pos: 1, index: 1, response: defs1[1].correct });
+      const g3 = await k.wait(type('graded'));
+      ok(g3.already === true && g3.correct === false && g3.points === 0, 'menjawab ulang mengembalikan hasil lama (tidak berubah)');
+      k.send({ type: 'grade', pos: 1, index: 0, response: '' });
+      ok((await k.wait(type('graded'))).already === true, 'tantangan yang sudah dijawab tetap terkunci');
+      const probeK = client(); await probeK.open();
+      probeK.send({ type: 'admin-auth', pin: PIN });
+      const snapK = await probeK.wait(type('admin-state'));
+      const rowK = snapK.players.find((x) => x.alias === 'UjiKunci');
+      ok(rowK && rowK.score === 30, 'skor hasil grade tersimpan di server (30)');
+      k.ws.close();
+      const k2 = client(); await k2.open();
+      k2.send({ type: 'join', session: regK.token });
+      const wk2 = await k2.wait(type('welcome'));
+      const keys1 = await k2.wait(type('keys'));
+      ok(wk2.progress.posts[1].variant === v && wk2.progress.posts[1].challenges[0].complete && keys1.posts[1].variant === v && keys1.posts[1][0] && keys1.posts[1][1] && !keys1.posts[3], 'masuk lagi: progres grade ada, keys hanya untuk tantangan yang sudah dijawab (dengan varian)');
+      k2.send({ type: 'grade', pos: 1, index: 0, response: 'x', variant: 0 });
+      await k2.wait(type('graded'));
+
+      // ---------- Tunggangan & perjalanan cepat (Sesi 2, ide #1) ----------
+      const RPGT = loadBrowser('rpg-data.js').NUTRANTARA_RPG;
+      // Aturan tunggangan ada di rpg-data.js (Agent 4); uji dilewati bila versi itu belum terpasang.
+      if (!RPGT.mountsFor) console.log('– Tunggangan: rpg-data.js belum memuat MOUNTS/travelCheck, uji tunggangan dilewati');
+      else {
+        ok(JSON.stringify(RPGT.mountsFor({ level: 7, facts: { questsDone: 0 } })) === '["kerbau","kuda"]' && RPGT.mountsFor({ level: 10, facts: { questsDone: 8 } }).includes('rusa') && !RPGT.mountsFor({ level: 2, facts: {} }).length, 'mountsFor: tunggangan terbuka sesuai level dan quest warga');
+        ok(RPGT.travelCheck({ from: 0, to: 3, now: 1e6, lastAt: 0, open: [0] }).ok === false && RPGT.travelCheck({ from: 0, to: 3, now: 1e6, lastAt: 0, open: [0, 3] }).ok === true && RPGT.travelCheck({ from: 0, to: 3, now: 1e6, lastAt: 1e6 - 5000, open: [0, 3] }).ok === false && RPGT.travelCheck({ from: 0, to: 3, now: 1e6, lastAt: 0, open: [0, 3], paused: true }).ok === false, 'travelCheck: titik harus terbuka, ada jeda, dan patuh jeda guru');
+        const mv = await k2.wait(type('mount'));
+        ok(mv.mount === null && Array.isArray(mv.open) && mv.travel.open.includes(0) && mv.travel.open.includes(1) && !mv.travel.open.includes(3), 'status tunggangan dikirim setelah welcome (Pos 1 terbuka karena sudah dimulai)');
+        k2.send({ type: 'mount', id: 'kuda' });
+        ok((await k2.wait(type('mount'))).ok === false, 'tunggangan yang belum terbuka ditolak server');
+        k2.send({ type: 'travel', to: 1 });
+        ok(/dunia dulu/.test((await k2.wait(type('travel'))).message), 'perjalanan cepat dari lobi ditolak');
+        k2.send({ type: 'spawn', island: 0 });
+        await k2.wait(type('spawned'));
+        k2.send({ type: 'travel', to: 3 });
+        ok((await k2.wait(type('travel'))).ok === false, 'perjalanan cepat ke pos yang belum dikunjungi ditolak');
+        k2.send({ type: 'travel', to: 1 });
+        const tp = await k2.wait(type('teleport'));
+        const tr = await k2.wait(type('travel'));
+        ok(tr.ok === true && tp.reason === 'travel' && W.islandAt(tp.x, tp.y) === 1, 'perjalanan cepat ke Pos 1 memindahkan pemain ke pulau tujuan');
+        k2.send({ type: 'travel', to: 0 });
+        ok(/Tunggu \d+ detik/.test((await k2.wait(type('travel'))).message), 'perjalanan cepat berikutnya harus menunggu jeda');
+      }
+      probeK.send({ type: 'admin', action: 'delete', playerId: rowK.id });
+      await probeK.wait(type('admin-state'));
+      probeK.ws.close();
+      k2.ws.close();
+    }
+
+    // Kembalikan progres palsu di atas: uji panel guru di bawah memeriksa catatannya.
+    await resetB();
+    b.send({ type: 'progress', state: forged });
+    await b.wait(type('progress-sync'));
 
     // ---------- Butik Nusantara (toko busana, sejak 1.2) ----------
     const ids = SHOP.items.map((it) => it.id);
@@ -620,6 +746,7 @@ async function adminProbe() {
     adm.send({ type: 'admin', action: 'export' });
     const exp = await adm.wait(type('admin-export'));
     ok(exp.data.players.length === 3 && exp.data.players.every((p) => !('passHash' in p) && !('sessions' in p)), 'ekspor tanpa kata sandi/sesi');
+    ok(Array.isArray(exp.data.audit) && exp.data.audit.some((e) => e.action === 'admin-login') && exp.data.audit.some((e) => e.action === 'set-class-code'), 'jejak audit guru tercatat dan ikut diekspor');
 
     adm.send({ type: 'admin', action: 'reset-password', playerId: pa.id });
     const pw = await adm.wait(type('admin-password'));

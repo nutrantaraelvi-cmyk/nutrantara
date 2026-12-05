@@ -444,3 +444,81 @@ export function createBubble(text) {
   sprite.renderOrder = 11;
   return sprite;
 }
+
+/**
+ * Tunggangan Nusantara (sejak Sesi 2): kerbau sawah, kuda sandel, rusa timor. Low-poly, menghadap +z seperti penjelajah.
+ * userData.seat = tinggi pelana (penunggang digeser ke atas setinggi ini); userData.update(dt, speed 0..1) menggerakkan kaki.
+ */
+const MOUNT_LOOK = {
+  kerbau: { body: '#4a4f57', belly: '#6b7078', leg: '#3a3e45', horn: '#efe6d2', saddle: '#b5452e', len: 1.7, wid: 0.95, hgt: 0.8, legH: 0.55, neck: 0.15, head: [0.55, 0.5, 0.6], stride: 0.45 },
+  kuda: { body: '#8a5a33', belly: '#a5714a', leg: '#5e3c22', mane: '#2b1d14', saddle: '#2f7f8c', len: 1.6, wid: 0.62, hgt: 0.62, legH: 0.85, neck: 0.55, head: [0.36, 0.38, 0.7], stride: 0.75 },
+  rusa: { body: '#b07a45', belly: '#e9d3b0', leg: '#7d5530', horn: '#d9c39a', saddle: '#e2a32b', len: 1.4, wid: 0.55, hgt: 0.55, legH: 0.85, neck: 0.5, head: [0.32, 0.34, 0.55], stride: 0.85 }
+};
+export function createMount(id) {
+  const L = MOUNT_LOOK[id] || MOUNT_LOOK.kerbau;
+  const root = new THREE.Group();
+  root.name = `tunggangan-${id}`;
+  const bodyY = L.legH + L.hgt / 2;
+  root.add(mesh(new THREE.BoxGeometry(L.wid, L.hgt, L.len), toon(L.body), 0, bodyY, 0));
+  root.add(mesh(new THREE.BoxGeometry(L.wid * 0.9, L.hgt * 0.35, L.len * 0.8), toon(L.belly), 0, bodyY - L.hgt * 0.38, 0));
+  // Pelana bermotif warna khas + kain sisi.
+  root.add(mesh(new THREE.BoxGeometry(L.wid * 1.04, 0.12, 0.62), toon(L.saddle), 0, L.legH + L.hgt + 0.04, -0.05));
+  [-1, 1].forEach((s) => root.add(mesh(new THREE.BoxGeometry(0.04, L.hgt * 0.6, 0.5), toon(L.saddle), s * (L.wid / 2 + 0.02), bodyY + L.hgt * 0.05, -0.05)));
+  // Leher + kepala (kepala diberi pivot agar bisa mengangguk saat berjalan).
+  const neckTop = bodyY + L.hgt / 2 + L.neck;
+  const neck = mesh(new THREE.BoxGeometry(L.wid * 0.45, L.hgt * 0.5 + L.neck, 0.38), toon(L.body), 0, bodyY + L.neck / 2 + L.hgt * 0.15, L.len / 2 - 0.12);
+  neck.rotation.x = id === 'kerbau' ? 0.6 : 0.35;
+  root.add(neck);
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, neckTop, L.len / 2 + (id === 'kerbau' ? 0.12 : 0.05));
+  root.add(headPivot);
+  const [hw, hh, hd] = L.head;
+  headPivot.add(mesh(new THREE.BoxGeometry(hw, hh, hd), toon(L.body), 0, 0, hd / 2 - 0.05));
+  headPivot.add(mesh(new THREE.BoxGeometry(hw * 0.8, hh * 0.5, 0.12), toon(L.belly), 0, -hh * 0.22, hd - 0.02));
+  [-1, 1].forEach((s) => {
+    headPivot.add(mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), toon(PALETTE.ink), s * hw * 0.38, hh * 0.15, hd * 0.55));
+    headPivot.add(mesh(new THREE.BoxGeometry(0.1, 0.16, 0.06), toon(L.body), s * (hw / 2 + 0.03), hh * 0.45, 0.05));
+  });
+  if (id === 'kerbau') {
+    // Tanduk kerbau melengkung ke samping-belakang.
+    [-1, 1].forEach((s) => {
+      const h1 = mesh(new THREE.BoxGeometry(0.45, 0.09, 0.09), toon(L.horn), s * (hw / 2 + 0.2), hh * 0.4, 0.05); h1.rotation.z = s * 0.25; headPivot.add(h1);
+      const h2 = mesh(new THREE.BoxGeometry(0.08, 0.28, 0.08), toon(L.horn), s * (hw / 2 + 0.4), hh * 0.55, -0.05); h2.rotation.x = -0.4; headPivot.add(h2);
+    });
+  } else if (id === 'rusa') {
+    // Ranggah bercabang.
+    [-1, 1].forEach((s) => {
+      const a = mesh(new THREE.BoxGeometry(0.05, 0.45, 0.05), toon(L.horn), s * 0.12, hh / 2 + 0.2, 0); a.rotation.z = s * -0.35; headPivot.add(a);
+      const b = mesh(new THREE.BoxGeometry(0.04, 0.22, 0.04), toon(L.horn), s * 0.24, hh / 2 + 0.32, 0.08); b.rotation.set(0.5, 0, s * -0.9); headPivot.add(b);
+    });
+  } else if (L.mane) {
+    // Surai kuda di sepanjang leher.
+    const mane = mesh(new THREE.BoxGeometry(0.08, L.neck + 0.3, 0.3), toon(L.mane), 0, bodyY + L.hgt * 0.45 + L.neck / 2, L.len / 2 - 0.3);
+    mane.rotation.x = 0.35; root.add(mane);
+  }
+  // Ekor
+  const tail = mesh(new THREE.BoxGeometry(0.08, 0.5, 0.08), toon(L.mane || L.leg), 0, bodyY + L.hgt * 0.1, -L.len / 2 - 0.05);
+  tail.rotation.x = 0.35; root.add(tail);
+  // Kaki dengan pivot di pinggul
+  const legs = [];
+  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz], i) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(sx * (L.wid / 2 - 0.12), L.legH, sz * (L.len / 2 - 0.22));
+    const lw = id === 'kerbau' ? 0.22 : 0.14;
+    pivot.add(mesh(new THREE.BoxGeometry(lw, L.legH, lw), toon(L.leg), 0, -L.legH / 2, 0));
+    pivot.add(mesh(new THREE.BoxGeometry(lw + 0.03, 0.08, lw + 0.04), toon(PALETTE.ink), 0, -L.legH + 0.04, 0.01));
+    pivot.userData.phase = (i === 0 || i === 3) ? 0 : Math.PI;
+    root.add(pivot);
+    legs.push(pivot);
+  });
+  let t = 0;
+  root.userData.seat = L.legH + L.hgt + 0.1 - 0.55; // pinggul penjelajah tepat di atas pelana (kaki mengapit badan)
+  root.userData.update = (dt, speed = 0) => {
+    t += dt * (2 + speed * 9);
+    const sw = Math.min(1, speed) * L.stride;
+    legs.forEach((p) => { p.rotation.x = Math.sin(t + p.userData.phase) * sw; });
+    headPivot.rotation.x = Math.sin(t * 2) * 0.06 * Math.min(1, speed) + (speed < 0.05 ? Math.sin(t * 0.7) * 0.05 : 0);
+    tail.rotation.z = Math.sin(t * 0.9) * 0.25;
+  };
+  return root;
+}

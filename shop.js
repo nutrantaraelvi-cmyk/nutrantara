@@ -77,6 +77,7 @@ function buy(id) {
   if (bal < it.price) { game.showToast(`Poinmu belum cukup: perlu ${it.price}, saldo ${bal}.`); render(); return; }
   if (online()) { waitServer(id); net.shop('buy', id); render(); return; }
   const w = localWardrobe();
+  if (w.owned.includes(id)) { render(); return; } // klik ganda: jangan potong saldo dua kali
   w.owned.push(id); w.spent += it.price; w.wear[it.slot] = id;
   saveLocal();
   bought(it);

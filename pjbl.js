@@ -69,6 +69,7 @@
     if (!msg || !msg.ok) return;
     const r = msg.result;
     if (msg.action === 'lock' && r) {
+      if (!r.correct && window.NutraMusic) window.NutraMusic.sting('salah');
       if (r.correct) toast(`Benar! +${r.points} poin untuk kelompok.`);
       else if (!r.done) toast('Belum tepat. Baca feedback, diskusikan, lalu coba sekali lagi.');
       else toast('Belum tepat di percobaan kedua. Kunci jawaban dan penjelasannya sekarang terbuka.');

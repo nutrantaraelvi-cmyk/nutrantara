@@ -313,7 +313,7 @@ Sumber konten: dokumen "Nutrantara — Integrasi PjBL & Pertanyaan Analisis POS 
 | F-PJ-09 | 5 pertanyaan refleksi individu dengan feedback otomatis sederhana (berbukti vs perlu diperbaiki) setelah menu disajikan | Ada |
 | F-PJ-10 | Server berwenang: skor dihitung ulang dari kunci, maksimal 2 percobaan, POS terkunci ditolak | Ada |
 
-Catatan keputusan: skor analisis PjBL (maks. 500) **terpisah** dari skor ekspedisi 420, sehingga rapor, peringkat, dan saldo Butik tidak berubah. Gerbang 70 poin berlaku untuk jalur PjBL, tidak mengunci wilayah pos di dunia 3D. Nilai gizi kartu bahan POS 6 adalah data simulasi yang disusun agar contoh menu acuan guru lolos semua kriteria (energi contoh dihitung 640 kkal, bukan 610, karena 610 di bawah ambang 615). Data luring/tamu tersimpan di perangkat dan tidak digabung otomatis ke server.
+Catatan keputusan: skor analisis PjBL (maks. 500) **terpisah** dari skor ekspedisi 420, sehingga rapor, peringkat, dan saldo Butik tidak berubah. Gerbang 70 poin berlaku untuk jalur PjBL, tidak mengunci wilayah pos di dunia 3D. Nilai gizi kartu bahan POS 6 adalah data simulasi yang disusun agar contoh menu acuan guru lolos semua kriteria (energi contoh dihitung 640 kkal, di atas ambang 630 kkal untuk acuan usia 16–18 tahun). Data luring/tamu tersimpan di perangkat dan tidak digabung otomatis ke server.
 
 ## 6. Kebutuhan non-fungsional
 

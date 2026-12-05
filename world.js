@@ -379,7 +379,10 @@
     shown.forEach((l, i) => ctx.fillText(l, bx + 7, by + 15 + i * 13));
   }
 
+  // Satu loop saja: stop() lalu start() di tik yang sama tidak boleh menyisakan callback lama.
+  let rafId = 0;
   function frame(ms) {
+    rafId = 0;
     if (!running) return;
     const dt = Math.min(0.05, (ms - last) / 1000 || 0);
     last = ms;
@@ -387,7 +390,7 @@
     update(dt);
     resize();
     drawWorld();
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
 
   const use2D = () => window.NUTRA_WORLD_MODE !== '3d';
@@ -402,14 +405,15 @@
     renderRoster();
     renderChatState();
     last = performance.now();
-    requestAnimationFrame(frame);
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(frame);
   }
 
-  function stop() { running = false; keys.clear(); target = null; nearby = null; }
+  function stop() { running = false; if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } keys.clear(); target = null; nearby = null; }
 
   function placeAt(x, y) { self.x = x; self.y = y; target = null; saveSelf(); }
 
-  window.NutraWorld2D = { start, stop, placeAt, get running() { return running; }, get island() { return W.islandAt(self.x, self.y); } };
+  window.NutraWorld2D = { start, stop, placeAt, get running() { return running; }, get pos() { return { x: self.x, y: self.y }; }, get island() { return W.islandAt(self.x, self.y); } };
 
   document.addEventListener('nutra:screen', (e) => { if (e.detail === 'world') start(); else stop(); });
 

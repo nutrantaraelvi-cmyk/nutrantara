@@ -951,7 +951,8 @@ export function createQuests(ctx) {
   // ---------- Papan Laporan: tantangan ----------
 
   function mark(def, value, chosen, done) {
-    if (!done) return '';
+    // Di server kelas kunci baru diketahui setelah server menilai (lihat hasKey di game.js).
+    if (!done || def.correct === undefined) return '';
     const right = Array.isArray(def.correct) ? def.correct.includes(value) : def.correct === value;
     return right ? ' is-correct' : chosen.includes(value) ? ' is-wrong' : '';
   }
@@ -987,6 +988,7 @@ export function createQuests(ctx) {
     let index = p.challenges.findIndex((c) => !c.complete);
     if (index < 0) index = m.challenges.length - 1;
     let draft = p.challenges[index].response ?? null;
+    let grading = false; // menunggu balasan penilaian server
 
     const table = `<table class="holo-table"><thead><tr>${m.stimulus.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${m.stimulus.rows.map((r) => `<tr><th>${esc(r.label)}</th>${r.values.map(([v, u]) => `<td>${esc(v)} <small>${esc(u || '')}</small></td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
@@ -1043,7 +1045,26 @@ export function createQuests(ctx) {
       });
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        const res = game.submitAnswer(it.pos, index, read());
+        if (grading) return;
+        const out = game.submitAnswer(it.pos, index, read());
+        const fb = el.querySelector('.holo-feedback');
+        // Server kelas mengembalikan Promise (dinilai server); mode tamu langsung berisi hasil.
+        if (out && typeof out.then === 'function') {
+          grading = true;
+          fb.innerHTML = '<b>Menilai jawaban…</b>';
+          const btn = form.querySelector('button[type="submit"]');
+          if (btn) btn.disabled = true;
+          out.then((res) => {
+            grading = false;
+            if (!panel || !el.isConnected) { refresh(); return; }
+            if (res.empty) { rerender(); const fb2 = panel.el.querySelector('.holo-feedback'); if (fb2) fb2.innerHTML = `<b class="warn">${esc(res.message)}</b>`; shake(panel.el); return; }
+            handle(res);
+          });
+          return;
+        }
+        handle(out);
+      });
+      const handle = (res) => {
         const fb = el.querySelector('.holo-feedback');
         if (res.empty) { fb.innerHTML = `<b class="warn">${esc(res.message)}</b>`; shake(el); return; }
         if (res.proposed) {
@@ -1066,7 +1087,7 @@ export function createQuests(ctx) {
         ctx.say('Tidak apa-apa! Lihat jawaban yang tepat dan penjelasannya, lalu lanjut ke tugas berikutnya.', 'talk');
         refresh();
         rerender();
-      });
+      };
     };
 
     const rerender = (focusSel) => {

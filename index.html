@@ -64,7 +64,7 @@
             <div class="logo-nutra" aria-hidden="true"><span class="sprout a">🌱</span>NUTRANTARA<span class="sprout b">🌿</span></div>
             <div><span class="ribbon">Misi Pangan Nusantara</span></div>
             <p class="tagline">Jelajahi pulau, taklukkan tantangan, racik <em>Menu Juara!</em></p>
-            <p class="lede">Terjun ke Kepulauan NUTRANTARA yang melayang di atas awan. Bersama Nara, pindai terminal arsip, pecahkan tantangan pencernaan dan gizi, segel pos, lalu nyalakan jembatan cahaya menuju Dapur Juara.</p>
+            <p class="lede">NUTRANTARA adalah media pembelajaran gamifikasi yang terintegrasi dengan <b>Project Based Learning</b>. Nara, robot futuristik pemandu ekspedisi, mengajakmu memulihkan arsip pangan dari <b>enam pos</b> di kepulauan yang melayang di atas awan. Setiap misi menghasilkan <b>bukti</b>, dan bukti itulah yang kamu pakai untuk menjawab pertanyaan proyek lalu meracik Menu Juara.</p>
             <div class="hero-actions">
               <a class="btn-ornate" href="play.html"><span class="tri" aria-hidden="true"></span>MULAI GAME</a>
             </div>
@@ -82,19 +82,35 @@
           </div>
         </section>
 
+        <section class="question" aria-labelledby="q-title">
+          <p class="eyebrow"><span class="eyebrow-line"></span> PERTANYAAN PENGGERAK · MISI UTAMA EKSPEDISI</p>
+          <h2 id="q-title">“Bagaimana kita merancang satu porsi menu berbahan pangan lokal untuk siswa SMA di lingkungan sekolah dengan mempertimbangkan komposisi, porsi, dan fungsi zat gizi <em>berdasarkan bukti</em>?”</h2>
+          <div class="loop" aria-label="Alur bermain">
+            <span>Jelajahi</span><i>→</i><span>Telaah bukti</span><i>→</i><span>Putuskan</span><i>→</i><span>Umpan balik Nara</span><i>→</i><span>Alasan di Paspor</span><i>→</i><span>Segel pos</span><i>→</i><span>Rancang &amp; revisi menu</span>
+          </div>
+          <div class="goal-grid" aria-label="Tujuan pembelajaran dan bukti keberhasilan">
+            <article class="goal-card">
+              <p class="goal-tag"><span>Tujuan 1</span> Pos 1–5</p>
+              <h3>Menganalisis data pangan dan proses pencernaan</h3>
+              <p>Siswa memilah bukti, membandingkan angka, membedakan pencernaan dan penyerapan, serta memeriksa hubungan sebab akibat dan asumsi di balik sebuah klaim.</p>
+              <div class="goal-proof"><strong>Bukti keberhasilan</strong>
+              <p>Respons analitis di <b>Paspor</b> dan soal individu berbasis stimulus baru. Siswa memakai data yang relevan, menautkan data dengan kesimpulan, dan menyatakan keterbatasan bukti.</p></div>
+            </article>
+            <article class="goal-card">
+              <p class="goal-tag"><span>Tujuan 2</span> Pos 6 · Dapur Juara</p>
+              <h3>Merancang prototipe menu sehat berbasis pangan lokal</h3>
+              <p>Siswa menetapkan sasaran, memilih bahan dan porsi, menghitung perkiraan gizi, memberi alasan, lalu merevisi rancangan.</p>
+              <div class="goal-proof"><strong>Bukti keberhasilan</strong>
+              <p>Produk awal dan hasil revisi berupa spesifikasi atau kartu menu, lengkap dengan sumber data, perhitungan per porsi, masukan, dan alasan perubahan.</p></div>
+            </article>
+          </div>
+        </section>
+
         <section class="stat-strip" aria-label="Sekilas">
           <div><strong>06</strong><span>pos investigasi</span></div>
           <div><strong>420</strong><span>poin maksimal</span></div>
-          <div><strong>2–4</strong><span>pemain per tim diskusi</span></div>
+          <div><strong>1–4</strong><span>pemain per regu proyek</span></div>
           <div><strong>0</strong><span>instalasi di laptop siswa</span></div>
-        </section>
-
-        <section class="question" aria-labelledby="q-title">
-          <p class="eyebrow"><span class="eyebrow-line"></span> PERTANYAAN PROYEK</p>
-          <h2 id="q-title">“Bagaimana merancang satu porsi menu berbahan pangan lokal untuk siswa SMA dengan mempertimbangkan komposisi, porsi, dan fungsi zat gizi <em>berdasarkan bukti</em>?”</h2>
-          <div class="loop" aria-label="Alur bermain">
-            <span>Jelajahi</span><i>→</i><span>Telaah bukti</span><i>→</i><span>Putuskan</span><i>→</i><span>Umpan balik Nara</span><i>→</i><span>Alasan di Paspor</span><i>→</i><span>Segel pos</span>
-          </div>
         </section>
 
         <section id="pos" class="block" aria-labelledby="pos-title">
@@ -161,7 +177,7 @@
               <li><b>✉ Pengumuman</b><span>Kirim pesan ke semua siswa atau ke satu siswa.</span></li>
               <li><b>◎ Peta langsung</b><span>Lihat posisi setiap avatar, pindahkan siswa, atau kumpulkan semua di Nara.</span></li>
               <li><b>✦ Skor tervalidasi</b><span>Server menghitung ulang skor dari kunci jawaban dan menandai progres janggal.</span></li>
-              <li><b>↓ Ekspor JSON/CSV</b><span>Jawaban, alasan Paspor, rancangan menu, dan refleksi untuk penilaian.</span></li>
+              <li><b>↓ Rekap Excel/CSV</b><span>Jawaban per soal, analisis butir, alasan Paspor, rancangan menu, dan refleksi untuk penilaian. Cadangan lengkap tersedia dalam JSON.</span></li>
             </ul>
             <ol class="steps">
               <li><span>01</span><div><b>Jalankan server kelas</b><p>Di laptop guru: <code>npm install</code> lalu <code>npm start</code>. Atau gunakan server yang sudah di-hosting sekolah.</p></div></li>

@@ -8,7 +8,7 @@
  * cuaca bergilir (weather.js); sejak 1.4 tiap pulau juga bermusim (warna daun, buah, salju, serakan). Penjelajah naik/turun 1 blok otomatis, melompati 2 blok, dan berenang di air.
  */
 import * as THREE from './vendor/three/three.module.min.js';
-import { createExplorer, createNara, createLabel, createBubble, toon, PALETTE } from './characters.js';
+import { createExplorer, createNara, createLabel, createBubble, createMount, toon, PALETTE } from './characters.js';
 import { createFx } from './fx.js';
 import { createQuests } from './quest.js';
 import { buildRegion } from './region.js';
@@ -50,7 +50,18 @@ function hasWebGL() {
   try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 const defaultGfx = () => (matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 4) < 4 ? 'low' : 'high');
-let gfx = localStorage.getItem(GFX_KEY) || defaultGfx();
+// NUTRANTARA adalah gim 3D. Pilihan 3D Tinggi/Ringan disimpan permanen, sedangkan 2D hanya cadangan
+// untuk sesi ini: saat gim dibuka lagi, dunia kembali 3D (kecuali perangkat tidak mendukung WebGL).
+const GFX_2D_SESSION = 'nutrantara-gfx-2d-sesi';
+const sessionWants2d = () => { try { return sessionStorage.getItem(GFX_2D_SESSION) === '1'; } catch { return false; } };
+function saveGfx(g) {
+  try {
+    if (g === '2d') sessionStorage.setItem(GFX_2D_SESSION, '1');
+    else { sessionStorage.removeItem(GFX_2D_SESSION); localStorage.setItem(GFX_KEY, g); }
+  } catch { /* abaikan */ }
+}
+const savedGfx = (() => { try { return localStorage.getItem(GFX_KEY); } catch { return null; } })();
+let gfx = sessionWants2d() ? '2d' : savedGfx === 'high' || savedGfx === 'low' ? savedGfx : defaultGfx();
 if (!hasWebGL()) gfx = '2d';
 
 const frame = (id) => {
@@ -172,16 +183,41 @@ let allowedKey = '';
 let panelOpen = false;
 const visited = new Set();
 
+function setupCanvas(r) {
+  r.outputColorSpace = THREE.SRGBColorSpace;
+  r.domElement.className = 'w3-canvas';
+  r.domElement.tabIndex = 0;
+  r.domElement.setAttribute('aria-label', 'Kepulauan NUTRANTARA 3D. W A S D untuk berjalan, spasi melompat, E berinteraksi, Q mengunci kamera ke objek misi, C mengembalikan kamera ke belakang penjelajah, 1 sampai 4 untuk emote.');
+  r.domElement.setAttribute('aria-describedby', 'world-prompt');
+}
+
+// Anti-aliasing hanya bisa dipilih saat konteks WebGL dibuat. Bila gim dibuka di 3D Ringan lalu pindah
+// ke 3D Tinggi, renderer dibuat ulang dengan antialias; adegan, geometri, dan tekstur tetap dipakai
+// (diunggah ulang otomatis ke konteks baru). Berlaku dua arah: Tinggi → Ringan juga mematikan antialias agar hemat.
+function ensureAntialias() {
+  if (!renderer || gfx === '2d') return;
+  const want = gfx === 'high';
+  if (Boolean(renderer.getContextAttributes().antialias) === want) return;
+  let next;
+  try { next = new THREE.WebGLRenderer({ antialias: want, powerPreference: 'high-performance' }); } catch { return; }
+  const old = renderer;
+  const hadFocus = document.activeElement === old.domElement;
+  exitFreeLook();
+  setupCanvas(next);
+  old.domElement.replaceWith(next.domElement);
+  renderer = next;
+  bindInput(next.domElement, { canvasOnly: true });
+  old.dispose();
+  old.forceContextLoss();
+  if (hadFocus) next.domElement.focus();
+}
+
 function initRenderer() {
   if (renderer) return true;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: gfx === 'high', powerPreference: 'high-performance' });
   } catch { renderer = null; return false; }
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.domElement.className = 'w3-canvas';
-  renderer.domElement.tabIndex = 0;
-  renderer.domElement.setAttribute('aria-label', 'Kepulauan NUTRANTARA 3D. W A S D untuk berjalan, spasi melompat, E berinteraksi, Q mengunci kamera ke objek misi, C mengembalikan kamera ke belakang penjelajah, 1 sampai 4 untuk emote.');
-  renderer.domElement.setAttribute('aria-describedby', 'world-prompt');
+  setupCanvas(renderer);
   wrap.prepend(renderer.domElement);
   scene = new THREE.Scene();
   const sky = new THREE.Color('#86d4f7');
@@ -222,6 +258,7 @@ function setView(v) {
 
 function applyQuality() {
   if (!renderer) return;
+  ensureAntialias();
   const high = gfx === 'high';
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 2 : 1));
   renderer.shadowMap.enabled = high;
@@ -595,6 +632,22 @@ function buildLandmark(id) {
   g.traverse((o) => { if (o.userData.spin || o.userData.bob || o.userData.pulse || o.userData.orbit || o.userData.smoke !== undefined || o.userData.blink || o.userData.sway !== undefined || o.userData.gong) animated.push(o); });
 }
 
+// Material ubin jembatan: emissive dikalikan nilai "glow" per ubin (0 = padam, 0.5 = menyala, 1.5 = kilat).
+function bridgeTileMaterial() {
+  const mat = new THREE.MeshToonMaterial({ color: '#bff6ff', emissive: PALETTE.cyan, emissiveIntensity: 1, transparent: true, opacity: 0.92 });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vGlow;');
+  };
+  mat.customProgramCacheKey = () => 'nutra-jembatan-glow';
+  return mat;
+}
+function setGlow(b, i, v) { b.glow.array[i] = v; }
+
 function buildBridges() {
   W.bridges.forEach((br) => {
     const a = new THREE.Vector3(toX(br.a[0]), 0, toZ(br.a[1]));
@@ -602,19 +655,27 @@ function buildBridges() {
     const len = a.distanceTo(b);
     const n = Math.min(60, Math.max(3, Math.ceil(len / 1.15))); // jembatan panjang memakai ubin lebih panjang
     const width = br.w * S * 0.85;
-    const tiles = [];
     const dir = b.clone().sub(a).normalize();
     const yaw = Math.atan2(dir.x, dir.z);
+    // Semua ubin satu jembatan = satu InstancedMesh (dulu satu mesh + material per ubin, ±1100 draw call).
+    // Nyala tiap ubin disimpan di atribut "glow" per instans dan mengalikan emissive di shader.
+    const mat = bridgeTileMaterial();
+    const geo = new THREE.BoxGeometry(width, 0.16, (len / n) * 0.82);
+    const glow = new THREE.InstancedBufferAttribute(new Float32Array(n).fill(0.5), 1);
+    glow.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('glow', glow);
+    const tiles = new THREE.InstancedMesh(geo, mat, n);
+    const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); const one = new THREE.Vector3(1, 1, 1);
     for (let i = 0; i < n; i += 1) {
       const t = (i + 0.5) / n;
       const p = a.clone().lerp(b, t);
-      const tile = new THREE.Mesh(new THREE.BoxGeometry(width, 0.16, (len / n) * 0.82), new THREE.MeshToonMaterial({ color: '#bff6ff', emissive: PALETTE.cyan, emissiveIntensity: 0.5, transparent: true, opacity: 0.92 }));
-      tile.position.set(p.x, -0.08 + Math.sin(t * Math.PI) * -0.25, p.z);
-      tile.rotation.y = yaw;
-      tile.receiveShadow = true;
-      scene.add(tile);
-      tiles.push(tile);
+      p.y = -0.08 + Math.sin(t * Math.PI) * -0.25;
+      tiles.setMatrixAt(i, m4.compose(p, q, one));
     }
+    tiles.instanceMatrix.needsUpdate = true;
+    tiles.computeBoundingSphere();
+    tiles.receiveShadow = true;
+    scene.add(tiles);
     const rails = [-1, 1].map((side) => {
       const r = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, len), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.9 }));
       const off = new THREE.Vector3(Math.cos(yaw) * side * width * 0.55, 0.5, -Math.sin(yaw) * side * width * 0.55);
@@ -623,7 +684,7 @@ function buildBridges() {
       scene.add(r);
       return r;
     });
-    bridges3d.push({ br, tiles, rails, open: null, lightUp: -1 });
+    bridges3d.push({ br, tiles, glow, n, rails, open: null, lightT: -1 });
     [a, b].forEach((end, k) => {
       const back = k === 0 ? -1 : 1;
       [-1, 1].forEach((side) => {
@@ -1025,12 +1086,10 @@ function refreshIslands(instant) {
     if (b.open === open) return;
     const animateOpen = open && b.open === false && !instant;
     b.open = open;
-    b.tiles.forEach((t, i) => {
-      t.material.color.set(open ? '#bff6ff' : '#7d8b88');
-      t.material.emissiveIntensity = open ? (animateOpen ? 0 : 0.5) : 0;
-      t.material.opacity = open ? 0.92 : 0.45;
-      t.userData.delay = animateOpen ? i * 0.12 : -1;
-    });
+    b.tiles.material.color.set(open ? '#bff6ff' : '#7d8b88');
+    b.tiles.material.opacity = open ? 0.92 : 0.45;
+    b.glow.array.fill(open && !animateOpen ? 0.5 : 0);
+    b.glow.needsUpdate = true;
     b.rails.forEach((r) => { r.material.color.set(open ? PALETTE.cyan : '#56615f'); r.material.opacity = open ? 0.9 : 0.35; });
     b.lightT = animateOpen ? 0 : -1;
   });
@@ -1326,7 +1385,7 @@ window.addEventListener('gamepadconnected', () => {
   if (running) game.showToast('Gamepad tersambung: analog kiri berjalan, analog kanan memutar kamera, A lompat, X aksi, B lari, R3 kunci target, Y reset kamera, D-pad ←/→ ganti mode kamera.');
 });
 
-function bindInput(el) {
+function bindInput(el, { canvasOnly = false } = {}) {
   let drag = null;
   const touches = new Map(); // jari yang menyentuh kanvas, untuk cubit-zoom
   let pinch = 0;             // jarak dua jari sebelumnya (0 = tidak sedang mencubit)
@@ -1379,6 +1438,7 @@ function bindInput(el) {
     const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
     zoomBy(Math.exp(Math.max(-300, Math.min(300, dy)) * 0.0012));
   }, { passive: false });
+  if (canvasOnly) return; // kanvas baru (renderer dibuat ulang): kontrol sentuh di luar kanvas sudah terpasang
 
   const pad = document.getElementById('w3-stick');
   const knob = pad.querySelector('i');
@@ -1411,6 +1471,66 @@ function doEmote(name) {
 }
 
 const canMove = () => !panelOpen && !(net && net.online && (net.settings.paused || net.settings.movementLocked));
+
+// ---------- Tunggangan & perjalanan cepat (Sesi 2, aturan di rpg-data.js) ----------
+const RPGD = window.NUTRANTARA_RPG;
+const mountInfo = (id) => (id && RPGD && RPGD.mountById ? RPGD.mountById(id) : null);
+let wantMount = null; // tunggangan pilihan pemain (event nutra:mount dari layar Prestasi/UI)
+/** Pasang/lepas model tunggangan di bawah penjelajah. holder = self atau entri pemain lain ({ obj, mount, mountId }). */
+function setRider(holder, id) {
+  const next = mountInfo(id) ? id : null;
+  if (!holder.obj || (holder.mountId || null) === next) return;
+  if (holder.mount) { holder.obj.remove(holder.mount); holder.mount.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); holder.mount = null; }
+  holder.mountId = next;
+  if (!next) return;
+  holder.mount = createMount(next);
+  holder.mount.position.y = -holder.mount.userData.seat; // akar penjelajah naik setinggi pelana, kaki tunggangan tetap di tanah
+  holder.mount.traverse((o) => { if (o.isMesh) { o.castShadow = gfx === 'high'; o.receiveShadow = true; } });
+  holder.obj.add(holder.mount);
+}
+const seatOf = (h) => (h.mount ? h.mount.userData.seat : 0);
+const rideSpeed = () => (self.mount ? (mountInfo(self.mountId) || { speed: 1 }).speed : 1);
+document.addEventListener('nutra:mount', (e) => {
+  wantMount = mountInfo(e.detail) ? e.detail : null;
+  if (self.obj && mode === 'play') {
+    setRider(self, wantMount);
+    fx.ring({ x: self.x, y: self.h + 0.05, z: self.z }, { color: '#f5b72b', from: 0.4, to: 2, life: 0.5 });
+    fx.dust({ x: self.x, y: self.h + 0.05, z: self.z });
+  }
+});
+
+/** Titik tiba perjalanan cepat (koordinat peta px). Pos: 4 m di selatan desa pusat region.js (tengah pulau − 8 m);
+ *  Alun-alun: titik kumpul; pulau jelajah: sama dengan titik terjun. Server memakai rumus yang sama. */
+function travelSpot(id) {
+  const isl = islandOf(id);
+  if (!isl) return null;
+  if (id === 0) return { x: W.spawn.x, y: W.spawn.y };
+  if (W.isPost(id)) return { x: isl.cx, y: isl.cy - 40 };
+  return { x: isl.cx, y: Math.round(isl.cy + isl.ry * 0.62) };
+}
+// Tiba di titik baru: medan disiapkan dulu, Nara ikut, kamera kembali ke belakang penjelajah, efek cahaya emas.
+function arriveAt(px, py) {
+  self.x = toX(px); self.z = toZ(py);
+  if (terrain) terrain.prime(self.x, self.z, 70);
+  self.h = groundAt(self.x, self.z); self.vy = 0; self.grounded = true; self.stepOff = 0;
+  walkTo.point = null; camCtl.lock = null; camCtl.reset = true;
+  nara.position.set(self.x - 1.8, groundAt(self.x - 1.8, self.z + 0.8), self.z + 0.8);
+  fx.ring({ x: self.x, y: self.h + 0.05, z: self.z }, { color: '#f5b72b', from: 0.3, to: 3.2, life: 0.8 });
+  fx.ring({ x: self.x, y: self.h + 0.05, z: self.z }, { color: PALETTE.cyan, from: 0.2, to: 2, life: 0.6 });
+  fx.sparkle({ x: self.x, y: self.h + 1.2, z: self.z }, PALETTE.gold);
+}
+/** Perjalanan cepat. UI memeriksa travelCheck dulu; saat daring server yang memutuskan lalu mengirim teleport. */
+function travelTo(id) {
+  if (!RPGD || !Array.isArray(RPGD.TRAVEL_POINTS) || !RPGD.TRAVEL_POINTS.includes(id) || !landed) return false;
+  if (net && net.online) { if (typeof net.travel === 'function') { net.travel(id); return 'pending'; } return false; }
+  const p = travelSpot(id);
+  if (!p) return false;
+  if (gfx === '2d') { if (window.NutraWorld2D) window.NutraWorld2D.placeAt(p.x, p.y); game.showToast(`Tiba di ${placeName(id)}.`); return true; }
+  if (!built || mode !== 'play') return false;
+  arriveAt(p.x, p.y);
+  game.showToast(`Tiba di ${placeName(id)}.`);
+  return true;
+}
 
 function interact() {
   if (!nearby || mode !== 'play' || panelOpen) return;
@@ -1456,11 +1576,18 @@ function naraTalk() {
   say(nara, `${text}`, 2.6, 'talk');
 }
 
+// Label & gelembung memakai kanvas sendiri: tekstur & materialnya harus dibuang agar memori GPU tidak terus naik.
+function dropSprite(sprite) {
+  if (!sprite) return;
+  if (sprite.parent) sprite.parent.remove(sprite);
+  if (sprite.material) { if (sprite.material.map) sprite.material.map.dispose(); sprite.material.dispose(); }
+}
+
 function say(obj, text, height = 2.6, reaction) {
   if (!obj) return;
   if (obj === nara && reaction) nara.userData.react(reaction, reaction === 'celebrate' ? 1.4 : 1.2);
   const old = bubbles.findIndex((b) => b.follow === obj);
-  if (old >= 0) { scene.remove(bubbles[old].sprite); bubbles.splice(old, 1); }
+  if (old >= 0) { dropSprite(bubbles[old].sprite); bubbles.splice(old, 1); }
   const sprite = createBubble(text);
   scene.add(sprite);
   bubbles.push({ sprite, follow: obj, height, until: performance.now() + Math.min(9000, 3500 + text.length * 45) });
@@ -1586,6 +1713,7 @@ function startDrop(id, px, py) {
 }
 
 function updateDrop(dt) {
+  if (self.mount) setRider(self, null); // terjun dengan daun pisang: turun dari tunggangan dulu
   drop.t += dt;
   const pose = drop.phase === 'fall' ? 'skydive' : 'glide';
   if (drop.phase === 'fall') {
@@ -1706,7 +1834,7 @@ function updatePlay(dt) {
   const allowed = allowedSet();
   if (moving) {
     const buff = window.NutraKampung ? window.NutraKampung.speedBuff() : 1; // mencicipi hidangan Dapur Lapangan
-    const sp = SPEED * buff * (keys.has('run') || gpad.run ? SPRINT : 1) * (self.grounded && inWater(self.x, self.z) ? SWIM_SPEED : 1);
+    const sp = SPEED * buff * rideSpeed() * (keys.has('run') || gpad.run ? SPRINT : 1) * (self.grounded && inWater(self.x, self.z) ? SWIM_SPEED : 1);
     const c = W.clamp(toPx(self.x + mx * sp * dt), toPy(self.z + mz * sp * dt), allowed);
     let nx = toX(c.x); let nz = toZ(c.y);
     // Medan blok: undakan setinggi ≤ 1 blok di atas kaki bisa dimasuki (saat melompat: sampai 2 blok);
@@ -1769,9 +1897,12 @@ function updatePlay(dt) {
     else fx.dust({ x: self.x, y: floor + 0.05, z: self.z });
   }
 
-  self.obj.position.set(self.x, self.h + self.stepOff, self.z);
+  if ((self.mountId || null) !== wantMount) setRider(self, wantMount);
+  self.obj.position.set(self.x, self.h + self.stepOff + seatOf(self), self.z);
   self.obj.rotation.y = self.face;
-  self.obj.userData.animate(dt, { speed: self.speed, airborne: !self.grounded, height: self.h - floor });
+  // Menunggang: penjelajah duduk diam, kaki tunggangan yang melangkah.
+  self.obj.userData.animate(dt, { speed: self.mount ? 0 : self.speed, airborne: !self.grounded, height: self.h - floor });
+  if (self.mount) self.mount.userData.update(dt, self.grounded ? self.speed : 0);
   // Kepala ikut menengadah/menunduk mengikuti kamera orang ketiga (Isometrik: kemiringan kamera bukan arah pandang).
   const tilt = camMode === 'orbit' || camMode === 'bahu';
   const lookUp = tilt ? Math.min(1, Math.max(0, 0.25 - cam.pitch) / (0.25 - PITCH_MIN)) : 0; // 0..1
@@ -1998,7 +2129,7 @@ function updateCamera(dt) {
   const gH = groundAt(self.x, self.z); const rel = self.h - gH; // fokus kamera mengikuti tanah, lompatan hanya sebagian
   if (camMode === 'fp') {
     // Orang Pertama: kamera di mata penjelajah, memandang searah yaw/pitch.
-    pos = new THREE.Vector3(self.x, self.h + (self.stepOff || 0) + EYE_H, self.z);
+    pos = new THREE.Vector3(self.x, self.h + (self.stepOff || 0) + seatOf(self) + EYE_H, self.z);
     target = pos.clone().sub(camDir(cam.pitch));
     follow = 0;
   } else if (camMode === 'bahu') {
@@ -2125,21 +2256,23 @@ function updateOthers(dt) {
     const sp = Math.hypot(dx, dz) / Math.max(dt, 0.001);
     o.speed += (Math.min(1, sp / SPEED) - o.speed) * Math.min(1, dt * 8);
     if (sp > 0.3) o.face = Math.atan2(dx, dz);
-    o.obj.position.set(o.x, o.h, o.z);
+    setRider(o, p.mount || null); // tunggangan teman (disiarkan server)
+    o.obj.position.set(o.x, o.h + seatOf(o), o.z);
     o.obj.rotation.y = o.face;
     const oFloor = groundAt(o.x, o.z);
-    o.obj.userData.animate(dt, { speed: o.speed, airborne: o.h - oFloor > 0.05, height: o.h - oFloor });
+    o.obj.userData.animate(dt, { speed: o.mount ? 0 : o.speed, airborne: o.h - oFloor > 0.05, height: o.h - oFloor });
+    if (o.mount) o.mount.userData.update(dt, o.speed);
     const mate = net.isTeammate(id);
     const text = `${mate ? '🤝 ' : ''}${lvTag(p.lv)}${p.alias}${p.seals ? `  ✦${p.seals}` : ''}`;
     if (text !== o.labelText) {
-      if (o.label) o.obj.remove(o.label);
+      dropSprite(o.label);
       o.label = createLabel(text, mate ? { size: 24, color: '#78f4bd' } : { size: 24 });
       o.label.position.set(0, 2.55, 0);
       o.obj.add(o.label);
       o.labelText = text;
     }
   });
-  others.forEach((o, id) => { if (!seen.has(id)) { scene.remove(o.obj); others.delete(id); } });
+  others.forEach((o, id) => { if (!seen.has(id)) { dropSprite(o.label); scene.remove(o.obj); others.delete(id); } });
 }
 
 // Cuaca pulau sekarang + berikutnya (teks, bukan hanya ikon/warna).
@@ -2169,7 +2302,7 @@ function updateSelfLabel() {
   const rpg = window.NutraRPG && window.NutraRPG.view;
   const text = `${lvTag(rpg && rpg.level)}${game.state.alias || 'Kamu'}  ✦${game.sealCount()}`;
   if (text === selfLabelText) return;
-  if (self.label) self.obj.remove(self.label);
+  dropSprite(self.label);
   self.label = createLabel(text, { color: PALETTE.gold, size: 24 });
   self.label.position.set(0, 2.55, 0);
   self.obj.add(self.label);
@@ -2231,28 +2364,35 @@ function animateWorld(dt) {
   bridges3d.forEach((b) => {
     if (b.lightT < 0) return;
     b.lightT += dt;
-    b.tiles.forEach((tile) => { if (tile.userData.delay >= 0) tile.material.emissiveIntensity = Math.min(0.5, Math.max(0, (b.lightT - tile.userData.delay) * 3)) + (b.lightT - tile.userData.delay > 0 && b.lightT - tile.userData.delay < 0.3 ? 1 : 0); });
-    if (b.lightT > b.tiles.length * 0.12 + 0.5) { b.lightT = -1; b.tiles.forEach((tile) => { tile.material.emissiveIntensity = 0.5; }); }
+    // Gelombang cahaya: ubin ke-i menyala 0,12 s sesudah ubin sebelumnya, dengan kilat singkat 0,3 s.
+    for (let i = 0; i < b.n; i += 1) { const k = b.lightT - i * 0.12; setGlow(b, i, Math.min(0.5, Math.max(0, k * 3)) + (k > 0 && k < 0.3 ? 1 : 0)); }
+    if (b.lightT > b.n * 0.12 + 0.5) { b.lightT = -1; b.glow.array.fill(0.5); }
+    b.glow.needsUpdate = true;
   });
   if (arrow && arrow.visible && arrow.userData.base) { const p = arrow.userData.base; arrow.position.set(p.x, p.y + Math.sin(t * 4) * 0.3, p.z); arrow.rotation.y += dt * 3; }
   if (gfx === 'high' && t % 1 < dt) refreshIslands();
   const now = performance.now();
   for (let i = bubbles.length - 1; i >= 0; i -= 1) {
     const b = bubbles[i];
-    if (b.until < now || !b.follow.parent) { scene.remove(b.sprite); bubbles.splice(i, 1); continue; }
+    if (b.until < now || !b.follow.parent) { dropSprite(b.sprite); bubbles.splice(i, 1); continue; }
     b.sprite.position.set(b.follow.position.x, b.follow.position.y + b.height + 0.4, b.follow.position.z);
   }
 }
 
+const resizeTmp = new THREE.Vector2();
 function resize() {
   const r = wrap.getBoundingClientRect();
   const w = Math.max(320, Math.round(r.width));
   const h = Math.max(240, Math.round(r.height));
-  const size = renderer.getSize(new THREE.Vector2());
+  const size = renderer.getSize(resizeTmp);
   if (size.x !== w || size.y !== h) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 }
 
+// Satu-satunya loop render. stop() lalu start() di tik yang sama (mis. saat mengganti GRAFIS)
+// dulu meninggalkan callback lama yang ikut hidup lagi, sehingga adegan digambar 2–5× per bingkai.
+let rafId = 0;
 function frameLoop() {
+  rafId = 0;
   if (!running) return;
   const dt = Math.min(0.05, clock.getDelta());
   statusTimer -= dt;
@@ -2285,7 +2425,7 @@ function frameLoop() {
   if (horizon) horizon.position.set(camera.position.x, 0, camera.position.z);
   resize();
   renderer.render(scene, camera);
-  requestAnimationFrame(frameLoop);
+  rafId = requestAnimationFrame(frameLoop);
 }
 
 function start() {
@@ -2298,10 +2438,11 @@ function start() {
   nearby = undefined;
   running = true;
   clock.getDelta();
-  requestAnimationFrame(frameLoop);
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(frameLoop);
 }
 
-function stop() { running = false; keys.clear(); stick.x = stick.y = 0; nearby = null; walkTo.point = null; aim.active = false; camCtl.lock = null; camCtl.reset = false; exitFreeLook(); if (quests) quests.closePanel(true); panelOpen = false; }
+function stop() { running = false; if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } keys.clear(); stick.x = stick.y = 0; nearby = null; walkTo.point = null; aim.active = false; camCtl.lock = null; camCtl.reset = false; exitFreeLook(); if (quests) quests.closePanel(true); panelOpen = false; }
 
 function applyMode(prev) {
   const is3d = gfx !== '2d';
@@ -2313,16 +2454,34 @@ function applyMode(prev) {
   renderCamBar();
   if (prev && prev !== gfx) {
     game.showToast(gfx === '2d' ? 'Mode 2D aktif.' : gfx === 'high' ? 'Grafis 3D tinggi aktif.' : 'Grafis 3D ringan aktif (hemat baterai).');
-    if (is3d && !built) { prepare().then(() => { if (landed && game.visibleScreen === 'world') { mode = 'play'; start(); } }); return; }
+    if (is3d && !built) { prepare().then(() => { if (landed && game.visibleScreen === 'world') { if (prev === '2d') takePos2D(); mode = 'play'; start(); } }); return; }
   }
   const visible = game.visibleScreen === 'world';
   if (is3d) {
     if (window.NutraWorld2D) window.NutraWorld2D.stop();
+    if (prev === '2d' && landed && built) takePos2D();
     if (visible && landed) { stop(); mode = 'play'; start(); }
   } else {
+    // Pindah ke 2D: bawa posisi penjelajah 3D ke dunia 2D (dulu 2D memakai posisi lamanya sendiri).
+    if (prev && prev !== '2d' && landed && built && (mode === 'play' || mode === 'drop') && window.NutraWorld2D) {
+      const c = W.clamp(toPx(self.x), toPy(self.z), allowedSet());
+      window.NutraWorld2D.placeAt(c.x, c.y);
+    }
     stop();
     if (visible && landed && window.NutraWorld2D) window.NutraWorld2D.start();
   }
+}
+
+// Kembali dari 2D ke 3D: penjelajah muncul di posisi terakhirnya di dunia 2D, berdiri di atas medan.
+function takePos2D() {
+  const p = window.NutraWorld2D && window.NutraWorld2D.pos;
+  if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+  self.x = toX(p.x); self.z = toZ(p.y);
+  if (terrain) terrain.prime(self.x, self.z, 70);
+  self.h = groundAt(self.x, self.z); self.vy = 0; self.grounded = true;
+  walkTo.point = null;
+  if (self.obj) self.obj.visible = true;
+  camCtl.reset = true;
 }
 
 gfxBar.addEventListener('click', (e) => {
@@ -2330,7 +2489,7 @@ gfxBar.addEventListener('click', (e) => {
   if (!b || b.disabled) return;
   const prev = gfx;
   gfx = b.dataset.gfx;
-  localStorage.setItem(GFX_KEY, gfx);
+  saveGfx(gfx);
   applyMode(prev);
 });
 
@@ -2343,7 +2502,13 @@ document.addEventListener('nutra:screen', (e) => {
 
 if (net) {
   net.on('welcome', ({ you }) => { if (self.obj) self.obj.userData.setColor(you.color); });
-  net.on('teleport', ({ x, y }) => { if (built && gfx !== '2d' && mode === 'play') { self.x = toX(x); self.z = toZ(y); if (terrain) terrain.prime(self.x, self.z, 70); self.h = groundAt(self.x, self.z); self.vy = 0; fx.ring({ x: self.x, y: self.h, z: self.z }); game.showToast('Guru memindahkan posisimu.'); } });
+  // reason 'travel' = perjalanan cepat yang disetujui server; selain itu = guru memindahkan pemain.
+  net.on('teleport', ({ x, y, reason, island }) => {
+    if (!(built && gfx !== '2d' && mode === 'play')) return;
+    arriveAt(x, y);
+    const id = Number.isInteger(island) ? island : W.islandAt(x, y);
+    game.showToast(reason === 'travel' ? `Tiba di ${placeName(id)}.` : 'Guru memindahkan posisimu.');
+  });
   net.on('chat', (entry) => {
     if (!built || gfx === '2d') return;
     const target = net.me && entry.playerId === net.me.id ? self.obj : others.get(entry.playerId) && others.get(entry.playerId).obj;
@@ -2369,6 +2534,12 @@ window.NutraWorld3D = {
     return true;
   },
   leave() { stop(); mode = 'off'; landed = false; hideOverview(); visited.clear(); },
+  /** Perjalanan cepat ke titik TRAVEL_POINTS (pulau 0–12). true = sudah tiba, 'pending' = menunggu server, false = ditolak. */
+  travelTo,
+  /** Koordinat tiba (px peta) untuk pulau id; server memakai rumus yang sama. */
+  travelSpot,
+  /** Tunggangan yang sedang dipakai (id atau null). */
+  get mount() { return self.mountId || null; },
   /** Untuk uji otomatis (QA): akses posisi pemain & interaksi. */
   debug: { get self() { return self; }, get nearby() { return nearby; }, ground: (x, z) => groundAt(x, z), surface: (x, z) => (terrain ? terrain.surface(x, z) : null), get weather() { return weatherText(weatherIsland); }, get chunks() { return terrain ? terrain.pickables.length : 0; }, get waterMeshes() { return terrain ? terrain.group.children.filter((m) => m.material && m.material.transparent).length : 0; }, setCam: (yaw, pitch) => { camCtl.reset = false; releaseLock(false); cam.yaw = yaw; cam.pitch = pitch; }, get cam() { return { mode: camMode, yaw: cam.yaw, pitch: cam.pitch, zoom: cam.dist, fov: camera ? camera.fov : null, lock: camCtl.lock ? camCtl.lock.kind : null, pan: camCtl.pan.length(), freeLook: camCtl.freeLook }; }, interact: () => interact(), get items() { return quests ? quests.items.map(({ kind, pos, row, x, z }) => ({ kind, pos, row, x, z })) : []; }, get kampung() { return kampung ? kampung.targets.map(({ kind, id, item, x, z }) => ({ kind, id, item, x, z })) : []; } },
   stop

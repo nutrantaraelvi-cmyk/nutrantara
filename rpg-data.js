@@ -66,6 +66,8 @@ window.NUTRANTARA_RPG = (() => {
     { id: 'penangkal', group: 'Sosial & event', icon: '🛡', name: 'Penangkal Mitos', desc: '25 jawaban benar di event Bos Mitos Gizi.', test: (f) => f.bossHits >= 25 }
   ];
 
+  const LEGACY_STREAK = new Set(['sort', 'siaran']); // kunci activity yang dulu memakai `best` untuk streak
+  const starsForWrong = (wrong) => (wrong === 0 ? 3 : wrong <= 2 ? 2 : 1); // sama dengan starsFor di causal.js
   const num = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
 
   /** Fakta dari progres (state game.js / progres server) dan data tambahan di luar progres. */
@@ -76,6 +78,7 @@ window.NUTRANTARA_RPG = (() => {
       shards: Math.min(SHARD_GOAL, num(extra.shards)), islands: Math.min(ISLAND_GOAL, num(extra.islands)), owned: num(extra.owned),
       pjbl: num(extra.pjbl), team: num(extra.team),
       bossHits: num(extra.bossHits), bossWins: num(extra.bossWins), bossFinals: num(extra.bossFinals), bossJoined: num(extra.bossJoined),
+      clampedStars: 0, // bintang lama yang dipangkas (lihat LEGACY_STREAK); dipakai untuk pesan sekali di layar Prestasi
       questsDone: num(extra.questsDone), questXp: num(extra.questXp), cooked: Math.min(RECIPE_GOAL, num(extra.cooked)), gathered: num(extra.gathered)
     };
     for (let id = 1; id <= 6; id += 1) {
@@ -92,7 +95,17 @@ window.NUTRANTARA_RPG = (() => {
     STARS.forEach(([pos, key, id]) => {
       const a = posts[pos] && posts[pos].activity;
       const s = a && a[key];
-      const n = s && typeof s === 'object' ? Math.max(num(s.stars), num(s.best)) : 0;
+      let n = 0;
+      if (s && typeof s === 'object') {
+        // Gerbang Pilah & Menara Siaran dulu menyimpan streak terbaik di `best`, jadi `best` di sana bukan bintang.
+        // Data lama: abaikan `best`; bintang Menara Siaran juga dijepit oleh jumlah salah lensa pada putaran itu.
+        if (LEGACY_STREAK.has(key)) {
+          n = num(s.stars);
+          if (key === 'siaran' && Number.isFinite(Number(s.wrong))) n = Math.min(n, starsForWrong(num(s.wrong)));
+          // Selisih dengan cara hitung lama (maks. stars/best) = bintang yang dulu terhitung berlebih.
+          f.clampedStars += Math.max(0, Math.min(3, Math.max(num(s.stars), num(s.best))) - Math.min(3, n));
+        } else n = Math.max(num(s.stars), num(s.best));
+      }
       f.stars[id] = Math.min(3, n);
       f.starTotal += f.stars[id];
     });
@@ -140,10 +153,49 @@ window.NUTRANTARA_RPG = (() => {
       xp, level, title: titleOf(level), base, next, into, need, pct: need ? Math.min(100, Math.round((into / need) * 100)) : 100,
       badges: BADGES.filter((b) => b.test(f)).map((b) => b.id),
       parts: parts.filter((p) => p.xp > 0),
-      facts: { sealed: f.sealed, correct: f.correct, starTotal: f.starTotal, shards: f.shards, islands: f.islands, bossHits: f.bossHits, bossWins: f.bossWins, questsDone: f.questsDone, cooked: f.cooked, gathered: f.gathered }
+      facts: { clampedXp: num(f.clampedStars) * XP.star, sealed: f.sealed, correct: f.correct, starTotal: f.starTotal, shards: f.shards, islands: f.islands, bossHits: f.bossHits, bossWins: f.bossWins, questsDone: f.questsDone, cooked: f.cooked, gathered: f.gathered }
     };
   }
 
+  // ---------- Tunggangan & perjalanan cepat (Sesi 2, ide #1) ----------
+  // Hanya kenyamanan bergerak: tidak memberi XP, tidak memengaruhi skor 420, rapor, atau saldo Butik.
+  // Jangan mengganti id tunggangan/titik: id disimpan (pilihan tunggangan, log perjalanan).
+  const MOUNTS = [
+    { id: 'kerbau', icon: '🐃', name: 'Kerbau Sawah', speed: 1.2, level: 3, quests: 0, desc: 'Tenang dan kuat, sahabat petani di pematang sawah.' },
+    { id: 'kuda', icon: '🐎', name: 'Kuda Sandel', speed: 1.35, level: 7, quests: 0, desc: 'Kuda tangkas dari padang sabana Sumba.' },
+    { id: 'rusa', icon: '🦌', name: 'Rusa Timor', speed: 1.45, level: 10, quests: 8, desc: 'Lincah melompat; terbuka untuk Sahabat Warga (8 quest warga tuntas).' }
+  ];
+  const mountById = (id) => MOUNTS.find((m) => m.id === id) || null;
+  /** Tunggangan yang sudah terbuka untuk ringkasan RPG v (hasil compute). */
+  const mountsFor = (v) => MOUNTS.filter((m) => v && v.level >= m.level && ((v.facts && v.facts.questsDone) || 0) >= m.quests).map((m) => m.id);
+
+  // Titik perjalanan cepat: desa pusat tiap pos (1–6), Alun-alun (0), dan pulau jelajah (7–12).
+  const TRAVEL_GAP_MS = 30 * 1000; // jeda antarperjalanan cepat (tidak bisa dipakai untuk melompat terus-menerus)
+  const TRAVEL_POINTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  /**
+   * Titik yang sudah boleh dituju. Alun-alun selalu terbuka; pos terbuka bila sudah dikunjungi (progres pos dimulai
+   * atau tercatat di extra.visited); pulau jelajah terbuka bila sudah ditemukan (extra.islands = daftar id pulau).
+   */
+  function travelPoints(progress, extra = {}) {
+    const posts = progress && typeof progress.posts === 'object' && progress.posts ? progress.posts : {};
+    const ids = (v) => (Array.isArray(v) ? v.filter(Number.isInteger) : []);
+    const visited = new Set([...ids(extra.visited), ...ids(extra.islands)]);
+    return TRAVEL_POINTS.filter((id) => id === 0 || visited.has(id) || (id <= 6 && posts[id] && typeof posts[id] === 'object' && posts[id].started));
+  }
+  /** Aturan bersama klien & server. ctx = { from, to, now, lastAt, open: [id titik terbuka], paused, frozen, allowed: [pulau dibuka guru] }. */
+  function travelCheck(ctx = {}) {
+    const to = Number(ctx.to);
+    if (!TRAVEL_POINTS.includes(to)) return { ok: false, message: 'Titik tujuan tidak dikenal.' };
+    if (ctx.paused) return { ok: false, message: 'Permainan sedang dijeda guru.' };
+    if (ctx.frozen) return { ok: false, message: 'Guru sedang mengunci gerakan.' };
+    if (Array.isArray(ctx.allowed) && !ctx.allowed.includes(to)) return { ok: false, message: 'Pulau itu belum dibuka guru.' };
+    if (!(ctx.open || []).includes(to)) return { ok: false, message: 'Kunjungi desanya dulu dengan berjalan; setelah itu titiknya terbuka.' };
+    if (Number(ctx.from) === to) return { ok: false, message: 'Kamu sudah berada di sini.' };
+    const left = TRAVEL_GAP_MS - ((Number(ctx.now) || 0) - (Number(ctx.lastAt) || 0));
+    if (left > 0) return { ok: false, message: `Tunggu ${Math.ceil(left / 1000)} detik sebelum perjalanan cepat berikutnya.` };
+    return { ok: true };
+  }
+
   const badge = (id) => BADGES.find((b) => b.id === id) || null;
-  return { XP, TITLES, BADGES, STARS, SHARD_GOAL, ISLAND_GOAL, MAX_LEVEL, RECIPE_GOAL, threshold, levelOf, titleOf, factsFrom, compute, badge };
+  return { MOUNTS, mountById, mountsFor, TRAVEL_POINTS, TRAVEL_GAP_MS, travelPoints, travelCheck, XP, TITLES, BADGES, STARS, SHARD_GOAL, ISLAND_GOAL, MAX_LEVEL, RECIPE_GOAL, threshold, levelOf, titleOf, factsFrom, compute, badge };
 })();

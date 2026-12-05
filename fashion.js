@@ -397,11 +397,13 @@ const SWATCH = {
   rantang: ['#ff9f91', '#68dce7', '#78f4bd'], bakul: ['#c99a5b', '#8d6334'], noken: ['#b5652a', '#7c4fa0'], payung: ['#1f9aa8', '#f472b6', '#f5c84a'], layangan: ['#e2553f', '#1fc3d3', '#f5b72b'],
   rompi: ['#68dce7', '#f2fff8']
 };
+const swatchImages = new Map(); // dataURL motif disimpan: toDataURL mahal dan layar Toko dirender ulang sering
 export function swatchOf(id) {
   if (VESTS[id]) {
+    if (swatchImages.has(id)) return { image: swatchImages.get(id) };
     const t = tex(VESTS[id]);
     const c = t.userData.canvas || (t.image instanceof HTMLCanvasElement ? t.image : null);
-    if (c) return { image: c.toDataURL() };
+    if (c) { swatchImages.set(id, c.toDataURL()); return { image: swatchImages.get(id) }; }
   }
   return { colors: SWATCH[id] || ['#cccccc'] };
 }

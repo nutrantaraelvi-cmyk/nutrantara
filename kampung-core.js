@@ -30,15 +30,19 @@ window.NUTRANTARA_KAMPUNG_CORE = (() => {
     });
     out.gathered = int(s.gathered, 100000);
     const now = Date.now();
-    Object.entries(src(s.cool)).forEach(([id, t]) => { const n = Number(t); if (/^\d{1,2}:\d{1,2}$/.test(id) && Number.isFinite(n) && now - n < D.COOLDOWN_MS) out.cool[id] = n; });
+    Object.entries(src(s.cool)).forEach(([id, t]) => { const n = Number(t); const node = nodeItem(id); if (node && Number.isFinite(n) && now - n < D.COOLDOWN_MS) out.cool[node.key] = Math.max(out.cool[node.key] || 0, n); });
     out.lastGather = Number.isFinite(Number(s.lastGather)) ? Number(s.lastGather) : 0;
     return out;
   }
 
+  // Id titik harus berbentuk baku "pulau:indeks" (mis. "0:1"). Ejaan lain seperti "0:01" atau "0:1.0" dulu
+  // menunjuk titik yang sama tetapi memakai kunci jeda tumbuh yang berbeda, sehingga jeda 3 menit bisa dilewati.
   const nodeItem = (nodeId) => {
-    const [isl, k] = String(nodeId).split(':').map(Number);
-    const list = D.NODES[isl];
-    return list && Number.isInteger(k) && k >= 0 && k < list.length ? { island: isl, item: list[k] } : null;
+    const m = /^(\d{1,2}):(\d{1,2})$/.exec(String(nodeId));
+    if (!m) return null;
+    const isl = Number(m[1]); const k = Number(m[2]);
+    const list = Object.prototype.hasOwnProperty.call(D.NODES, isl) ? D.NODES[isl] : null;
+    return list && k < list.length ? { island: isl, item: list[k], key: `${isl}:${k}` } : null;
   };
   /** Jumlah bahan/hidangan di tas (kunci needs bisa id bahan atau id resep). */
   const have = (st, id) => (D.ITEMS[id] ? st.items[id] || 0 : st.dishes[id] || 0);
@@ -74,11 +78,11 @@ window.NUTRANTARA_KAMPUNG_CORE = (() => {
       if (!node) return fail('Titik bahan tidak dikenal.');
       if (ctx.island !== node.island) return fail('Dekati titik bahannya dulu.');
       if (now - (st.lastGather || 0) < D.GATHER_GAP_MS) return fail('Pelan-pelan, petik satu per satu.');
-      const left = D.COOLDOWN_MS - (now - (st.cool[msg.node] || 0));
+      const left = D.COOLDOWN_MS - (now - (st.cool[node.key] || 0));
       if (left > 0) return fail(`Bahan di sini belum tumbuh lagi (±${Math.ceil(left / 60000)} menit).`);
       if ((st.items[node.item] || 0) >= D.ITEM_MAX) return fail(`Tas penuh untuk ${label(node.item)} (maks. ${D.ITEM_MAX}).`);
       st.items[node.item] = (st.items[node.item] || 0) + 1;
-      st.cool[msg.node] = now;
+      st.cool[node.key] = now;
       st.lastGather = now;
       st.gathered += 1;
       return { ok: true, result: { item: node.item, count: st.items[node.item] } };

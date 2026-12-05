@@ -383,7 +383,7 @@
           ],
           "key": "d",
           "right": "Totalnya Rp3.000 + Rp3.500 + Rp2.000 + Rp1.500 = Rp10.000. Menu ini memuat makanan pokok, lauk, sayur, dan buah.",
-          "wrong": "Menu nasi + ayam + sayur menghabiskan Rp12.000 (melebihi anggaran). Dua menu lainnya masuk anggaran, tetapi tidak berisi sayur atau buah dan menambah gula dari es teh.",
+          "wrong": "Menu nasi + ayam + sayur menghabiskan Rp12.000 (melebihi anggaran). Dua menu lainnya masuk anggaran, tetapi tidak berisi buah (salah satunya juga tanpa sayur) dan menambah gula dari es teh.",
           "id": "p2q3"
         },
         {
@@ -1019,7 +1019,7 @@
             }
           ],
           "key": "d",
-          "right": "(60 × 4) + (20 × 4) + (15 × 9) = 240 + 80 + 135 = 455 kkal. Angka ini masih di bawah target sekitar 615–720 kkal.",
+          "right": "(60 × 4) + (20 × 4) + (15 × 9) = 240 + 80 + 135 = 455 kkal. Angka ini masih di bawah target sekitar 630–795 kkal.",
           "wrong": "Jangan hanya menjumlahkan gram (95) atau mengalikan lemak dengan 4. Lemak menghasilkan 9 kkal per gram.",
           "id": "p4q4"
         },
@@ -1215,7 +1215,7 @@
         ]
       },
       "notes": [
-        "Rumus bantu: energi = (karbohidrat × 4) + (protein × 4) + (lemak × 9) kkal, dengan satuan gram. Target makan siang sekitar 30% kebutuhan harian, yaitu sekitar 615–720 kkal untuk remaja 13–15 tahun (AKG 2019: 2.050 kkal perempuan, 2.400 kkal laki-laki)."
+        "Rumus bantu: energi = (karbohidrat × 4) + (protein × 4) + (lemak × 9) kkal, dengan satuan gram. Target makan siang sekitar 30% kebutuhan harian, yaitu sekitar 630–795 kkal untuk remaja 16–18 tahun (AKG 2019: 2.100 kkal perempuan, 2.650 kkal laki-laki)."
       ],
       "narrative": "Di Laboratorium Hutan, Nara memeriksa bahan menu dan logbook kelompok. Data yang keliru harus ditemukan dan rancangan diperbaiki sebelum diuji di POS 5.",
       "focus": "Uji zat makanan, hitung energi, cek gula–garam–lemak, logbook",
@@ -1353,7 +1353,7 @@
           "id": "p5q5"
         },
         {
-          "text": "Menu 1 mengandung protein 22 g. Kebutuhan protein harian siswi 13–15 tahun adalah 65 g, dan makan siang ditargetkan memenuhi 30%-nya. Apa kesimpulannya?",
+          "text": "Menu 1 mengandung protein 22 g. Kebutuhan protein harian siswi 16–18 tahun adalah 65 g, dan makan siang ditargetkan memenuhi 30%-nya. Apa kesimpulannya?",
           "options": [
             {
               "id": "a",
@@ -1615,17 +1615,17 @@
       { id: 'kacang', name: 'Kacang tanah' }, { id: 'susu', name: 'Susu' }, { id: 'gluten', name: 'Gandum (gluten)' }
     ],
     // Ambang usulan dokumen (AKG 2019, Permenkes No. 30/2013; makan siang ±30% kebutuhan harian).
-    limits: { energyMin: 615, energyMax: 720, proteinSiswi: 19.5, proteinSiswa: 21, fatPct: 30, sugar: 12, sodium: 600, price: 10000, vegFruitPct: 50 },
+    limits: { energyMin: 630, energyMax: 795, proteinSiswi: 19.5, proteinSiswa: 22.5, fatPct: 30, sugar: 12, sodium: 600, price: 10000, vegFruitPct: 50 },
     targets: [
-      { id: 'campur', name: 'Siswa dan siswi (protein ≥ 21 g)' },
+      { id: 'campur', name: 'Siswa dan siswi (protein ≥ 22,5 g)' },
       { id: 'siswi', name: 'Siswi (protein ≥ 19,5 g)' },
-      { id: 'siswa', name: 'Siswa (protein ≥ 21 g)' }
+      { id: 'siswa', name: 'Siswa (protein ≥ 22,5 g)' }
     ],
     rules: [
       { id: 'lengkap', name: 'Keempat kelompok Isi Piringku ada', ok: 'Piringmu lengkap: makanan pokok, lauk, sayur, dan buah.', bad: 'Masih ada kelompok yang kosong. Periksa apakah sudah ada sayur dan buah.' },
       { id: 'separuh', name: 'Sayur + buah mengisi ≥ 50% piring', ok: 'Proporsi sayur dan buah sudah separuh piring.', bad: 'Sayur dan buah masih kurang dari separuh piring. Kurangi nasi, tambah sayur atau buah.' },
-      { id: 'energi', name: 'Energi makan siang 615–720 kkal', ok: 'Energi cukup untuk belajar sampai sore.', bad: 'Energi terlalu rendah atau tinggi. Atur ulang porsi makanan pokok dan lauk.' },
-      { id: 'protein', name: 'Protein ≥ 19,5 g (siswi) atau ≥ 21 g (siswa)', ok: 'Protein cukup untuk pertumbuhan.', bad: 'Protein kurang. Tambah tempe, tahu, telur, atau ikan.' },
+      { id: 'energi', name: 'Energi makan siang 630–795 kkal', ok: 'Energi cukup untuk belajar sampai sore.', bad: 'Energi terlalu rendah atau tinggi. Atur ulang porsi makanan pokok dan lauk.' },
+      { id: 'protein', name: 'Protein ≥ 19,5 g (siswi) atau ≥ 22,5 g (siswa)', ok: 'Protein cukup untuk pertumbuhan.', bad: 'Protein kurang. Tambah tempe, tahu, telur, atau ikan.' },
       { id: 'lemak', name: 'Energi dari lemak ≤ 30%', ok: 'Lemak terkendali.', bad: 'Lemak berlebih. Ganti olahan goreng dengan kukus, rebus, atau pepes.' },
       { id: 'gula', name: 'Gula tambahan ≤ 12 g dan tanpa minuman manis kemasan', ok: 'Gula aman. Air putih pilihan terbaik.', bad: 'Gula berlebih. Ganti minuman manis dengan air putih atau kurangi gula.' },
       { id: 'natrium', name: 'Natrium ≤ 600 mg', ok: 'Garam terkendali.', bad: 'Natrium tinggi. Kurangi kecap, saus, kerupuk, dan bumbu instan; pakai rempah.' },

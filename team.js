@@ -89,6 +89,7 @@ window.NutraTeam = (() => {
   // ---------- HUD regu di dunia ----------
   let hud = null;
   let lastLogAt = '';
+  let lastCode = null; // regu yang log-nya sedang diikuti
   let collapsed = false;
   let lastHtml = '';
   const currentPos = () => {
@@ -147,6 +148,9 @@ window.NutraTeam = (() => {
 
   /** Kabar baru dari anggota lain → toast singkat. */
   function announce(party) {
+    const code = party ? party.code : null;
+    // Pindah/keluar regu: mulai lagi dari log regu baru tanpa memunculkan kabar lamanya sebagai toast.
+    if (code !== lastCode) { lastCode = code; lastLogAt = ''; }
     if (!party || !party.log || !party.log.length) return;
     const fresh = party.log.filter((x) => x.at > lastLogAt);
     const first = !lastLogAt;

@@ -13,6 +13,7 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const vm = require('vm');
+const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
 const ROOT = __dirname;
@@ -25,10 +26,12 @@ if (PRODUCTION && !/^\S{6,64}$/.test(process.env.NUTRANTARA_ADMIN_PIN || '')) {
   console.error('[config] NODE_ENV=production membutuhkan NUTRANTARA_ADMIN_PIN (6–64 karakter, tanpa spasi).');
   process.exit(1);
 }
+if (PRODUCTION && process.env.NUTRANTARA_ADMIN_PIN.length < 10) console.warn('[config] PIN admin kurang dari 10 karakter: mudah ditebak atau terbaca saat layar guru diproyeksikan. Disarankan ≥ 10 karakter.');
 const ADMIN_PIN = String(process.env.NUTRANTARA_ADMIN_PIN || crypto.randomInt(100000, 1000000));
 const MAX_PLAYERS = Number(process.env.NUTRANTARA_MAX_PLAYERS) || 60;
 const SEAL_POINTS = 20;
 const MIN_REASON = 20;
+const MIN_CONTRIBUTION = 10; // refleksi Pos 6: "kontribusimu" minimal 10 karakter (sama dengan game.js)
 
 // ---------- Data bersama (sama dengan yang dipakai peramban) ----------
 
@@ -39,7 +42,8 @@ function loadBrowserScript(...files) {
   return sandbox.window;
 }
 
-const MISSIONS = loadBrowserScript('missions.js').NUTRANTARA_MISSIONS;
+const MISSION_WIN = loadBrowserScript('missions.js');
+const MISSIONS = MISSION_WIN.NUTRANTARA_MISSIONS;
 const WORLD = loadBrowserScript('world-data.js').NUTRANTARA_WORLD;
 const SHOP = loadBrowserScript('shop-data.js').NUTRANTARA_SHOP;
 const PJBL = loadBrowserScript('pjbl-data.js', 'pjbl-core.js').NUTRANTARA_PJBL_CORE;
@@ -50,6 +54,24 @@ const KAMPUNG = KAMPUNG_WIN.NUTRANTARA_KAMPUNG_CORE;
 const BOSS = loadBrowserScript('boss-data.js').NUTRANTARA_BOSS;
 // Rekap Jawaban untuk guru (sejak 1.7): disusun di server, dikirim ke panel guru lewat `admin-rekap`.
 const REKAP = loadBrowserScript('rekap-core.js').NUTRANTARA_REKAP;
+
+// Kunci jawaban hanya di server (sejak 2.0, utang #1): /missions.js di server kelas disajikan tanpa
+// `correct`, `success`, dan `hints` pada setiap tantangan (termasuk tantangan tiap varian kasus).
+// Klien menilai lewat WS `grade`; kunci tantangan yang sudah dijawab dikirim lewat `keys`/`graded`.
+// Mode tamu/hosting statis tetap memakai berkas missions.js asli (dengan kunci).
+const SECRET_FIELDS = ['correct', 'success', 'hints'];
+function publicMissionsScript() {
+  const missions = JSON.parse(JSON.stringify(MISSIONS));
+  const strip = (list) => (Array.isArray(list) ? list : []).forEach((c) => SECRET_FIELDS.forEach((k) => { delete c[k]; }));
+  missions.forEach((m) => {
+    strip(m.challenges);
+    (m.variants || []).forEach((v) => strip(v.mission && v.mission.challenges));
+  });
+  const js = `/* Dibuat server kelas NUTRANTARA dari missions.js tanpa kunci jawaban. */\nwindow.NUTRANTARA_MISSIONS = ${JSON.stringify(missions)};\nwindow.NUTRANTARA_TEAM = ${JSON.stringify(MISSION_WIN.NUTRANTARA_TEAM || null)};\n`;
+  const body = Buffer.from(js, 'utf8');
+  return { body, gzip: zlib.gzipSync(body), etag: `"m-${crypto.createHash('sha256').update(body).digest('hex').slice(0, 16)}"` };
+}
+const PUBLIC_MISSIONS = publicMissionsScript();
 const ALL_POSTS = MISSIONS.map((m) => m.id);
 
 // ---------- Penyimpanan ----------
@@ -133,7 +155,10 @@ function checkStorage() {
 }
 let storageOk = checkStorage();
 
+const saveStats = { at: 0, ms: 0, bytes: 0 }; // untuk /health: kapan & seberapa berat penyimpanan terakhir
+
 function flushDb() {
+  const t0 = Date.now();
   clearTimeout(saveTimer);
   saveTimer = null;
   try {
@@ -142,6 +167,7 @@ function flushDb() {
     fs.writeFileSync(tmp, JSON.stringify(db)); // tanpa indentasi: berkas ±separuh ukuran dan lebih cepat ditulis
     fs.renameSync(tmp, DATA_FILE);
     storageOk = true;
+    saveStats.at = Date.now(); saveStats.ms = saveStats.at - t0; saveStats.bytes = fs.statSync(DATA_FILE).size;
   } catch (err) {
     storageOk = false;
     console.error('[data] Gagal menyimpan data kelas:', err.message);
@@ -250,7 +276,7 @@ const awardForAttempt = (attempts) => Math.max(10, 30 - 5 * Math.max(0, attempts
 function isCorrect(def, response) {
   if (def.type === 'single') return typeof response === 'string' && response === def.correct;
   if (def.type === 'multi') return Array.isArray(response) && response.length === def.correct.length && def.correct.every((v) => response.includes(v));
-  if (def.type === 'order') return Array.isArray(response) && def.correct.every((v, i) => response[i] === v);
+  if (def.type === 'order') return Array.isArray(response) && response.length === def.correct.length && def.correct.every((v, i) => response[i] === v);
   if (def.type === 'sort') return response && typeof response === 'object' && Object.keys(def.correct).every((k) => response[k] === def.correct[k]);
   return false;
 }
@@ -290,15 +316,29 @@ function validateProgress(state) {
         c.points = c.correct ? awardForAttempt(c.attempts) : 0;
         score += c.points;
       });
-      if (p.sealed && (!allDone || !prevSealed || String(p.reason || '').trim().length < MIN_REASON)) {
-        flags.push(`Pos ${m.id}: segel tidak memenuhi syarat dan dibatalkan`);
+      const why = [];
+      if (!prevSealed) why.push(`Pos ${m.id - 1} belum tersegel`);
+      if (!allDone) why.push('belum semua tantangan dijawab');
+      if (String(p.reason || '').trim().length < MIN_REASON) why.push(`alasan kurang dari ${MIN_REASON} karakter`);
+      if (p.sealed && why.length) {
+        // Alasan syarat yang gagal ditulis setelah "dibatalkan:" (ditampilkan panel guru).
+        flags.push(`Pos ${m.id}: segel tidak memenuhi syarat dan dibatalkan: ${why.join('; ')}`);
         p.sealed = false;
         p.sealedAt = null;
       }
     } else if (p.sealed) {
-      const ok = prevSealed && p.initial && p.initial.savedAt && p.review && p.review.savedAt && p.revision && p.revision.savedAt;
-      if (!ok) {
-        flags.push(`Pos ${m.id}: segel tidak memenuhi syarat dan dibatalkan`);
+      // Sama dengan syarat tombol segel Dapur Juara di game.js: rancangan, telaah, revisi, dan refleksi individu.
+      const refl = isObj(p.reflection) ? p.reflection : {};
+      const why = [];
+      if (!prevSealed) why.push(`Pos ${m.id - 1} belum tersegel`);
+      if (!(p.initial && p.initial.savedAt)) why.push('rancangan awal belum disimpan');
+      if (!(p.review && p.review.savedAt)) why.push('telaah belum disimpan');
+      if (!(p.revision && p.revision.savedAt)) why.push('revisi belum disimpan');
+      if (String(refl.learned || '').trim().length < MIN_REASON) why.push(`refleksi "yang dipelajari" kurang dari ${MIN_REASON} karakter`);
+      if (String(refl.contribution || '').trim().length < MIN_CONTRIBUTION) why.push(`refleksi "kontribusi" kurang dari ${MIN_CONTRIBUTION} karakter`);
+      if (why.length) {
+        // Alasan syarat yang gagal ditulis setelah "dibatalkan:" (ditampilkan panel guru).
+        flags.push(`Pos ${m.id}: segel tidak memenuhi syarat dan dibatalkan: ${why.join('; ')}`);
         p.sealed = false;
         p.sealedAt = null;
       }
@@ -361,7 +401,7 @@ const conns = new Map(); // ws -> { role, playerId, ip }
 const onlineIds = () => new Set([...conns.values()].filter((c) => c.role === 'player').map((c) => c.playerId));
 
 function publicPlayer(p) {
-  return { id: p.id, alias: p.alias, color: p.color, x: Math.round(p.x), y: Math.round(p.y), seals: p.seals, activePos: p.activePos || null, zone: p.zone || 'lobby', wear: wardrobeOf(p).wear, lv: p.level || 1 };
+  return { id: p.id, alias: p.alias, color: p.color, x: Math.round(p.x), y: Math.round(p.y), seals: p.seals, activePos: p.activePos || null, zone: p.zone || 'lobby', wear: wardrobeOf(p).wear, lv: p.level || 1, mount: p.mount || null };
 }
 
 // ---------- Butik Nusantara: lemari busana tiap akun (sejak 1.2) ----------
@@ -498,7 +538,8 @@ const intList = (list, ok, max) => [...new Set((Array.isArray(list) ? list : [])
 /** Kepingan arsip & pulau jelajah yang ditemukan (dilaporkan klien; hanya id yang mungkin ada yang diterima). */
 function exploreOf(p) {
   const e = p && p.explore && typeof p.explore === 'object' ? p.explore : {};
-  return { shards: intList(e.shards, (v) => v >= 0 && v < 200, 200), islands: intList(e.islands, (v) => WILD_IDS.includes(v), WILD_IDS.length) };
+  // visits: pos 1–6 yang pernah dimasuki (dicatat server dari posisi pemain); membuka titik perjalanan cepat.
+  return { shards: intList(e.shards, (v) => v >= 0 && v < 200, 200), islands: intList(e.islands, (v) => WILD_IDS.includes(v), WILD_IDS.length), visits: intList(e.visits, (v) => ALL_POSTS.includes(v), ALL_POSTS.length) };
 }
 function rpgStatsOf(p) {
   const r = p.rpg && typeof p.rpg === 'object' ? p.rpg : {};
@@ -530,7 +571,7 @@ function handleExplore(ws, conn, msg) {
   if (!p) return;
   const cur = exploreOf(p);
   const add = exploreOf({ explore: { shards: msg.shards, islands: msg.islands } });
-  const next = { shards: [...new Set([...cur.shards, ...add.shards])].slice(0, 200), islands: [...new Set([...cur.islands, ...add.islands])] };
+  const next = { shards: [...new Set([...cur.shards, ...add.shards])].slice(0, 200), islands: [...new Set([...cur.islands, ...add.islands])], visits: cur.visits };
   if (next.shards.length === cur.shards.length && next.islands.length === cur.islands.length) return;
   p.explore = next;
   scheduleSave();
@@ -823,6 +864,8 @@ function handleJoin(ws, conn, msg) {
     chat: db.chat.slice(-30),
     leaderboard: leaderboard()
   });
+  sendKeys(ws, player);
+  if (RPG.mountsFor) send(ws, { type: 'mount', ...mountView(player), ok: true }); // butuh rpg-data.js Sesi 2 (Agent 4)
   sendWardrobe(ws, player);
   send(ws, { type: 'pjbl', ...pjblView(player) });
   sendKampung(ws, player);
@@ -849,6 +892,7 @@ function handleMove(conn, msg) {
   const c = WORLD.clamp(x, y, allowedFor(p));
   p.x = c.x;
   p.y = c.y;
+  noteVisit(p);
   p.h = Math.max(0, Math.min(80, Math.round(Number(msg.h)) || 0)); // tinggi lompatan (×0,1 unit), hanya tampilan
   positionsDirty = true;
 }
@@ -861,6 +905,87 @@ function handleZone(conn, msg) {
   adminDirty = true;
 }
 
+/** Catat pos 1–6 yang dimasuki (dari posisi server, bukan klaim klien) untuk titik perjalanan cepat. */
+function noteVisit(p) {
+  const id = WORLD.islandAt(p.x, p.y);
+  if (!ALL_POSTS.includes(id)) return;
+  const e = exploreOf(p);
+  if (e.visits.includes(id)) return;
+  e.visits.push(id);
+  p.explore = e;
+  scheduleSave();
+}
+
+/** Titik tiba di pulau: depan portal pos, Alun-alun = titik awal, pulau jelajah = sedikit di selatan pusat. */
+function arrivalPoint(id, allowed) {
+  const isl = WORLD.islands.find((i) => i.id === id);
+  const st = WORLD.stations.find((x) => x.id === id);
+  const base = id === 0 ? WORLD.spawn : { x: isl.cx, y: st ? st.y + 22 : isl.cy + isl.ry * 0.62 };
+  return WORLD.clamp(base.x + (Math.random() * 30 - 15), base.y + (Math.random() * 16 - 8), allowed);
+}
+
+/** Titik tiba perjalanan cepat (sama dengan world3d.js): pos 1–6 (cx, cy − 40), Alun-alun = titik awal, pulau jelajah (cx, cy + ry × 0,62). */
+function travelPoint(id, allowed) {
+  const isl = WORLD.islands.find((i) => i.id === id);
+  const base = id === 0 || !isl ? WORLD.spawn : ALL_POSTS.includes(id) ? { x: isl.cx, y: isl.cy - 40 } : { x: isl.cx, y: Math.round(isl.cy + isl.ry * 0.62) };
+  return WORLD.clamp(base.x, base.y, allowed);
+}
+
+// ---------- Tunggangan & perjalanan cepat (Sesi 2, ide #1; aturan di rpg-data.js) ----------
+// Hanya kenyamanan bergerak: tidak memberi XP dan tidak memengaruhi skor 420, rapor, atau saldo Butik.
+
+/** WS `travel { to }` → `travel { ok, to, message?, open, nextAt? }`; bila berhasil juga `teleport { x, y, island, travel: true }`. */
+function handleTravel(ws, conn, msg) {
+  const p = db.players[conn.playerId];
+  if (!p || !RPG.travelCheck) return;
+  const e = exploreOf(p);
+  const open = RPG.travelPoints(p.progress, { visited: e.visits, islands: e.islands });
+  const to = Number(msg.to);
+  const allowed = allowedFor(p);
+  const lastAt = (p.travel && Number(p.travel.lastAt)) || 0;
+  const check = RPG.travelCheck({
+    from: p.zone === 'world' ? WORLD.islandAt(p.x, p.y) : -1, to, now: Date.now(), lastAt, open,
+    paused: db.settings.paused, frozen: db.settings.movementLocked, allowed: [...allowed]
+  });
+  if (p.zone !== 'world' && check.ok) Object.assign(check, { ok: false, message: 'Masuk ke dunia dulu, lalu gunakan perjalanan cepat.' });
+  if (!check.ok) return send(ws, { type: 'travel', ok: false, to, message: check.message, open, nextAt: lastAt + RPG.TRAVEL_GAP_MS });
+  const c = travelPoint(to, allowed);
+  p.x = c.x; p.y = c.y; p.h = 0;
+  p.travel = { lastAt: Date.now(), to };
+  noteVisit(p);
+  positionsDirty = true;
+  adminDirty = true;
+  scheduleSave();
+  // reason 'travel': klien menampilkan efek tiba, bukan pesan "Guru memindahkan posisimu" (Agent 3).
+  send(ws, { type: 'teleport', x: p.x, y: p.y, island: to, reason: 'travel', travel: true });
+  send(ws, { type: 'travel', ok: true, to, open, nextAt: p.travel.lastAt + RPG.TRAVEL_GAP_MS });
+}
+
+/** Status tunggangan untuk pemilik: tunggangan yang terbuka (dari level & quest warga) dan pilihan sekarang. */
+function mountView(p) {
+  const open = RPG.mountsFor(rpgView(p));
+  if (p.mount && !open.includes(p.mount)) p.mount = null;
+  const e = exploreOf(p);
+  return { mount: p.mount || null, open, travel: { open: RPG.travelPoints(p.progress, { visited: e.visits, islands: e.islands }), nextAt: ((p.travel && Number(p.travel.lastAt)) || 0) + RPG.TRAVEL_GAP_MS } };
+}
+
+/** WS `mount { id }` (id null = turun) → `mount { mount, open, travel, ok, message? }`; teman menerima `player-mount`. */
+function handleMount(ws, conn, msg) {
+  const p = db.players[conn.playerId];
+  if (!p || !RPG.mountsFor) return;
+  const id = msg.id === null || msg.id === '' || msg.id === undefined ? null : String(msg.id);
+  const view = mountView(p);
+  if (id !== null && !RPG.mountById(id)) return send(ws, { type: 'mount', ...view, ok: false, message: 'Tunggangan tidak dikenal.' });
+  if (id !== null && !view.open.includes(id)) {
+    const m = RPG.mountById(id);
+    return send(ws, { type: 'mount', ...view, ok: false, message: `${m.name} terbuka di Level ${m.level}${m.quests ? ` dan ${m.quests} quest warga` : ''}.` });
+  }
+  p.mount = id;
+  scheduleSave();
+  send(ws, { type: 'mount', ...mountView(p), ok: true });
+  broadcast({ type: 'player-mount', id: p.id, mount: p.mount }, (c) => c.role === 'player' && c.playerId !== p.id);
+}
+
 // Terjun ke pulau pilihan: server memeriksa apakah pulau itu terbuka untuk pemain.
 function handleSpawn(ws, conn, msg) {
   const p = db.players[conn.playerId];
@@ -869,12 +994,10 @@ function handleSpawn(ws, conn, msg) {
   const allowed = allowedFor(p);
   if (msg.to) return spawnNearFriend(ws, p, String(msg.to), allowed);
   if (!allowed.has(id)) return send(ws, { type: 'spawn-denied', island: id, message: 'Pulau ini belum terbuka untukmu.' });
-  const isl = WORLD.islands.find((i) => i.id === id);
-  const st = WORLD.stations.find((x) => x.id === id);
   // Pos: di depan portal; pulau jelajah: sedikit di selatan pusat (pusatnya berisi penanda khas).
-  const base = id === 0 ? WORLD.spawn : { x: isl.cx, y: st ? st.y + 22 : isl.cy + isl.ry * 0.62 };
-  const c = WORLD.clamp(base.x + (Math.random() * 30 - 15), base.y + (Math.random() * 16 - 8), allowed);
+  const c = arrivalPoint(id, allowed);
   p.x = c.x; p.y = c.y; p.h = 0; p.zone = 'world';
+  noteVisit(p);
   positionsDirty = true;
   adminDirty = true;
   send(ws, { type: 'spawned', island: id, x: p.x, y: p.y });
@@ -945,7 +1068,8 @@ function normalizeTeamPost(m, t) {
   const defs = teamDefs(m, t);
   t.challenges = defs.map((def, i) => {
     const c = Array.isArray(t.challenges) ? t.challenges[i] : null;
-    if (!c || !c.complete || c.response === null || c.response === undefined) return freshTeamChallenge();
+    // Sama dengan validateProgress: jawaban kosong (null atau larik kosong) tidak dihitung selesai.
+    if (!c || !c.complete || c.response === null || c.response === undefined || (Array.isArray(c.response) && !c.response.length)) return freshTeamChallenge();
     const correct = isCorrect(def, c.response);
     return { ...c, complete: true, attempts: 1, correct, points: correct ? awardForAttempt(1) : 0 };
   });
@@ -1025,6 +1149,7 @@ function refreshMemberScores(team) {
     p.score = score;
     p.seals = seals;
     if (seals === MISSIONS.length && !p.finishedAt) p.finishedAt = now();
+    socketsOf(id).forEach((ws) => sendKeys(ws, p));
   });
 }
 
@@ -1198,6 +1323,13 @@ function handleTeamOp(ws, conn, msg) {
   teamChanged(team.code);
 }
 
+/** Bentuk jawaban yang diterima server (dipakai `team-vote` dan `grade`). */
+function responseShapeOk(def, r) {
+  if (def.type === 'single') return typeof r === 'string' && r.length > 0 && r.length <= 40;
+  if (def.type === 'sort') return Boolean(r) && typeof r === 'object' && !Array.isArray(r) && Object.keys(r).length > 0 && Object.keys(r).length <= 20 && Object.values(r).every((x) => typeof x === 'string' && x.length <= 40);
+  return Array.isArray(r) && r.length > 0 && r.length <= 20 && r.every((x) => typeof x === 'string' && x.length <= 40);
+}
+
 /** Jawaban regu: usulan anggota; terkunci bila ada 2 suara sama (atau 1 bila anggota lain tidak aktif). */
 function handleTeamVote(ws, conn, msg) {
   const p = db.players[conn.playerId];
@@ -1211,10 +1343,7 @@ function handleTeamVote(ws, conn, msg) {
   const def = defs[index];
   if (!def || t.challenges[index].complete) return;
   const r = msg.response;
-  const okShape = def.type === 'single' ? typeof r === 'string' && r.length <= 40
-    : def.type === 'sort' ? r && typeof r === 'object' && !Array.isArray(r) && Object.keys(r).length <= 20
-      : Array.isArray(r) && r.length && r.length <= 20 && r.every((x) => typeof x === 'string' && x.length <= 40);
-  if (!okShape) return send(ws, { type: 'notice', message: 'Jawaban belum lengkap.' });
+  if (!responseShapeOk(def, r)) return send(ws, { type: 'notice', message: 'Jawaban belum lengkap.' });
   t.votes = t.votes || {};
   const v = t.votes[index] || (t.votes[index] = {});
   v[p.id] = { alias: p.alias, response: clone(r), at: now() };
@@ -1276,6 +1405,88 @@ function handleProgress(ws, conn, msg) {
   scheduleSave();
 }
 
+// ---------- Penilaian di server (sejak 2.0): kunci jawaban tidak dikirim ke peramban ----------
+
+/** Kunci & penjelasan untuk tantangan yang SUDAH dijawab (milik sendiri atau regu). replace: kunci lain di klien dibuang. */
+function keysOf(p) {
+  const out = {};
+  const progress = p && p.progress && typeof p.progress === 'object' ? p.progress : null;
+  const team = teamOf(p);
+  if (progress && team) overlayTeam(progress, team);
+  const posts = (progress && isObj(progress.posts)) ? progress.posts : {};
+  MISSIONS.forEach((m) => {
+    const s = posts[m.id];
+    if (m.type !== 'analysis' || !isObj(s) || !Array.isArray(s.challenges)) return;
+    challengesFor(m, { ...s }, []).forEach((def, i) => {
+      const c = s.challenges[i];
+      const empty = !c || c.response === null || c.response === undefined || (Array.isArray(c.response) && !c.response.length);
+      if (!isObj(c) || !c.complete || empty) return;
+      const row = out[m.id] || (out[m.id] = m.variants ? { variant: Number.isInteger(s.variant) ? s.variant : 0 } : {});
+      row[i] = { key: clone(def.correct), success: def.success || '' };
+    });
+  });
+  return out;
+}
+function sendKeys(ws, p) { send(ws, { type: 'keys', posts: keysOf(p), replace: true }); }
+
+/** Pos boleh dijawab: pos sebelumnya tersegel (menurut server) dan tidak ditutup guru. */
+function postOpenFor(p, m) {
+  const posts = (p.progress && isObj(p.progress.posts)) ? p.progress.posts : {};
+  const prev = MISSIONS.filter((x) => x.id < m.id);
+  const sequence = prev.every((x) => isObj(posts[x.id]) && posts[x.id].sealed);
+  const gate = (db.settings.openPosts || []).includes(m.id) || Boolean(isObj(posts[m.id]) && posts[m.id].sealed);
+  return sequence && gate;
+}
+
+/** WS `grade` { pos, index, response, variant? } → `graded` { pos, index, correct, points, key, success, response, variant, already? } atau `grade-error`. */
+function handleGrade(ws, conn, msg) {
+  const p = db.players[conn.playerId];
+  if (!p) return;
+  const pos = Number(msg.pos);
+  const index = Number(msg.index);
+  const fail = (message) => send(ws, { type: 'grade-error', pos, index, message });
+  const m = missionOf(pos);
+  if (!m || m.type !== 'analysis' || !Number.isInteger(index) || index < 0) return fail('Tantangan tidak dikenal.');
+  // Anggota regu menjawab lewat usulan regu (`team-vote`), jadi jawaban regu tetap satu sumber.
+  if (teamOf(p)) return fail('Pos ini dikerjakan regu; gunakan usulan jawaban regu.');
+  if (!postOpenFor(p, m)) return fail(`Pos ${m.id} belum terbuka untukmu.`);
+  if (!isObj(p.progress)) p.progress = { schemaVersion: 2, alias: p.alias, posts: {} };
+  if (!isObj(p.progress.posts)) p.progress.posts = {};
+  const post = isObj(p.progress.posts[m.id]) ? p.progress.posts[m.id] : (p.progress.posts[m.id] = { started: false, sealed: false, reason: '', challenges: [] });
+  if (!Array.isArray(post.challenges)) post.challenges = [];
+  const answered = post.challenges.some((c) => isObj(c) && c.complete);
+  // Varian kasus: progres dikirim dengan jeda, jadi varian dari pesan dipakai hanya bila belum ada varian tersimpan
+  // dan belum ada jawaban (aturan yang sama dengan lockAnswers: varian tidak boleh ditukar setelah pos dimulai).
+  if (m.variants && !Number.isInteger(post.variant) && !answered && Number.isInteger(msg.variant) && m.variants[msg.variant]) post.variant = msg.variant;
+  const defs = challengesFor(m, post, []);
+  const def = defs[index];
+  if (!def) return fail('Tantangan tidak dikenal.');
+  const reply = (c, already) => send(ws, { type: 'graded', pos: m.id, index, correct: Boolean(c.correct), points: c.points || 0, key: clone(def.correct), success: def.success || '', response: clone(c.response), ...(m.variants ? { variant: Number.isInteger(post.variant) ? post.variant : 0 } : {}), ...(already ? { already: true } : {}) });
+  const old = post.challenges[index];
+  if (isObj(old) && old.complete && !(old.response === null || old.response === undefined || (Array.isArray(old.response) && !old.response.length))) {
+    old.correct = isCorrect(def, old.response);
+    old.points = old.correct ? awardForAttempt(1) : 0;
+    return reply(old, true);
+  }
+  const r = msg.response;
+  if (!responseShapeOk(def, r)) return fail('Jawaban belum lengkap.');
+  defs.forEach((_, i) => { if (!isObj(post.challenges[i])) post.challenges[i] = { complete: false, attempts: 0, points: 0, response: null, draft: null, log: [] }; });
+  const correct = isCorrect(def, r);
+  const at = now();
+  post.challenges[index] = { ...post.challenges[index], complete: true, attempts: 1, response: clone(r), draft: null, correct, points: correct ? awardForAttempt(1) : 0, at, log: [{ attempt: 1, response: clone(r), correct, at }] };
+  post.started = true;
+  const { score, seals, flags } = validateProgress(p.progress);
+  if (flags.length) p.flags = [...flags.map((f) => `${at} · ${f}`), ...(p.flags || [])].slice(0, 20);
+  if (score !== p.score || seals !== p.seals) boardDirty = true;
+  p.score = score;
+  p.seals = seals;
+  p.progressUpdatedAt = at;
+  refreshRpg(p);
+  adminDirty = true;
+  scheduleSave();
+  reply(post.challenges[index], false);
+}
+
 function handleChat(ws, conn, msg) {
   const p = db.players[conn.playerId];
   if (!p) return;
@@ -1296,11 +1507,32 @@ function handleChat(ws, conn, msg) {
 // ---------- Kendali admin ----------
 
 const failedLogins = new Map(); // ip -> { count, until }
+// Kunci global: menahan tebakan PIN dari banyak IP sekaligus (batas per IP saja bisa diakali).
+const adminGuard = { fails: [], until: 0 };
+const ADMIN_GLOBAL_FAILS = 30, ADMIN_GLOBAL_WINDOW = 10 * 60 * 1000, ADMIN_GLOBAL_LOCK = 5 * 60 * 1000;
+const AUDIT_KEEP = 1000;
+
+/** Catat aksi guru ke db.audit (cincin AUDIT_KEEP entri; ikut ekspor JSON) agar perubahan nilai bisa ditelusuri. */
+function audit(action, ip, detail) {
+  if (!Array.isArray(db.audit)) db.audit = [];
+  db.audit.push({ at: now(), ip: String(ip || ''), action: String(action || ''), ...detail });
+  if (db.audit.length > AUDIT_KEEP) db.audit.splice(0, db.audit.length - AUDIT_KEEP);
+  scheduleSave();
+}
 
 function handleAdminAuth(ws, conn, msg) {
   const rec = failedLogins.get(conn.ip) || { count: 0, until: 0 };
   if (rec.until > Date.now()) return send(ws, { type: 'admin-error', message: 'Terlalu banyak percobaan. Coba lagi dalam 30 detik.' });
+  if (adminGuard.until > Date.now()) return send(ws, { type: 'admin-error', message: 'Masuk guru dikunci sementara karena banyak PIN salah. Coba lagi dalam 5 menit.' });
   if (typeof msg.pin !== 'string' || !safeEqual(msg.pin, ADMIN_PIN)) {
+    const t = Date.now();
+    adminGuard.fails = adminGuard.fails.filter((x) => t - x < ADMIN_GLOBAL_WINDOW);
+    adminGuard.fails.push(t);
+    if (adminGuard.fails.length >= ADMIN_GLOBAL_FAILS) {
+      adminGuard.until = t + ADMIN_GLOBAL_LOCK; adminGuard.fails = [];
+      console.warn('[admin] Terlalu banyak PIN salah dari berbagai alamat: masuk guru dikunci 5 menit.');
+      audit('admin-lockout', conn.ip, {});
+    }
     rec.count += 1;
     rec.at = Date.now();
     if (rec.count >= 5) { rec.until = Date.now() + 30000; rec.count = 0; }
@@ -1309,6 +1541,7 @@ function handleAdminAuth(ws, conn, msg) {
   }
   failedLogins.delete(conn.ip);
   conn.role = 'admin';
+  audit('admin-login', conn.ip, {});
   send(ws, { type: 'admin-welcome', chat: db.chat.slice(-100) });
   send(ws, adminSnapshot());
 }
@@ -1317,9 +1550,14 @@ function kickSockets(playerId, reason) {
   socketsOf(playerId).forEach((ws) => { send(ws, { type: 'kicked', message: reason }); ws.close(4003, 'kicked'); });
 }
 
-function handleAdmin(ws, msg) {
+const AUDIT_SKIP = new Set(['detail', 'rekap']); // hanya membaca, terlalu sering untuk dicatat
+
+function handleAdmin(ws, msg, conn) {
   const s = db.settings;
   const target = msg.playerId ? db.players[msg.playerId] : null;
+  if (typeof msg.action === 'string' && !AUDIT_SKIP.has(msg.action)) {
+    audit(cleanText(msg.action, 32), conn && conn.ip, target ? { target: target.alias } : {});
+  }
   const needTarget = () => { if (!target) { send(ws, { type: 'admin-error', message: 'Pemain tidak ditemukan.' }); return false; } return true; };
   const done = (message) => send(ws, { type: 'admin-ok', message });
 
@@ -1412,7 +1650,7 @@ function handleAdmin(ws, msg) {
       target.pjbl = null; // pilihan & refleksi PjBL pribadi ikut diatur ulang (data kelompok milik regu tetap)
       target.rpg = null; // statistik event bos (XP); kepingan & pulau jelajah milik perangkat tetap
       target.kampung = null; // tas bahan, resep, dan quest warga
-      socketsOf(target.id).forEach((sock) => { send(sock, { type: 'reset', message: 'Guru mengatur ulang progresmu.' }); sendWardrobe(sock, target); send(sock, { type: 'pjbl', ...pjblView(target) }); });
+      socketsOf(target.id).forEach((sock) => { send(sock, { type: 'reset', message: 'Guru mengatur ulang progresmu.' }); sendKeys(sock, target); sendWardrobe(sock, target); send(sock, { type: 'pjbl', ...pjblView(target) }); });
       broadcast({ type: 'player-outfit', id: target.id, wear: wardrobeOf(target).wear }, (c) => c.role === 'player' && c.playerId !== target.id);
       socketsOf(target.id).forEach((sock) => sendKampung(sock, target));
       refreshRpg(target, true);
@@ -1467,7 +1705,7 @@ function handleAdmin(ws, msg) {
       // Rekap Jawaban Siswa: ringkasan nilai, jawaban per soal + kunci, tulisan, dan analisis butir soal.
       return send(ws, { type: 'admin-rekap', rekap: buildRekap() });
     case 'export':
-      return send(ws, { type: 'admin-export', data: { exportedAt: now(), game: 'NUTRANTARA', settings: db.settings, players: Object.values(db.players).map(({ tokenHash, aliasKey, passHash, sessions, ...rest }) => rest), teams: Object.values(db.teams), chat: db.chat } });
+      return send(ws, { type: 'admin-export', data: { exportedAt: now(), game: 'NUTRANTARA', settings: db.settings, players: Object.values(db.players).map(({ tokenHash, aliasKey, passHash, sessions, ...rest }) => rest), teams: Object.values(db.teams), chat: db.chat, audit: db.audit || [] } });
     default:
       return send(ws, { type: 'admin-error', message: 'Perintah tidak dikenal.' });
   }
@@ -1493,6 +1731,15 @@ const SECURITY_HEADERS = {
   'X-Frame-Options': 'DENY',
   'Content-Security-Policy': "default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'"
 };
+
+/** /missions.js tanpa kunci (dibuat sekali saat server mulai), dikompres gzip bila peramban mendukung. */
+function serveMissions(req, res) {
+  const head = { 'Content-Type': TYPES['.js'], 'Cache-Control': 'no-cache', ETag: PUBLIC_MISSIONS.etag, Vary: 'Accept-Encoding', ...SECURITY_HEADERS };
+  if (req.headers['if-none-match'] === PUBLIC_MISSIONS.etag) { res.writeHead(304, head); return res.end(); }
+  const gz = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+  res.writeHead(200, { ...head, ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
+  return res.end(gz ? PUBLIC_MISSIONS.gzip : PUBLIC_MISSIONS.body);
+}
 
 const authAttempts = new Map(); // ip -> { count, reset }
 function authLimited(ip) {
@@ -1592,15 +1839,17 @@ const server = http.createServer((req, res) => {
   }
   if (url.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json', ...SECURITY_HEADERS });
-    return res.end(JSON.stringify({ ok: true, players: onlineIds().size, storage: storageOk, recovery: dataRecovery }));
+    return res.end(JSON.stringify({ ok: true, players: onlineIds().size, accounts: Object.keys(db.players).length, storage: storageOk, recovery: dataRecovery, lastSave: saveStats.at ? new Date(saveStats.at).toISOString() : null, saveMs: saveStats.ms, dataBytes: saveStats.bytes, uptime: Math.round(process.uptime()) }));
   }
+  if (url.pathname === '/missions.js' && req.method === 'GET') return serveMissions(req, res);
   const file = STATIC[url.pathname];
   if (!file || req.method !== 'GET') {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
     return res.end('Tidak ditemukan');
   }
   fs.readFile(path.join(ROOT, file), (err, data) => {
-    if (err) { res.writeHead(500, SECURITY_HEADERS); return res.end('Gagal membaca berkas'); }
+    // Berkas di daftar STATIC yang tidak ada di disk (mis. folder assets tidak ikut disalin) = 404, galat lain = 500.
+    if (err) { res.writeHead(err.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS }); return res.end(err.code === 'ENOENT' ? 'Tidak ditemukan' : 'Gagal membaca berkas'); }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)], 'Cache-Control': IMMUTABLE.has(file) ? 'public, max-age=604800' : 'no-cache', ...SECURITY_HEADERS });
     res.end(data);
   });
@@ -1615,6 +1864,9 @@ function routeMessage(ws, conn, msg) {
   if (conn.role === 'player') {
     if (msg.type === 'move') return handleMove(conn, msg);
     if (msg.type === 'progress') return handleProgress(ws, conn, msg);
+    if (msg.type === 'grade') return handleGrade(ws, conn, msg);
+    if (msg.type === 'travel') return handleTravel(ws, conn, msg);
+    if (msg.type === 'mount') return handleMount(ws, conn, msg);
     if (msg.type === 'chat') return handleChat(ws, conn, msg);
     if (msg.type === 'zone') return handleZone(conn, msg);
     if (msg.type === 'spawn') return handleSpawn(ws, conn, msg);
@@ -1630,13 +1882,19 @@ function routeMessage(ws, conn, msg) {
     if (msg.type === 'ping') return send(ws, { type: 'pong' });
   }
   if (conn.role === 'admin') {
-    if (msg.type === 'admin') return handleAdmin(ws, msg);
+    if (msg.type === 'admin') return handleAdmin(ws, msg, conn);
     if (msg.type === 'admin-refresh') return send(ws, adminSnapshot());
   }
   return undefined;
 }
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 256 * 1024 });
+
+// Jatah pesan terisi 4 per 100 ms, jadi setelah 1 detik progres yang dikirim ulang pasti diterima.
+const PROGRESS_RETRY_MS = 1000;
+const PROGRESS_PREFIX = Buffer.from('{"type":"progress"');
+/** Cek murah tanpa JSON.parse: net.js selalu menulis `type` sebagai kunci pertama pesan progres. */
+const isProgressRaw = (raw) => Buffer.isBuffer(raw) && raw.length >= PROGRESS_PREFIX.length && raw.subarray(0, PROGRESS_PREFIX.length).equals(PROGRESS_PREFIX);
 
 wss.on('connection', (ws, req) => {
   const conn = { role: null, playerId: null, ip: clientIp(req), alive: true, budget: 40 };
@@ -1645,7 +1903,15 @@ wss.on('connection', (ws, req) => {
 
   ws.on('message', (raw) => {
     // Pembatas laju sederhana: maksimal ~40 pesan per detik.
-    if (--conn.budget < 0) return;
+    if (--conn.budget < 0) {
+      // Progres yang dibuang tidak boleh hilang diam-diam: klien diberi tahu (paling banyak 2×/detik)
+      // dan mengirim ulang progres terakhirnya setelah jatah pesan terisi lagi.
+      if (conn.role === 'player' && isProgressRaw(raw) && Date.now() - (conn.nackAt || 0) >= 500) {
+        conn.nackAt = Date.now();
+        send(ws, { type: 'progress-nack', retryMs: PROGRESS_RETRY_MS });
+      }
+      return;
+    }
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
     if (!msg || typeof msg.type !== 'string') return;
