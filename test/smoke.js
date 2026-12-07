@@ -207,6 +207,24 @@ async function adminProbe() {
     const sp = await a.wait(type('spawned'));
     ok(sp.island === 1 && W.islandAt(sp.x, sp.y) === 1, 'terjun ke Pulau Pos 1');
     ok(W.islands.length === 13 && W.islands.filter((i) => i.kind === 'wild').every((i) => W.allowedIslands([], []).has(i.id)), 'pulau jelajah selalu terbuka');
+    // Tata letak 2.0 (mengikuti peta): kawasan jelajah berada di pulau pusat, jalur cahaya Pos 1 → 6 tersambung.
+    const zonesOk = W.islands.filter((i) => i.kind === 'wild').every((z) => z.zone && W.islandAt(z.cx, z.cy) === z.id && W.parentOf(z.id) === 0
+      && W.islandAt(z.cx + z.rx + 30, z.cy) === 0 && W.islandAt(z.cx, z.cy + z.ry + 30) === 0);
+    ok(zonesOk, 'kawasan jelajah 7–12 berada di dalam pulau pusat Alun-alun');
+    ok(W.bridges.every((br) => Math.hypot(br.a[0] - br.b[0], br.a[1] - br.b[1]) < 1100), 'semua jembatan cahaya ≤ 110 m');
+    const routeOk = W.routes.length === 6 && W.routes.every((r, k) => {
+      const st = (id) => W.stations.find((s) => s.id === id);
+      const first = r.pts[0]; const last = r.pts[r.pts.length - 1];
+      const startOk = k === 0 ? W.islandAt(first[0], first[1]) === 0 : first[0] === st(k).x && first[1] === st(k).y;
+      const endOk = last[0] === st(k + 1).x && last[1] === st(k + 1).y;
+      // tiap ruas berada di daratan atau jembatan (titik sampel tidak digeser oleh clamp)
+      const onLand = r.pts.slice(1).every((p, i) => [0.25, 0.5, 0.75].every((t) => {
+        const x = r.pts[i][0] + (p[0] - r.pts[i][0]) * t; const y = r.pts[i][1] + (p[1] - r.pts[i][1]) * t;
+        const c = W.clamp(x, y); return Math.hypot(c.x - x, c.y - y) < 2;
+      }));
+      return startOk && endOk && onLand;
+    });
+    ok(routeOk, 'jalur cahaya Pos 1 → 6 tersambung lewat daratan dan jembatan');
     b.send({ type: 'spawn', island: 1 });
     await b.wait(type('spawned'));
 

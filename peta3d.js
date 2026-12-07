@@ -245,7 +245,8 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
   const animated = [];
 
   // ---------- Pulau ----------
-  const islands = W.islands.map((isl) => {
+  // Kawasan jelajah (zone) menyatu dengan pulau pusat: tidak digambar sebagai pulau sendiri, hanya penanda.
+  const islands = W.islands.filter((isl) => !isl.zone).map((isl) => {
     const big = isl.rx > 1000;
     const minR = 0.55;
     const rx = big ? isl.rx * SCALE * 0.6 : Math.max(isl.rx * SCALE * 3, minR);
@@ -377,13 +378,16 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
   const pins = [];
   const goldGlow = glowTex('rgba(255,210,110,0.95)');
   W.islands.forEach((isl) => {
-    const it = islandById.get(isl.id);
+    const zone = Boolean(isl.zone);
+    const it = islandById.get(zone ? 0 : isl.id);
     const m = MISSIONS.find((mm) => mm.id === isl.id);
     const st = (W.stations || []).find((s) => s.id === isl.id);
-    let wx = it.g.position.x; let wz = it.g.position.z;
+    // Pulau pusat diperkecil 0,6× seperti pulau besar lain, jadi posisi kawasan ikut ditarik ke pusatnya.
+    let wx = zone ? it.g.position.x + (X(isl.cx) - it.g.position.x) * 0.6 : it.g.position.x;
+    let wz = zone ? it.g.position.z + (Z(isl.cy) - it.g.position.z) * 0.6 : it.g.position.z;
     if (st && it.big) { wx = X(st.x); wz = Z(st.y); if (!it.surface(wx - it.g.position.x, wz - it.g.position.z)) { wx = it.g.position.x; wz = it.g.position.z; } }
-    const wy = surfaceAt(isl.id, wx, wz);
-    if (it.big || isl.id === 0) {
+    const wy = surfaceAt(zone ? 0 : isl.id, wx, wz);
+    if (!zone && (it.big || isl.id === 0)) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 32), new THREE.MeshStandardMaterial({ color: '#f5b72b', emissive: '#ffb02e', emissiveIntensity: 1.4, metalness: 0.4, roughness: 0.35 }));
       ring.position.set(wx, wy + 0.24, wz);
       world.add(ring);
@@ -396,10 +400,11 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
       animated.push((dt, t) => { ring.rotation.y = t * 0.8; glow.material.opacity = 0.7 + Math.sin(t * 2 + isl.id) * 0.25; });
     }
     const el = document.createElement('div');
-    el.className = `map3d-pin ${isl.id && it.big ? 'pos' : isl.id ? 'wild' : 'plaza'}`;
-    el.innerHTML = it.big ? `<b>POS</b><strong>${isl.id}</strong><span>${esc(m ? `${m.title} ${m.titleEm}` : isl.name)}</span>` : `<span>${esc(isl.name)}</span>`;
+    const post = W.isPost(isl.id);
+    el.className = `map3d-pin ${post ? 'pos' : isl.id ? 'wild' : 'plaza'}`;
+    el.innerHTML = post ? `<b>POS</b><strong>${isl.id}</strong><span>${esc(m ? `${m.title} ${m.titleEm}` : isl.name)}</span>` : `<span>${esc(isl.name)}</span>`;
     pinLayer.append(el);
-    pins.push({ el, p: new THREE.Vector3(wx, wy + (it.big ? 0.55 : 0.3), wz) });
+    pins.push({ el, p: new THREE.Vector3(wx, wy + (post || !isl.id ? 0.55 : 0.3), wz) });
   });
 
   // ---------- Lautan awan, laut jauh di bawah, pulau kecil di kejauhan ----------
@@ -433,7 +438,7 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
   // ---------- Kamera: orbit pelan + seret untuk memutar ----------
   const target = new THREE.Vector3(0, 0.3, 0.2);
   let yaw = 0; let pitch = 0.92; let dragYaw = 0; let dragPitch = 0; let drag = null;
-  const radius = 30;
+  const radius = 34;
   canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, yaw: dragYaw, pitch: dragPitch }; canvas.setPointerCapture(e.pointerId); host.classList.add('dragging'); });
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return;

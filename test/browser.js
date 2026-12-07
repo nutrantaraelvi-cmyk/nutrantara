@@ -290,10 +290,11 @@ async function waitServer() {
         let opened = 0;
         for (let k = 0; k < info.items; k += 1) {
           const near = await evaluate(`(async () => { const d = NutraWorld3D.debug; const it = d.items.filter((i) => i.pos === ${id})[${k}];
-            d.self.x = it.x + 1.2; d.self.z = it.z + 1.2; await new Promise((r) => setTimeout(r, 400));
-            const n = d.nearby; if (!n) return false; d.interact(); return true; })()`);
+            d.self.x = it.x + 1.2; d.self.z = it.z + 1.2;
+            // Tunggu sampai objek terdeteksi (maks 2 s): pada mesin lambat satu frame bisa lebih dari 400 ms.
+            let n = null; for (let t = 0; t < 20 && !n; t += 1) { await new Promise((r) => setTimeout(r, 100)); n = d.nearby; } if (!n) return { kind: it.kind, x: Math.round(it.x), z: Math.round(it.z), sx: Math.round(d.self.x), sz: Math.round(d.self.z), vis: it.obj ? it.obj.visible : null, h: Math.round(d.self.h * 10) / 10, ground: Math.round(d.ground(it.x, it.z) * 10) / 10 }; d.interact(); return true; })()`);
           await sleep(700);
-          if (near) opened += 1;
+          if (near === true) opened += 1; else console.log(`    ↳ tidak terjangkau: ${JSON.stringify(near)}`);
           for (const type of ['keyDown', 'keyUp']) await s('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
           await sleep(300);
         }

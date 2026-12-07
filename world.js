@@ -39,12 +39,13 @@
   function loadSelf() {
     try {
       const s = JSON.parse(localStorage.getItem(POS_KEY));
-      if (s && Number.isFinite(s.x)) return { x: s.x, y: s.y, dir: 1 };
+      // Posisi dari tata letak dunia lama (sebelum 2.0) tidak dipakai lagi: kembali ke titik awal Alun-alun.
+      if (s && Number.isFinite(s.x) && s.v === W.version) return { x: s.x, y: s.y, dir: 1 };
     } catch { /* abaikan */ }
     return { x: W.spawn.x, y: W.spawn.y, dir: 1 };
   }
 
-  function saveSelf() { try { localStorage.setItem(POS_KEY, JSON.stringify({ x: Math.round(self.x), y: Math.round(self.y) })); } catch { /* abaikan */ } }
+  function saveSelf() { try { localStorage.setItem(POS_KEY, JSON.stringify({ x: Math.round(self.x), y: Math.round(self.y), v: W.version })); } catch { /* abaikan */ } }
 
   function allowed() {
     const sealed = (window.NUTRANTARA_MISSIONS || []).filter((m) => game.state.posts[m.id] && game.state.posts[m.id].sealed).map((m) => m.id);

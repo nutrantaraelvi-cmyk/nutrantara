@@ -15,6 +15,7 @@ import { createAbsorption } from './absorb.js';
 import { createCausal, COLON_PATH } from './causal.js';
 import { createClaims, packageMaterials, PACK_SIZE } from './claims.js';
 import { createArchive, archiveStatus, POST_COLORS } from './archive.js';
+import { CORE } from './landmarks.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
@@ -490,8 +491,9 @@ export function createQuests(ctx) {
   game.missions.forEach((m) => {
     const f = islandFrame(m.id);
     if (!f) return;
-    // Wilayah pos sangat luas: objek misi tersebar di inti wilayah (±220 × 140 m), sisanya untuk jelajah bebas.
-    const sx = Math.min(f.rx, 220); const sz = Math.min(f.rz, 140);
+    // Sejak 2.0 semua objek misi berada di dalam kompleks landmark raksasa (landmarks.js CORE, ±46 × 32 m dari pusat
+    // wilayah); sisa wilayah untuk jelajah bebas.
+    const sx = Math.min(f.rx, CORE.sx); const sz = Math.min(f.rz, CORE.sz);
     const P = (lx, lz) => ({ x: f.x + lx * sx, z: f.z + lz * sz });
     if (m.type === 'project') {
       const p = P(0, 0.05);

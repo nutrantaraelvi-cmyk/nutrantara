@@ -1,70 +1,57 @@
 /*
- * Medan blok NUTRANTARA (sejak 1.1).
- * Tiap wilayah pos (±1000 × 650 m) tersusun dari kolom blok 2 × 2 m dengan undakan setinggi 1 m, membentuk bukit,
- * gunung, lembah sungai, danau, gumuk pasir, dan kaldera sesuai bioma posnya. Gayanya terinspirasi genre game
- * bangun-blok, tetapi palet, bioma, dan strukturnya khas NUTRANTARA (candi, menara pandang berpenjor, mesa batu pasir).
+ * Medan halus NUTRANTARA (sejak 2.0, menggantikan medan blok 1.1).
+ * Mengikuti ilustrasi peta: bukit landai membulat, sungai berkelok, laguna, pantai berpasir di tepi pulau, dan lereng
+ * berbatu. Pulau pusat (Alun-alun, sabana tropis) dan keenam wilayah pos semuanya tropis, masing-masing dengan
+ * subtema sendiri (hutan, lembah sungai, tebing air terjun, laguna, pesisir, kebun di kaldera hijau).
  *
- * Aturan agar misi selalu terjangkau dan tidak ada yang terjebak:
- * - Desa pusat, titik pendaratan, objek misi, ujung jembatan, kampung, bukit terasering, kolam, dan jalan setapak
- *   dikunci rata di ketinggian 0 (diisi region.js lewat addRegion).
- * - Medan alam naik/turun paling banyak 1 blok per kolom (dinaiki otomatis), dan makin jauh dari area terkunci
- *   makin tinggi/dalam, jadi lubang dan cekungan selalu bisa didaki keluar.
- * - Hanya struktur (menara, candi, mesa, batu besar) yang berdinding 2 blok atau lebih, dan selalu punya tangga blok.
+ * Grid ketinggian per pulau tetap 2 × 2 m dan dihitung sekali secara deterministik (sama untuk semua siswa), tetapi
+ * permukaannya digambar halus: tinggi tiap sudut = rata-rata kolom di sekitarnya, lalu diinterpolasi (segitiga yang
+ * sama dengan mesh), jadi heightAt() selalu tepat di permukaan yang terlihat.
+ *
+ * Aturan agar misi selalu terjangkau dan tidak ada yang terjebak (sama dengan 1.1):
+ * - Kompleks landmark, titik pendaratan, objek misi, desa, ujung jembatan, kampung, bukit terasering, kolam,
+ *   kawasan jelajah, dan jalan setapak/jalur cahaya dikunci rata di ketinggian 0 (diisi region.js lewat addRegion).
+ * - Beda tinggi antarkolom bertetangga paling banyak 1 m per 2 m (lereng ≤ 27°, selalu bisa didaki), dan makin jauh
+ *   dari area terkunci makin tinggi/dalam, jadi cekungan selalu bisa didaki keluar.
+ * - Tepi pulau (pita terluar) selalu rata di 0 sebagai pantai, menyambung ke cincin pasir di world3d.js.
  * - Sungai dan danau bisa direnangi di permukaan (diatur di world3d.js).
  *
- * Grid ketinggian tiap wilayah dihitung sekali secara deterministik (sama untuk semua siswa). Mesh dibangun per
- * bongkah 64 × 64 m di sekitar pemain dan dibuang saat jauh, agar ringan di laptop sekolah.
+ * Mesh dibangun per bongkah 64 × 64 m di sekitar pemain dan dibuang saat jauh, agar ringan di laptop sekolah.
  */
 import * as THREE from './vendor/three/three.module.min.js';
 import { toon } from './characters.js';
-import { createPenjor, createStupa } from './culture.js';
 
-export const BLOCK = 2;      // lebar kolom (m)
-export const STEP = 1;       // tinggi satu blok (m)
+export const BLOCK = 2;      // lebar kolom grid (m)
 export const WATER_Y = -0.3; // permukaan sungai & danau
 const CHUNK = 32;            // kolom per sisi bongkah
 const CHUNK_M = CHUNK * BLOCK;
-const EDGE_DEPTH = 3;        // dinding kolom di tepi wilayah turun sampai 3 m di bawah 0
+const BEACH_E = 0.9;         // pita tepi pulau (jarak elips² > nilai ini) rata di 0 sebagai pantai
 
-// Bahan blok: warna atas, pita sisi teratas, sisi bawah. built = bagian struktur (tidak ditumbuhi tanaman).
+// Bahan permukaan (warna mengikuti palet peta).
 const MATS = [
-  { name: 'rumput', top: '#7cc95a', side: '#68b04c', under: '#a87b4f' },
-  { name: 'tanah', top: '#c29262', side: '#ab7f53', under: '#946c47' },
-  { name: 'pasir', top: '#f0dca4', side: '#e3c98e', under: '#d2b279' },
-  { name: 'batu', top: '#a9ada6', side: '#959a92', under: '#82867f' },
-  { name: 'embun beku', top: '#f5fbff', side: '#dcebf5', under: '#a9ada6' },
-  { name: 'abu vulkanik', top: '#77716e', side: '#66605d', under: '#544f4c' },
-  { name: 'dasar air', top: '#cdbd8c', side: '#b9a878', under: '#a08f63' },
-  { name: 'kayu', top: '#b88250', side: '#9a6a40', under: '#7f5634', built: true },
-  { name: 'andesit', top: '#8f8c85', side: '#7d7a73', under: '#6b6862', built: true },
-  { name: 'bata merah', top: '#cf6a42', side: '#b65a37', under: '#9a4b2e', built: true },
-  { name: 'rumput rawa', top: '#72b66c', side: '#5f9f5a', under: '#6e5c40' },
-  { name: 'rumput savana', top: '#cfc56c', side: '#b8ae5b', under: '#a87b4f' },
-  { name: 'lumut gunung', top: '#62ad6d', side: '#529a5d', under: '#959a92' },
-  { name: 'kawah', top: '#ff8a3d', side: '#e5672b', under: '#544f4c' },
-  { name: 'batu pasir', top: '#d9a06a', side: '#c48655', under: '#a96f45', built: true },
-  { name: 'batu besar', top: '#9d9b93', side: '#8a8880', under: '#77756e', built: true }
+  { name: 'rumput', top: '#7fcf5c' },
+  { name: 'tanah', top: '#c99a62' },
+  { name: 'pasir', top: '#f3dda2' },
+  { name: 'batu', top: '#a9a69c' },
+  { name: 'rumput tua', top: '#5fb552' },
+  { name: 'rumput sabana', top: '#a7d45e' },
+  { name: 'dasar air', top: '#d8c48d' },
+  { name: 'rumput rawa', top: '#6fbd68' },
+  { name: 'lumut', top: '#68b866' },
+  { name: 'tebing', top: '#8f8a80' }
 ];
-const M = { rumput: 0, tanah: 1, pasir: 2, batu: 3, embun: 4, abu: 5, dasar: 6, kayu: 7, andesit: 8, bata: 9, rawa: 10, savana: 11, lumut: 12, kawah: 13, batupasir: 14, batubesar: 15 };
+const M = { rumput: 0, tanah: 1, pasir: 2, batu: 3, rumputTua: 4, sabana: 5, dasar: 6, rawa: 7, lumut: 8, tebing: 9 };
+const GRASSY = [M.rumput, M.rumputTua, M.sabana, M.rawa, M.lumut];
 
-/** Bioma tiap wilayah pos. */
+/** Bioma tiap pulau (semuanya tropis, mengikuti ilustrasi peta). */
 export const BIOMES = {
+  0: { key: 'sabana', name: 'Sabana Tropis', desc: 'padang rumput berselang pasir, sungai berkelok, dan laguna' },
   1: { key: 'hutan', name: 'Hutan Tropis', desc: 'bukit landai berhutan lebat dan anak sungai' },
   2: { key: 'lembah', name: 'Lembah Sungai', desc: 'punggung bukit dan sungai berkelok di dasar lembah' },
-  3: { key: 'gunung', name: 'Pegunungan Kabut', desc: 'puncak tinggi berlapis lumut, batu, dan embun beku' },
-  4: { key: 'rawa', name: 'Rawa & Danau', desc: 'dataran basah penuh danau dan hutan bakau' },
-  5: { key: 'gumuk', name: 'Gumuk Pasir & Savana', desc: 'bukit pasir, padang savana, dan mesa batu pasir' },
-  6: { key: 'kaldera', name: 'Kaldera Gunung Api', desc: 'gunung api berkawah menyala dengan lereng berabu' }
-};
-
-// Struktur blok per bioma: [jenis, jumlah, bahan]
-const STRUCTS = {
-  hutan: [['menara', 1, M.kayu], ['candi', 2, M.bata], ['batu', 4, M.batubesar]],
-  lembah: [['menara', 2, M.kayu], ['candi', 1, M.bata], ['batu', 5, M.batubesar]],
-  gunung: [['menara', 1, M.andesit], ['candi', 1, M.andesit], ['batu', 14, M.batubesar]],
-  rawa: [['menara', 1, M.kayu], ['candi', 1, M.andesit], ['batu', 3, M.batubesar]],
-  gumuk: [['menara', 1, M.batupasir], ['mesa', 3, M.batupasir], ['candi', 1, M.batupasir], ['batu', 4, M.batubesar]],
-  kaldera: [['menara', 1, M.bata], ['candi', 1, M.andesit], ['batu', 12, M.batubesar]]
+  3: { key: 'tebing', name: 'Tebing Air Terjun', desc: 'bukit tinggi berbatu, telaga, dan air terjun' },
+  4: { key: 'laguna', name: 'Laguna Bakau', desc: 'dataran basah penuh laguna biru dan hutan bakau' },
+  5: { key: 'pesisir', name: 'Pesisir & Sabana', desc: 'bukit pasir rendah, padang sabana, dan oase' },
+  6: { key: 'kebun', name: 'Kaldera Hijau', desc: 'gunung tua berumput dengan danau kawah dan kebun di lerengnya' }
 };
 
 // ---------- Derau deterministik ----------
@@ -102,8 +89,13 @@ const distSeg = (px, pz, a, b) => {
   return Math.hypot(px - (a.x + vx * t), pz - (a.z + vz * t));
 };
 
-// Bentuk medan mentah tiap bioma (meter, sebelum dibulatkan ke blok dan diratakan di sekitar area misi).
+// Bentuk medan mentah tiap bioma (meter, sebelum dibatasi lereng dan diratakan di sekitar area terkunci).
 const RAW = {
+  sabana(x, z, c) {
+    const r = Math.abs(c.N2.fbm(x / 260, z / 260));
+    if (r < 0.035) return -2.4 * (1 - r / 0.035) - 0.4; // sungai berkelok
+    return Math.max(0, 4.5 * (c.N1.fbm(x / 150, z / 150) + 0.25) + 1.4 * c.N1.fbm(x / 42, z / 42));
+  },
   hutan(x, z, c) {
     const r = Math.abs(c.N2.fbm(x / 180, z / 180));
     if (r < 0.045) return -2.6 * (1 - r / 0.045) - 0.4; // anak sungai
@@ -115,53 +107,55 @@ const RAW = {
     const ridge = 15 * Math.max(0, c.N1.fbm(x / 150, z / 150) + 0.25) + 2.5 * c.N1.fbm(x / 45, z / 45);
     return Math.max(0, ridge) * smooth(0.04, 0.24, r);
   },
-  gunung(x, z, c) {
+  tebing(x, z, c) {
     const m = Math.max(0, c.N1.fbm(x / 170, z / 170) + 0.2);
-    let h = 70 * m * m + 3 * c.N1.fbm(x / 36, z / 36);
-    h = Math.max(h, 52 * (1 - Math.hypot(x - c.peak.x, z - c.peak.z) / 200)); // puncak utama
-    if (h < 3 && c.N2.fbm(x / 90, z / 90) > 0.33) return -2.5; // telaga
+    let h = 44 * m * m + 3 * c.N1.fbm(x / 36, z / 36);
+    h = Math.max(h, 34 * (1 - Math.hypot(x - c.peak.x, z - c.peak.z) / 190)); // bukit utama
+    if (h < 3 && c.N2.fbm(x / 90, z / 90) > 0.3) return -2.5; // telaga
     return Math.max(0, h);
   },
-  rawa(x, z, c) {
+  laguna(x, z, c) {
     const l = c.N2.fbm(x / 110, z / 110);
     if (l > 0.1) return -Math.min(4.5, 1 + (l - 0.1) * 20);
     return Math.max(0, 2.4 * c.N1.fbm(x / 70, z / 70) + 0.7);
   },
-  gumuk(x, z, c) {
+  pesisir(x, z, c) {
     if (c.N2.fbm(x / 80 - 31, z / 80 + 70) > 0.34) return -2.2; // oase
-    const wave = Math.sin((x * 0.83 + z * 0.56) / 15 + 5 * c.N1.fbm(x / 90, z / 90));
+    const wave = Math.sin((x * 0.83 + z * 0.56) / 18 + 5 * c.N1.fbm(x / 90, z / 90));
     const field = smooth(-0.12, 0.18, c.N2.fbm(x / 260 + 40, z / 260));
-    const dune = Math.pow(Math.max(0, wave), 1.4) * (3 + 5 * (c.N2.fbm(x / 200, z / 200) + 0.5)) * field;
+    const dune = Math.pow(Math.max(0, wave), 1.4) * (2 + 3 * (c.N2.fbm(x / 200, z / 200) + 0.5)) * field;
     return dune + 1.5 * Math.max(0, c.N1.fbm(x / 60, z / 60));
   },
-  kaldera(x, z, c) {
+  kebun(x, z, c) {
     const d = Math.hypot(x - c.peak.x, z - c.peak.z);
-    let cone = 54 * Math.pow(Math.max(0, 1 - d / 230), 1.15);
-    if (d < 40) cone -= 18 * (1 - d / 40); // kawah
-    return Math.max(cone, 5 * Math.max(0, c.N1.fbm(x / 90, z / 90) + 0.12));
+    let cone = 30 * Math.pow(Math.max(0, 1 - d / 220), 1.1);
+    if (d < 36) cone -= 30 * (1 - d / 36); // danau kawah
+    return Math.max(cone, 4 * Math.max(0, c.N1.fbm(x / 90, z / 90) + 0.12));
   }
 };
 
-// Bahan permukaan alam. s = { shore: bersebelahan dengan air, d: jarak ke puncak }
+// Bahan permukaan. s = { shore: bersebelahan dengan air, d: jarak ke puncak, patch: derau bercak pasir }
 const SURFACE = {
-  hutan: (h, s) => (h < 0 ? M.dasar : s.shore ? M.pasir : h >= 13 ? M.batu : M.rumput),
+  sabana: (h, s) => (h < 0 ? M.dasar : s.shore ? M.pasir : s.patch > 0.2 ? M.pasir : h >= 4 ? M.rumput : M.sabana),
+  hutan: (h, s) => (h < 0 ? M.dasar : s.shore ? M.pasir : h >= 13 ? M.batu : h >= 6 ? M.rumputTua : M.rumput),
   lembah: (h, s) => (h < 0 ? M.dasar : s.shore ? M.pasir : h >= 11 ? M.batu : M.rumput),
-  gunung: (h, s) => (h < 0 ? M.dasar : s.shore ? M.tanah : h >= 36 ? M.embun : h >= 15 ? M.batu : M.lumut),
-  rawa: (h, s) => (h < 0 ? M.dasar : s.shore ? M.tanah : M.rawa),
-  gumuk: (h, s) => (h < 0 ? M.dasar : s.shore ? M.rumput : h >= 2 ? M.pasir : M.savana),
-  kaldera: (h, s) => (h < 0 ? M.dasar : s.d < 14 ? M.kawah : s.d < 240 && h >= 7 ? M.abu : s.shore ? M.pasir : M.rumput)
+  tebing: (h, s) => (h < 0 ? M.dasar : s.shore ? M.pasir : h >= 22 ? M.tebing : h >= 12 ? M.batu : M.lumut),
+  laguna: (h, s) => (h < 0 ? M.dasar : s.shore ? M.pasir : M.rawa),
+  pesisir: (h, s) => (h < 0 ? M.dasar : s.shore ? M.rumput : h >= 1.5 ? M.pasir : M.sabana),
+  kebun: (h, s) => (h < 0 ? M.dasar : s.d < 44 ? M.batu : s.shore ? M.pasir : h >= 16 ? M.rumputTua : M.rumput)
 };
 
-// Tekstur blok: garis tepi tipis, jadi kotak 2 × 2 m (atas) dan 2 × 1 m (sisi) terbaca walau kolomnya digabung.
-function blockTexture(anisotropy) {
+// Tekstur halus berbintik (kesan lukisan), diulang tiap 8 m.
+function grainTexture(anisotropy) {
   const c = document.createElement('canvas');
-  c.width = c.height = 32;
+  c.width = c.height = 64;
   const g = c.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 32, 32);
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
   const rnd = seeded(99);
-  for (let i = 0; i < 40; i += 1) { g.fillStyle = `rgba(0,0,0,${0.03 + rnd() * 0.04})`; g.fillRect(Math.floor(rnd() * 30), Math.floor(rnd() * 30), 2, 2); }
-  g.strokeStyle = 'rgba(60,45,35,0.17)'; g.lineWidth = 2; g.strokeRect(1, 1, 30, 30);
-  g.strokeStyle = 'rgba(255,255,255,0.2)'; g.lineWidth = 1; g.beginPath(); g.moveTo(3, 2.5); g.lineTo(29, 2.5); g.stroke();
+  for (let i = 0; i < 260; i += 1) {
+    g.fillStyle = rnd() < 0.5 ? `rgba(0,0,0,${0.025 + rnd() * 0.04})` : `rgba(255,255,255,${0.05 + rnd() * 0.08})`;
+    g.beginPath(); g.arc(rnd() * 64, rnd() * 64, 0.8 + rnd() * 2.2, 0, Math.PI * 2); g.fill();
+  }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
@@ -170,22 +164,23 @@ function blockTexture(anisotropy) {
 }
 
 /**
- * Medan blok untuk semua wilayah pos.
+ * Medan halus untuk pulau pusat dan semua wilayah pos.
  * opts: { scene, gfx ('high' | 'low'), anisotropy }
  */
 export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
   const group = new THREE.Group();
-  group.name = 'medan-blok';
+  group.name = 'medan';
   scene.add(group);
   const regions = [];
   const chunks = new Map();
   const pick = [];
-  const shardSpots = []; // kepingan arsip di puncak menara pandang: [x, y, z, pulau]
+  const shardSpots = []; // kepingan arsip di puncak bukit tertinggi tiap wilayah pos: [x, y, z, pulau]
   let quality = gfx;
   let radius = quality === 'low' ? 250 : 360;
-  const material = toon('#ffffff', { unique: true, vertexColors: true, map: blockTexture(anisotropy) });
-  const waterMat = new THREE.MeshToonMaterial({ color: '#5fc6e6', emissive: '#1f8fb3', emissiveIntensity: 0.18, transparent: true, opacity: 0.8 });
-  const colors = MATS.map((m) => ({ top: new THREE.Color(m.top), side: new THREE.Color(m.side), under: new THREE.Color(m.under) }));
+  const material = toon('#ffffff', { unique: true, vertexColors: true, map: grainTexture(anisotropy) });
+  const waterMat = new THREE.MeshToonMaterial({ color: '#4fd0e6', emissive: '#1fa9c9', emissiveIntensity: 0.22, transparent: true, opacity: 0.82 });
+  const colors = MATS.map((m) => new THREE.Color(m.top));
+  const rockCol = new THREE.Color('#9a958a');
 
   function regionAt(x, z) {
     for (let n = 0; n < regions.length; n += 1) {
@@ -195,39 +190,49 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
     return null;
   }
 
-  /** Tinggi permukaan blok di titik dunia (0 di luar wilayah bermedan). */
-  function heightAt(x, z) {
-    const r = regionAt(x, z);
-    if (!r) return 0;
-    const k = (Math.floor(z / BLOCK) - r.gz0) * r.nx + (Math.floor(x / BLOCK) - r.gx0);
-    return r.valid[k] ? r.H[k] : 0;
+  // Tinggi sudut (vertex) dan interpolasi segitiga yang sama dengan mesh (diagonal sudut 00–11).
+  function heightIn(r, x, z) {
+    const fx = x / BLOCK - r.gx0; const fz = z / BLOCK - r.gz0;
+    const i = Math.floor(fx); const j = Math.floor(fz);
+    if (i < 0 || j < 0 || i >= r.nx || j >= r.nz) return 0;
+    const u = fx - i; const v = fz - j; const vw = r.nx + 1;
+    const a = r.V[j * vw + i]; const b = r.V[j * vw + i + 1]; const c = r.V[(j + 1) * vw + i]; const d = r.V[(j + 1) * vw + i + 1];
+    if (Number.isNaN(a) || Number.isNaN(b) || Number.isNaN(c) || Number.isNaN(d)) return 0;
+    return u >= v ? a + (b - a) * u + (d - b) * v : a + (d - c) * u + (c - a) * v;
   }
 
-  /** Keterangan permukaan untuk penempatan tanaman. */
+  /** Tinggi permukaan medan di titik dunia (0 di luar pulau bermedan). */
+  function heightAt(x, z) {
+    const r = regionAt(x, z);
+    return r ? heightIn(r, x, z) : 0;
+  }
+
+  /** Keterangan permukaan untuk penempatan tanaman: h = tinggi halus, level = tinggi kolom grid. */
   function surface(x, z) {
     const r = regionAt(x, z);
-    if (!r) return { h: 0, mat: M.rumput, water: false, built: false, shore: false, region: null };
+    if (!r) return { h: 0, level: 0, mat: M.rumput, water: false, built: false, shore: false, sand: false, region: null };
     const i = Math.floor(x / BLOCK) - r.gx0; const j = Math.floor(z / BLOCK) - r.gz0; const k = j * r.nx + i;
-    if (!r.valid[k]) return { h: 0, mat: M.rumput, water: false, built: false, shore: false, region: r.id };
-    const h = r.H[k];
+    if (!r.valid[k]) return { h: 0, level: 0, mat: M.rumput, water: false, built: false, shore: false, sand: false, region: r.id };
+    const level = r.H[k];
     const wet = (kk) => r.valid[kk] && r.H[kk] < 0;
-    const shore = h >= 0 && ((i > 0 && wet(k - 1)) || (i < r.nx - 1 && wet(k + 1)) || (j > 0 && wet(k - r.nx)) || (j < r.nz - 1 && wet(k + r.nx)));
+    const shore = level >= 0 && ((i > 0 && wet(k - 1)) || (i < r.nx - 1 && wet(k + 1)) || (j > 0 && wet(k - r.nx)) || (j < r.nz - 1 && wet(k + r.nx)));
     const m = r.M[k];
-    return { h, mat: m, water: h < 0, built: Boolean(MATS[m].built), shore, frost: m === M.embun, sand: m === M.pasir, region: r.id };
+    const h = heightIn(r, x, z);
+    return { h, level, mat: m, water: level < 0 || h < WATER_Y + 0.05, built: false, shore, sand: m === M.pasir, steep: r.S[k] > 0.55, locked: Boolean(r.locked[k]), region: r.id };
   }
 
   /**
-   * Hitung grid medan satu wilayah pos.
-   * f = bingkai wilayah { x, z, rx, rz }; flats = { points: [{ x, z, r }], segs: [[a, b]] } area yang dikunci rata.
+   * Hitung grid medan satu pulau.
+   * f = bingkai { x, z, rx, rz }; flats = { points: [{ x, z, r }], segs: [[a, b]] } area yang dikunci rata.
    */
-  function addRegion(id, f, { points = [], segs = [], tint = null } = {}) {
+  function addRegion(id, f, { points = [], segs = [], tint = null, shard = id > 0 } = {}) {
     const biome = BIOMES[id];
     if (!biome || regions.some((r) => r.id === id)) return;
     const gx0 = Math.floor((f.x - f.rx - 3) / BLOCK); const gx1 = Math.ceil((f.x + f.rx + 3) / BLOCK);
     const gz0 = Math.floor((f.z - f.rz - 3) / BLOCK); const gz1 = Math.ceil((f.z + f.rz + 3) / BLOCK);
     const nx = gx1 - gx0; const nz = gz1 - gz0; const n = nx * nz;
-    const valid = new Uint8Array(n); const locked = new Uint8Array(n); const plank = new Uint8Array(n); const fixed = new Uint8Array(n);
-    const H = new Int8Array(n); const Mt = new Uint8Array(n); const E = new Float32Array(n);
+    const valid = new Uint8Array(n); const locked = new Uint8Array(n);
+    const H = new Float32Array(n); const Mt = new Uint8Array(n); const E = new Float32Array(n);
     const cxOf = (i) => (gx0 + i + 0.5) * BLOCK;
     const czOf = (j) => (gz0 + j + 0.5) * BLOCK;
     for (let j = 0; j < nz; j += 1) for (let i = 0; i < nx; i += 1) {
@@ -235,8 +240,9 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
       const e = ((cxOf(i) - f.x) / (f.rx + 1)) ** 2 + ((czOf(j) - f.z) / (f.rz + 1)) ** 2;
       E[k] = e;
       if (e <= 1) valid[k] = 1;
+      if (e > BEACH_E) locked[k] = 3; // pantai di tepi pulau
     }
-    // Area terkunci: 1 = titik (desa, misi, jembatan, ...), 2 = jalan setapak
+    // Area terkunci: 1 = titik (kompleks, misi, jembatan, ...), 2 = jalan setapak & jalur cahaya
     const lockBox = (x0, z0, x1, z1, test, val) => {
       const i0 = Math.max(0, Math.floor(x0 / BLOCK) - gx0); const i1 = Math.min(nx - 1, Math.floor(x1 / BLOCK) - gx0);
       const j0 = Math.max(0, Math.floor(z0 / BLOCK) - gz0); const j1 = Math.min(nz - 1, Math.floor(z1 / BLOCK) - gz0);
@@ -248,7 +254,7 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
     points.forEach((p) => lockBox(p.x - p.r, p.z - p.r, p.x + p.r, p.z + p.r, (x, z) => Math.hypot(x - p.x, z - p.z) <= p.r, 1));
     segs.forEach(([a, b]) => lockBox(Math.min(a.x, b.x) - 3.5, Math.min(a.z, b.z) - 3.5, Math.max(a.x, b.x) + 3.5, Math.max(a.z, b.z) + 3.5, (x, z) => distSeg(x, z, a, b) <= 3.2, 2));
     // Jarak Manhattan (kolom) ke area terkunci: membatasi tinggi/dalam medan di sekitarnya.
-    const D = new Uint8Array(n).fill(255);
+    const D = new Uint16Array(n).fill(65535);
     for (let k = 0; k < n; k += 1) if (locked[k]) D[k] = 0;
     for (let j = 0; j < nz; j += 1) for (let i = 0; i < nx; i += 1) {
       const k = j * nx + i;
@@ -260,147 +266,106 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
       if (i < nx - 1 && D[k + 1] + 1 < D[k]) D[k] = D[k + 1] + 1;
       if (j < nz - 1 && D[k + nx] + 1 < D[k]) D[k] = D[k + nx] + 1;
     }
-    // Puncak (gunung/kaldera) = titik terjauh dari semua area terkunci, tidak terlalu dekat tepi.
+    // Puncak (bukit utama / kaldera) = titik terjauh dari semua area terkunci, tidak terlalu dekat tepi.
     let peakK = 0; let best = -1;
     for (let k = 0; k < n; k += 1) if (valid[k] && E[k] < 0.6 && D[k] > best) { best = D[k]; peakK = k; }
     const seed = 1000 + id * 7919;
-    const c = { N1: makeNoise(seed), N2: makeNoise(seed + 77), peak: { x: cxOf(peakK % nx), z: czOf(Math.floor(peakK / nx)) } };
+    const c = { N1: makeNoise(seed), N2: makeNoise(seed + 77), N3: makeNoise(seed + 151), peak: { x: cxOf(peakK % nx), z: czOf(Math.floor(peakK / nx)) } };
     const raw = RAW[biome.key];
     for (let j = 0; j < nz; j += 1) for (let i = 0; i < nx; i += 1) {
       const k = j * nx + i;
-      if (!valid[k]) continue;
+      if (!valid[k] || locked[k]) { H[k] = 0; continue; }
       let v = raw(cxOf(i), czOf(j), c);
-      if (v < 0) v *= smooth(0.92, 0.75, E[k]); // tidak ada air di dekat tepi pulau
-      let h = Math.round(v);
-      if (locked[k] === 2 && v < -0.5) plank[k] = 1; // jalan menyeberangi air = jembatan kayu
-      h = Math.max(-D[k], Math.min(D[k], h, 60));
-      H[k] = Math.max(-8, h);
+      if (v < 0) v *= smooth(0.86, 0.72, E[k]); // tidak ada air di dekat pantai
+      else v *= smooth(BEACH_E + 0.005, 0.7, E[k]); // bukit melandai ke pantai
+      v = Math.max(-D[k], Math.min(D[k], v, 60));
+      H[k] = Math.max(-6, v);
     }
-    // Lereng paling curam 1 blok per kolom (dua lintasan transformasi jarak min-plus).
+    // Lereng paling curam 1 m per kolom (dua lintasan transformasi jarak min-plus, dua arah).
+    const relax = () => {
+      for (let j = 0; j < nz; j += 1) for (let i = 0; i < nx; i += 1) {
+        const k = j * nx + i;
+        if (!valid[k]) continue;
+        if (i > 0 && valid[k - 1] && H[k - 1] + 1 < H[k]) H[k] = H[k - 1] + 1;
+        if (j > 0 && valid[k - nx] && H[k - nx] + 1 < H[k]) H[k] = H[k - nx] + 1;
+        if (i > 0 && valid[k - 1] && H[k - 1] - 1 > H[k]) H[k] = H[k - 1] - 1;
+        if (j > 0 && valid[k - nx] && H[k - nx] - 1 > H[k]) H[k] = H[k - nx] - 1;
+      }
+      for (let j = nz - 1; j >= 0; j -= 1) for (let i = nx - 1; i >= 0; i -= 1) {
+        const k = j * nx + i;
+        if (!valid[k]) continue;
+        if (i < nx - 1 && valid[k + 1] && H[k + 1] + 1 < H[k]) H[k] = H[k + 1] + 1;
+        if (j < nz - 1 && valid[k + nx] && H[k + nx] + 1 < H[k]) H[k] = H[k + nx] + 1;
+        if (i < nx - 1 && valid[k + 1] && H[k + 1] - 1 > H[k]) H[k] = H[k + 1] - 1;
+        if (j < nz - 1 && valid[k + nx] && H[k + nx] - 1 > H[k]) H[k] = H[k + nx] - 1;
+      }
+    };
+    relax();
+    for (let k = 0; k < n; k += 1) if (locked[k]) H[k] = 0; // area terkunci selalu tepat 0
+
+    // ---- Tinggi sudut (vertex): 0 bila menyentuh area terkunci, selain itu rata-rata kolom sekitarnya ----
+    const vw = nx + 1; const vh = nz + 1;
+    const V = new Float32Array(vw * vh).fill(NaN);
+    for (let j = 0; j < vh; j += 1) for (let i = 0; i < vw; i += 1) {
+      let s = 0; let cnt = 0; let lock = false;
+      for (let dj = -1; dj <= 0; dj += 1) for (let di = -1; di <= 0; di += 1) {
+        const ci = i + di; const cj = j + dj;
+        if (ci < 0 || cj < 0 || ci >= nx || cj >= nz) continue;
+        const k = cj * nx + ci;
+        if (!valid[k]) continue;
+        if (locked[k]) lock = true;
+        s += H[k]; cnt += 1;
+      }
+      if (cnt) V[j * vw + i] = lock ? 0 : s / cnt;
+    }
+    // Satu lintasan penghalusan (kesan bukit membulat), sudut terkunci tetap 0.
+    const V2 = V.slice();
+    for (let j = 1; j < vh - 1; j += 1) for (let i = 1; i < vw - 1; i += 1) {
+      const q = j * vw + i;
+      if (Number.isNaN(V[q]) || V[q] === 0) continue;
+      const nb = [V[q - 1], V[q + 1], V[q - vw], V[q + vw]];
+      if (nb.some((x) => Number.isNaN(x))) continue;
+      V2[q] = V[q] * 0.5 + (nb[0] + nb[1] + nb[2] + nb[3]) * 0.125;
+    }
+    // Kemiringan per kolom (untuk warna tebing & penempatan tanaman).
+    const S = new Float32Array(n);
     for (let j = 0; j < nz; j += 1) for (let i = 0; i < nx; i += 1) {
       const k = j * nx + i;
       if (!valid[k]) continue;
-      if (i > 0 && valid[k - 1] && H[k - 1] + 1 < H[k]) H[k] = H[k - 1] + 1;
-      if (j > 0 && valid[k - nx] && H[k - nx] + 1 < H[k]) H[k] = H[k - nx] + 1;
-    }
-    for (let j = nz - 1; j >= 0; j -= 1) for (let i = nx - 1; i >= 0; i -= 1) {
-      const k = j * nx + i;
-      if (!valid[k]) continue;
-      if (i < nx - 1 && valid[k + 1] && H[k + 1] + 1 < H[k]) H[k] = H[k + 1] + 1;
-      if (j < nz - 1 && valid[k + nx] && H[k + nx] + 1 < H[k]) H[k] = H[k + nx] + 1;
+      const a = V2[j * vw + i]; const b = V2[j * vw + i + 1]; const cc = V2[(j + 1) * vw + i]; const d = V2[(j + 1) * vw + i + 1];
+      S[k] = Math.hypot((b + d - a - cc) / (2 * BLOCK), (cc + d - a - b) / (2 * BLOCK));
     }
 
-    const region = { id, biome, f, gx0, gz0, nx, nz, H, M: Mt, valid, minX: gx0 * BLOCK, maxX: gx1 * BLOCK, minZ: gz0 * BLOCK, maxZ: gz1 * BLOCK };
-    // Musim (sejak 1.4): bahan berumput dicampur ke warna rumput musim pulau ini; bentuk medan tidak berubah.
+    const region = { id, biome, f, gx0, gz0, nx, nz, H, M: Mt, V: V2, S, valid, locked, minX: gx0 * BLOCK, maxX: gx1 * BLOCK, minZ: gz0 * BLOCK, maxZ: gz1 * BLOCK };
+    // Musim: bahan berumput dicampur ke warna rumput musim pulau ini; bentuk medan tidak berubah.
     if (tint) {
       const tc = new THREE.Color(tint[0]);
-      region.tops = colors.map((c, m) => ([M.rumput, M.rawa, M.savana, M.lumut].includes(m) ? c.top.clone().lerp(tc, tint[1]) : c.top));
+      region.tops = colors.map((col, m) => (GRASSY.includes(m) ? col.clone().lerp(tc, tint[1]) : col));
     }
 
-    // ---- Struktur blok ----
-    const rnd = seeded(seed + 501);
-    const placed = [];
-    const at = (i, j) => j * nx + i;
-    const site = (w, d, margin, minD, gap) => {
-      for (let t = 0; t < 5000; t += 1) {
-        const i = margin + Math.floor(rnd() * (nx - w - margin * 2)); const j = margin + Math.floor(rnd() * (nz - d - margin * 2));
-        const ci = i + w / 2; const cj = j + d / 2;
-        if (placed.some((p) => Math.hypot(p.ci - ci, p.cj - cj) < gap + p.r)) continue;
-        let lo = 99; let hi = -99; let ok = true;
-        for (let jj = j - margin; jj < j + d + margin && ok; jj += 1) for (let ii = i - margin; ii < i + w + margin; ii += 1) {
-          const k = at(ii, jj);
-          if (!valid[k] || fixed[k] || locked[k] || D[k] < minD || H[k] < 0 || E[k] > 0.85) { ok = false; break; }
-          lo = Math.min(lo, H[k]); hi = Math.max(hi, H[k]);
-        }
-        if (!ok || hi - lo > 1) continue;
-        placed.push({ ci, cj, r: Math.max(w, d) / 2 });
-        return { i, j, base: lo };
-      }
-      return null;
-    };
-    const setCell = (i, j, h, m) => { const k = at(i, j); H[k] = h; Mt[k] = m; fixed[k] = 1; };
-    const flatten = (s, w, d, margin) => {
-      for (let jj = s.j - margin; jj < s.j + d + margin; jj += 1) for (let ii = s.i - margin; ii < s.i + w + margin; ii += 1) H[at(ii, jj)] = s.base;
-    };
-    const world = (i, j, y) => new THREE.Vector3((gx0 + i + 0.5) * BLOCK, y, (gz0 + j + 0.5) * BLOCK);
-    const decorate = (obj, pos) => { obj.position.copy(pos); obj.traverse((o) => { if (o.isMesh) { o.castShadow = quality === 'high'; o.receiveShadow = true; } }); group.add(obj); };
-    const builders = {
-      // Menara pandang: inti 3 × 3 kolom setinggi 10 blok, tangga melingkar 10 anak tangga, penjor di puncak.
-      menara(mat, first) {
-        const s = site(5, 5, 1, 12, 40);
-        if (!s) return;
-        flatten(s, 5, 5, 1);
-        for (let dj = 1; dj <= 3; dj += 1) for (let di = 1; di <= 3; di += 1) setCell(s.i + di, s.j + dj, s.base + 10, mat);
-        const ring = [];
-        for (let di = 0; di <= 4; di += 1) ring.push([di, 0]);
-        for (let dj = 1; dj <= 4; dj += 1) ring.push([4, dj]);
-        for (let di = 3; di >= 0; di -= 1) ring.push([di, 4]);
-        for (let dj = 3; dj >= 1; dj -= 1) ring.push([0, dj]);
-        const start = [1, 5, 9, 13][Math.floor(rnd() * 4)];
-        for (let k = 0; k < 10; k += 1) { const [di, dj] = ring[(start + k) % 16]; setCell(s.i + di, s.j + dj, s.base + 1 + k, mat); }
-        const top = world(s.i + 2, s.j + 2, s.base + 10);
-        const penjor = createPenjor(1.1);
-        decorate(penjor, world(s.i + 1, s.j + 1, s.base + 10).add(new THREE.Vector3(-0.6, 0, -0.6)));
-        if (first) shardSpots.push([top.x, top.y + 0.9, top.z, id]);
-      },
-      // Candi: tiga undakan (bisa didaki dari segala sisi), stupa di puncak, beberapa blok runtuh.
-      candi(mat) {
-        const s = site(7, 7, 1, 10, 34);
-        if (!s) return;
-        flatten(s, 7, 7, 1);
-        for (let dj = 0; dj < 7; dj += 1) for (let di = 0; di < 7; di += 1) {
-          const tier = Math.min(di, dj, 6 - di, 6 - dj);
-          setCell(s.i + di, s.j + dj, s.base + (tier === 3 ? 5 : tier + 1), mat);
-        }
-        for (let k = 0; k < 3; k += 1) { // runtuhan di undakan terluar
-          const side = Math.floor(rnd() * 4); const p = 1 + Math.floor(rnd() * 5);
-          const [di, dj] = [[p, 0], [6, p], [p, 6], [0, p]][side];
-          H[at(s.i + di, s.j + dj)] = s.base; Mt[at(s.i + di, s.j + dj)] = mat;
-        }
-        decorate(createStupa(0.55), world(s.i + 3, s.j + 3, s.base + 5));
-      },
-      // Mesa batu pasir: dataran tinggi 6 blok dengan tanjakan blok di satu sisi.
-      mesa(mat) {
-        const s = site(14, 6, 1, 10, 30);
-        if (!s) return;
-        flatten(s, 14, 6, 1);
-        for (let dj = 0; dj < 6; dj += 1) for (let di = 6; di < 14; di += 1) setCell(s.i + di, s.j + dj, s.base + 6, mat);
-        for (let k = 0; k < 5; k += 1) setCell(s.i + 5 - k, s.j + 3, s.base + 5 - k, mat);
-      },
-      // Batu besar: tebing kecil 2–3 blok yang harus dikitari atau dilompati.
-      batu(mat) {
-        const w = 2 + Math.floor(rnd() * 2); const d = 2;
-        const s = site(w, d, 0, 6, 8);
-        if (!s) return;
-        const h = s.base + 2 + Math.floor(rnd() * 2);
-        for (let dj = 0; dj < d; dj += 1) for (let di = 0; di < w; di += 1) setCell(s.i + di, s.j + dj, h - (di === w - 1 && dj === 1 ? 1 : 0), mat);
-      }
-    };
-    STRUCTS[biome.key].forEach(([kind, count, mat]) => { for (let q = 0; q < count; q += 1) builders[kind](mat, q === 0); });
-    // Pelataran yang diratakan di sekeliling struktur bisa membuat beda 2 blok dengan medan di luarnya:
-    // lereng alam dirapikan lagi (struktur sendiri tidak diubah, hanya membatasi tetangganya).
-    for (let pass = 0; pass < 2; pass += 1) {
-      const fwd = pass === 0;
-      for (let jj = 0; jj < nz; jj += 1) for (let ii = 0; ii < nx; ii += 1) {
-        const j = fwd ? jj : nz - 1 - jj; const i = fwd ? ii : nx - 1 - ii; const k = j * nx + i;
-        if (!valid[k] || fixed[k] || locked[k]) continue;
-        const a = fwd ? (i > 0 ? k - 1 : -1) : (i < nx - 1 ? k + 1 : -1);
-        const b = fwd ? (j > 0 ? k - nx : -1) : (j < nz - 1 ? k + nx : -1);
-        if (a >= 0 && valid[a] && !fixed[a] && H[a] + 1 < H[k]) H[k] = H[a] + 1;
-        if (b >= 0 && valid[b] && !fixed[b] && H[b] + 1 < H[k]) H[k] = H[b] + 1;
-      }
-    }
-
-    // ---- Bahan permukaan alam ----
+    // ---- Bahan permukaan ----
     const surf = SURFACE[biome.key];
     for (let j = 0; j < nz; j += 1) for (let i = 0; i < nx; i += 1) {
       const k = j * nx + i;
-      if (!valid[k] || fixed[k]) continue;
+      if (!valid[k]) continue;
       const h = H[k];
-      if (plank[k] && h >= 0) { Mt[k] = M.kayu; continue; }
+      if (locked[k] === 3) { Mt[k] = M.pasir; continue; }
       const wet = (kk) => valid[kk] && H[kk] < 0;
       const shore = h >= 0 && ((i > 0 && wet(k - 1)) || (i < nx - 1 && wet(k + 1)) || (j > 0 && wet(k - nx)) || (j < nz - 1 && wet(k + nx)));
-      Mt[k] = surf(h, { shore, d: Math.hypot(cxOf(i) - c.peak.x, czOf(j) - c.peak.z) });
+      Mt[k] = surf(h, { shore, d: Math.hypot(cxOf(i) - c.peak.x, czOf(j) - c.peak.z), patch: c.N3.fbm(cxOf(i) / 70, czOf(j) / 70) });
+      if (locked[k] === 2 && Mt[k] === M.dasar) Mt[k] = M.tanah;
+    }
+
+    // ---- Kepingan arsip di puncak bukit tertinggi wilayah pos (menggantikan menara pandang 1.1) ----
+    if (shard) {
+      let top = -1; let topK = -1;
+      for (let k = 0; k < n; k += 1) if (valid[k] && !locked[k] && E[k] < 0.75 && H[k] > top) { top = H[k]; topK = k; }
+      if (topK >= 0) {
+        const x = cxOf(topK % nx); const z = czOf(Math.floor(topK / nx));
+        regions.push(region);
+        shardSpots.push([x, heightAt(x, z) + 0.9, z, id]);
+        return;
+      }
     }
     regions.push(region);
   }
@@ -409,75 +374,74 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
   function buildChunk(r, ci, cj) {
     const i0 = ci * CHUNK; const j0 = cj * CHUNK;
     const i1 = Math.min(r.nx, i0 + CHUNK); const j1 = Math.min(r.nz, j0 + CHUNK);
-    const P = []; const N = []; const C = []; const U = []; const I = [];
-    const WP = []; const WI = [];
-    const { H, M: Mt, valid, nx, nz, gx0, gz0 } = r;
+    const { V, M: Mt, valid, S, nx, nz, gx0, gz0, H } = r;
+    const vw = nx + 1;
+    const tops = r.tops || colors;
+    const cw = i1 - i0 + 1; const ch = j1 - j0 + 1;
+    const P = new Float32Array(cw * ch * 3); const N = new Float32Array(cw * ch * 3); const C = new Float32Array(cw * ch * 3); const U = new Float32Array(cw * ch * 2);
+    const idxMap = new Int32Array(cw * ch).fill(-1);
     const tmp = new THREE.Color();
-    const tops = r.tops || colors.map((c) => c.top);
-    // Empat titik sudut berurutan; urutan segitiga dibalik bila tidak searah normal.
-    const face = (v, n, col, uv) => {
-      const b = P.length / 3;
-      const ax = v[3] - v[0]; const ay = v[4] - v[1]; const az = v[5] - v[2];
-      const bx = v[6] - v[0]; const by = v[7] - v[1]; const bz = v[8] - v[2];
-      const flip = (ay * bz - az * by) * n[0] + (az * bx - ax * bz) * n[1] + (ax * by - ay * bx) * n[2] < 0;
-      for (let q = 0; q < 4; q += 1) { P.push(v[q * 3], v[q * 3 + 1], v[q * 3 + 2]); N.push(n[0], n[1], n[2]); C.push(col.r, col.g, col.b); U.push(uv[q * 2], uv[q * 2 + 1]); }
-      if (flip) I.push(b, b + 2, b + 1, b, b + 3, b + 2); else I.push(b, b + 1, b + 2, b, b + 2, b + 3);
-    };
-    const jitter = (k, base) => { const s = ((k * 2654435761) >>> 0) / 4294967296; return tmp.copy(base).multiplyScalar(0.95 + s * 0.09); };
-    for (let j = j0; j < j1; j += 1) {
-      // Atas: gabungkan kolom berurutan yang sama tinggi & bahannya.
-      let i = i0;
-      while (i < i1) {
-        const k = j * nx + i;
-        if (!valid[k]) { i += 1; continue; }
-        let e = i + 1;
-        while (e < i1 && valid[j * nx + e] && H[j * nx + e] === H[k] && Mt[j * nx + e] === Mt[k]) e += 1;
-        const x0 = (gx0 + i) * BLOCK; const x1 = (gx0 + e) * BLOCK; const z0 = (gz0 + j) * BLOCK; const z1 = z0 + BLOCK; const y = H[k];
-        face([x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0], [0, 1, 0], jitter(k, tops[Mt[k]]), [x0 / BLOCK, z0 / BLOCK, x0 / BLOCK, z1 / BLOCK, x1 / BLOCK, z1 / BLOCK, x1 / BLOCK, z0 / BLOCK]);
-        i = e;
+    let vc = 0;
+    const Vat = (i, j) => { const v = V[Math.min(nz, Math.max(0, j)) * vw + Math.min(nx, Math.max(0, i))]; return Number.isNaN(v) ? 0 : v; };
+    for (let j = j0; j <= j1; j += 1) for (let i = i0; i <= i1; i += 1) {
+      const v = V[j * vw + i];
+      if (Number.isNaN(v)) continue;
+      const x = (gx0 + i) * BLOCK; const z = (gz0 + j) * BLOCK;
+      P[vc * 3] = x; P[vc * 3 + 1] = v; P[vc * 3 + 2] = z;
+      const gx = (Vat(i + 1, j) - Vat(i - 1, j)) / (2 * BLOCK); const gz = (Vat(i, j + 1) - Vat(i, j - 1)) / (2 * BLOCK);
+      const len = Math.hypot(gx, 1, gz);
+      N[vc * 3] = -gx / len; N[vc * 3 + 1] = 1 / len; N[vc * 3 + 2] = -gz / len;
+      // warna = rata-rata bahan kolom di sekitarnya; lereng curam bercampur batu tebing
+      let r0 = 0; let g0 = 0; let b0 = 0; let cnt = 0; let steep = 0;
+      for (let dj = -1; dj <= 0; dj += 1) for (let di = -1; di <= 0; di += 1) {
+        const ci2 = i + di; const cj2 = j + dj;
+        if (ci2 < 0 || cj2 < 0 || ci2 >= nx || cj2 >= nz) continue;
+        const k = cj2 * nx + ci2;
+        if (!valid[k]) continue;
+        const col = tops[Mt[k]]; r0 += col.r; g0 += col.g; b0 += col.b; cnt += 1; steep = Math.max(steep, S[k]);
       }
-      // Air: satu pita per baris kolom yang tergenang.
-      i = i0;
+      tmp.setRGB(r0 / cnt, g0 / cnt, b0 / cnt);
+      const sk = smooth(0.42, 0.62, steep);
+      if (sk > 0 && v > 0.5) tmp.lerp(rockCol, sk * 0.75);
+      const hash = (((i * 73856093) ^ (j * 19349663)) >>> 0) / 4294967296;
+      tmp.multiplyScalar(0.96 + hash * 0.07);
+      C[vc * 3] = tmp.r; C[vc * 3 + 1] = tmp.g; C[vc * 3 + 2] = tmp.b;
+      U[vc * 2] = x / 8; U[vc * 2 + 1] = z / 8;
+      idxMap[(j - j0) * cw + (i - i0)] = vc;
+      vc += 1;
+    }
+    const I = [];
+    const WP = []; const WI = [];
+    for (let j = j0; j < j1; j += 1) {
+      for (let i = i0; i < i1; i += 1) {
+        const k = j * nx + i;
+        if (!valid[k]) continue;
+        const a = idxMap[(j - j0) * cw + (i - i0)]; const b = idxMap[(j - j0) * cw + (i - i0 + 1)];
+        const c = idxMap[(j - j0 + 1) * cw + (i - i0)]; const d = idxMap[(j - j0 + 1) * cw + (i - i0 + 1)];
+        if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+        I.push(a, d, b, a, c, d); // diagonal a–d, sama dengan heightIn()
+      }
+      // Air: satu pita per baris kolom yang tergenang
+      let i = i0;
       while (i < i1) {
         const k = j * nx + i;
         if (!valid[k] || H[k] >= 0) { i += 1; continue; }
         let e = i + 1;
         while (e < i1 && valid[j * nx + e] && H[j * nx + e] < 0) e += 1;
-        const b = WP.length / 3; const x0 = (gx0 + i) * BLOCK; const x1 = (gx0 + e) * BLOCK; const z0 = (gz0 + j) * BLOCK; const z1 = z0 + BLOCK;
+        const b = WP.length / 3; const x0 = (gx0 + i) * BLOCK - 0.6; const x1 = (gx0 + e) * BLOCK + 0.6; const z0 = (gz0 + j) * BLOCK - 0.6; const z1 = z0 + BLOCK + 1.2;
         WP.push(x0, WATER_Y, z0, x0, WATER_Y, z1, x1, WATER_Y, z1, x1, WATER_Y, z0);
         WI.push(b, b + 1, b + 2, b, b + 2, b + 3);
         i = e;
-      }
-      // Sisi: dinding blok ke tetangga yang lebih rendah (atau tepi pulau).
-      for (i = i0; i < i1; i += 1) {
-        const k = j * nx + i;
-        if (!valid[k]) continue;
-        const h = H[k]; const m = colors[Mt[k]];
-        const x0 = (gx0 + i) * BLOCK; const x1 = x0 + BLOCK; const z0 = (gz0 + j) * BLOCK; const z1 = z0 + BLOCK;
-        const edge = Math.min(h, 0) - EDGE_DEPTH;
-        const sides = [
-          [i > 0 && valid[k - 1] ? H[k - 1] : edge, [-1, 0, 0], (y0, y1) => [x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0], 'z'],
-          [i < nx - 1 && valid[k + 1] ? H[k + 1] : edge, [1, 0, 0], (y0, y1) => [x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0], 'z'],
-          [j > 0 && valid[k - nx] ? H[k - nx] : edge, [0, 0, -1], (y0, y1) => [x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0], 'x'],
-          [j < nz - 1 && valid[k + nx] ? H[k + nx] : edge, [0, 0, 1], (y0, y1) => [x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1], 'x']
-        ];
-        sides.forEach(([nh, n, quad, axis]) => {
-          if (nh >= h) return;
-          const uvs = (y0, y1) => (axis === 'z' ? [z0 / BLOCK, y0, z1 / BLOCK, y0, z1 / BLOCK, y1, z0 / BLOCK, y1] : [x0 / BLOCK, y0, x1 / BLOCK, y0, x1 / BLOCK, y1, x0 / BLOCK, y1]);
-          const band = Math.max(nh, h - STEP);
-          face(quad(band, h), n, m.side, uvs(band, h));
-          if (band > nh) face(quad(nh, band), n, m.under, uvs(nh, band));
-        });
       }
     }
     const out = { cx: (gx0 + i0 + CHUNK / 2) * BLOCK, cz: (gz0 + j0 + CHUNK / 2) * BLOCK, mesh: null, water: null };
     if (I.length) {
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-      geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-      geo.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1));
+      geo.setAttribute('position', new THREE.BufferAttribute(P.subarray(0, vc * 3), 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(N.subarray(0, vc * 3), 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(C.subarray(0, vc * 3), 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(U.subarray(0, vc * 2), 2));
+      geo.setIndex(I);
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, material);
       mesh.receiveShadow = true;
@@ -555,7 +519,6 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
     radius = q === 'low' ? 250 : 360;
     [...chunks.keys()].forEach(dispose);
     pending = true;
-    group.traverse((o) => { if (o.isMesh && !o.userData.terrain) o.castShadow = q === 'high'; });
   }
 
   return {

@@ -1,16 +1,17 @@
 /*
- * Isi wilayah dunia terbuka tiap pos (sejak 0.9): wilayah ±1000 × 650 m berisi desa pusat, jalan setapak ke tiap
- * objek misi dan jembatan, hutan berkelompok, semak, batu, bunga, rumput, kolam, bukit terasering yang bisa didaki,
- * dan kampung budaya. Semua deterministik (benih per pos), jadi tiap siswa melihat wilayah yang sama.
- * Sejak 1.1 area-area itu dikunci rata di medan blok (terrain.js), dan tanaman bergaya blok mengikuti bioma pos:
- * berdiri di atas blok, tidak tumbuh di air, struktur, atau embun beku. Vegetasi memakai InstancedMesh per pos.
- * Sejak 1.4 tiap pulau bermusim (weather.js SEASONS): warna daun/bunga/rumput, pohon berbunga, buah, topi salju,
- * serakan di tanah, dan benda tambahan (rumpun bambu, pisang, kayu tumbang, tunggul, jamur, jerami, boneka salju,
- * lampu jalan) mengikuti musim dan bioma.
+ * Isi pulau dunia terbuka (sejak 0.9; tata letak 2.0 mengikuti ilustrasi peta).
+ * Wilayah pos (±1000 × 650 m): kompleks landmark raksasa di tengah (dibangun landmarks.js), titik pendaratan di depan
+ * gerbangnya, desa Kampung di selatan, jalur cahaya ke ujung jembatan, jalan setapak, kampung budaya, bukit terasering
+ * yang bisa didaki, kolam, menara batu karst, dan vegetasi tropis. Pulau pusat (Alun-alun, ±1500 × 1000 m): sabana
+ * dengan kawasan jelajah, sungai, kolam, karst, dan rumpun nyiur seperti di peta.
+ * Semua deterministik (benih per pulau), jadi tiap siswa melihat dunia yang sama. Area penting dikunci rata di medan
+ * (terrain.js), dan tanaman berdiri di permukaan medan halus, tidak tumbuh di air atau di lereng terlalu curam.
+ * Musim tropis per pulau (weather.js SEASONS) mengatur warna daun/bunga/rumput, pohon berbunga, buah, serakan, jerami.
  */
 import * as THREE from './vendor/three/three.module.min.js';
 import { toon, createLabel } from './characters.js';
 import { seasonOf } from './weather.js';
+import { COMPOUND } from './landmarks.js';
 import { createRumahGadang, createMeru, createStupa, createGunungan, createOndelOndel, createGong, createPenjor, createKite, kawungTexture } from './culture.js';
 
 const CAMPS = [
@@ -33,61 +34,88 @@ const distSeg = (px, pz, a, b) => {
   return Math.hypot(px - (a.x + vx * t), pz - (a.z + vz * t));
 };
 
-// Tanaman per bioma (pengali jumlah dasar) dan warna daun.
+// Tanaman per bioma (pengali jumlah dasar). Semua tropis: nyiur, pisang, bambu, pohon rindang, bakau di laguna.
 const FLORA = {
-  hutan: { bamboo: 0.6, banana: 0.8, logs: 1, mush: 1, trees: 1.4, pines: 0.3, palms: 0, mangroves: 0, bushes: 1, rocks: 0.4, flowers: 1, grass: 1, leaf: ['#3f9a5a', '#4fb56a', '#68c26a'] },
-  lembah: { bamboo: 1, banana: 0.6, logs: 0.6, mush: 0.6, trees: 0.8, pines: 0.3, palms: 0.12, mangroves: 0, bushes: 1, rocks: 0.6, flowers: 1.6, grass: 1.2, leaf: ['#4fb56a', '#68c26a', '#8ccf66'] },
-  gunung: { bamboo: 0, banana: 0, logs: 1.2, mush: 0.4, trees: 0.25, pines: 2.2, palms: 0, mangroves: 0, bushes: 0.6, rocks: 2, flowers: 0.4, grass: 0.8, leaf: ['#2f8a4c', '#3b9a58', '#4caf6e'] },
-  rawa: { bamboo: 0.4, banana: 0.5, logs: 0.8, mush: 1.4, trees: 0.2, pines: 0, palms: 0.1, mangroves: 1.4, bushes: 1.6, rocks: 0.2, flowers: 0.6, grass: 1.4, leaf: ['#2f7d4a', '#3f8f52', '#4f9e5a'] },
-  gumuk: { bamboo: 0, banana: 0.1, logs: 0.3, mush: 0, trees: 0.1, pines: 0, palms: 0.4, mangroves: 0, bushes: 0.6, rocks: 0.9, flowers: 0.3, grass: 1, leaf: ['#8a9a3a', '#9aa84a', '#7c8f3c'] },
-  kaldera: { bamboo: 0.2, banana: 0.2, logs: 1, mush: 0.4, trees: 0.5, pines: 0.5, palms: 0, mangroves: 0, bushes: 0.6, rocks: 2.2, flowers: 0.3, grass: 0.6, leaf: ['#3f8a4c', '#4a9a52', '#5aa65a'] }
+  sabana: { bamboo: 0.3, banana: 0.6, logs: 0.4, mush: 0.3, trees: 0.7, palms: 1.6, mangroves: 0, bushes: 1.2, rocks: 0.6, flowers: 1.6, grass: 1.3, karst: 16 },
+  hutan: { bamboo: 0.6, banana: 0.8, logs: 1, mush: 1, trees: 1.4, palms: 0.4, mangroves: 0, bushes: 1, rocks: 0.4, flowers: 1, grass: 1, karst: 4 },
+  lembah: { bamboo: 1, banana: 0.6, logs: 0.6, mush: 0.6, trees: 0.8, palms: 0.5, mangroves: 0, bushes: 1, rocks: 0.6, flowers: 1.6, grass: 1.2, karst: 8 },
+  tebing: { bamboo: 0.4, banana: 0.4, logs: 1, mush: 0.6, trees: 1, palms: 0.4, mangroves: 0, bushes: 0.9, rocks: 1.6, flowers: 0.8, grass: 0.9, karst: 12 },
+  laguna: { bamboo: 0.4, banana: 0.5, logs: 0.8, mush: 1.2, trees: 0.4, palms: 0.6, mangroves: 1.4, bushes: 1.4, rocks: 0.3, flowers: 0.8, grass: 1.3, karst: 6 },
+  pesisir: { bamboo: 0, banana: 0.3, logs: 0.3, mush: 0, trees: 0.25, palms: 1.6, mangroves: 0.3, bushes: 0.8, rocks: 0.8, flowers: 0.6, grass: 1, karst: 6 },
+  kebun: { bamboo: 0.5, banana: 1.2, logs: 0.8, mush: 0.6, trees: 0.9, palms: 0.6, mangroves: 0, bushes: 1, rocks: 1.2, flowers: 1.2, grass: 0.9, karst: 5 }
 };
 
-/**
- * Bangun isi semua wilayah pos.
- * ctx: { scene, W, frame, toX, toZ, items (objek misi quest.js), platforms, shardSpots, animated, gfx, terrain }
- */
+/** Bangun isi semua wilayah pos dan pulau pusat. */
 export function buildRegions(ctx) {
   const { W } = ctx;
   W.islands.filter((i) => W.isPost(i.id)).forEach((isl) => buildRegion(ctx, isl.id));
+  buildCentral(ctx);
+}
+
+// Ruas jalur cahaya (world-data routes) yang berada di dalam pulau ini, dalam koordinat dunia 3D.
+function routeSegs(ctx, id) {
+  const { W, toX, toZ } = ctx;
+  const out = [];
+  W.routes.forEach((r) => {
+    for (let i = 1; i < r.pts.length; i += 1) {
+      const [ax, ay] = r.pts[i - 1]; const [bx, by] = r.pts[i];
+      const mid = W.islandAt((ax + bx) / 2, (ay + by) / 2);
+      if (W.parentOf(mid) !== id) continue;
+      out.push([{ x: toX(ax), z: toZ(ay) }, { x: toX(bx), z: toZ(by) }]);
+    }
+  });
+  return out;
 }
 
 /** Bangun isi satu wilayah pos (dipanggil per langkah muat agar layar tidak membeku). */
 export function buildRegion(ctx, id) {
-  const { scene, W, frame, toX, toZ, items, platforms, shardSpots, animated, gfx, terrain } = ctx;
+  const { scene, W, frame, toX, toZ, items, platforms, shardSpots, gfx, terrain } = ctx;
   const f = frame(id);
   const rand = seeded(7000 + id * 7919);
-  const high = gfx === 'high';
   const root = new THREE.Group();
   root.name = `wilayah-pos-${id}`;
   scene.add(root);
 
-  const hub = { x: f.x, z: f.z - 8 };
+  // Kompleks landmark di tengah, titik pendaratan di depan gerbangnya, desa Kampung lebih ke selatan.
+  const compound = { x: f.x, z: f.z + COMPOUND.cz, r: COMPOUND.r };
   const st = W.stations.find((s) => s.id === id);
   const station = { x: toX(st.x), z: toZ(st.y) };
+  const hub = { x: f.x, z: f.z + COMPOUND.hubZ };
   const quest = items.filter((it) => it.pos === id).map((it) => ({ x: it.x, z: it.z }));
-  const ends = W.bridges.filter((b) => b.from === id || b.to === id).map((b) => { const p = b.from === id ? b.a : b.b; return { x: toX(p[0]), z: toZ(p[1]) }; });
+  const ends = W.bridges.filter((b) => b.from === id || b.to === id).map((b) => (b.from === id ? b.a : b.b));
   const inside = (x, z, m = 6) => ((x - f.x) / (f.rx - m)) ** 2 + ((z - f.z) / (f.rz - m)) ** 2 <= 1;
   const randomPoint = (m = 20) => { for (;;) { const x = f.x + (rand() * 2 - 1) * f.rx; const z = f.z + (rand() * 2 - 1) * f.rz; if (inside(x, z, m)) return { x, z }; } };
 
-  // ---- Penempatan titik menarik: kampung, bukit, kolam ----
+  // ---- Jalan: jalur cahaya (dari world-data), ujung jembatan lain, desa, dan titik menarik ----
+  const segs = routeSegs(ctx, id);
+  const onRoute = (e) => segs.some(([a, b]) => Math.hypot(a.x - toX(e[0]), a.z - toZ(e[1])) < 1 || Math.hypot(b.x - toX(e[0]), b.z - toZ(e[1])) < 1);
+  ends.filter((e) => !onRoute(e)).forEach((e) => {
+    const pts = W.legIn(id, e).map(([x, y]) => ({ x: toX(x), z: toZ(y) }));
+    for (let i = 1; i < pts.length; i += 1) segs.push([pts[i - 1], pts[i]]);
+  });
+  const endPts = ends.map((e) => ({ x: toX(e[0]), z: toZ(e[1]) }));
+
+  // ---- Penempatan titik menarik: kampung, bukit, kolam (jauh dari kompleks, desa, dan jalan) ----
   const pois = [];
   const farFromAll = (p, d) => pois.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > d + q.r)
-    && quest.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > d)
-    && ends.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > d)
-    && Math.hypot(hub.x - p.x, hub.z - p.z) > d + 50;
-  const place = (r, minD) => { for (let k = 0; k < 400; k += 1) { const p = randomPoint(r + 10); if (farFromAll(p, minD + r)) return p; } return null; };
+    && endPts.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > d)
+    && Math.hypot(compound.x - p.x, compound.z - p.z) > d + compound.r + 20
+    && Math.hypot(hub.x - p.x, hub.z - p.z) > d + 50
+    && segs.every(([a, b]) => distSeg(p.x, p.z, a, b) > d * 0.6);
+  const place = (r, minD) => {
+    for (let k = 0; k < 600; k += 1) { const p = randomPoint(r + 10); if (farFromAll(p, minD + r)) return p; }
+    for (let k = 0; k < 600; k += 1) { const p = randomPoint(r + 10); if (farFromAll(p, r)) return p; } // cadangan agar jumlah kepingan tetap
+    return randomPoint(r + 10);
+  };
   const camps = [];
-  for (let i = 0; i < 3; i += 1) { const p = place(10, 30); if (p) { camps.push({ ...p, r: 10, kind: (id + i * 2) % CAMPS.length }); pois.push({ ...p, r: 12 }); } }
-  // Sejak 1.6: desa pusat & kampung budaya (area rata bersambung jalan) dipakai Kampung untuk warga dan titik bahan.
+  for (let i = 0; i < 3; i += 1) { const p = place(10, 30); camps.push({ ...p, r: 10, kind: (id + i * 2) % CAMPS.length }); pois.push({ ...p, r: 12 }); }
+  // Desa pusat & kampung budaya (area rata bersambung jalan) dipakai Kampung untuk warga dan titik bahan.
   if (ctx.spots) ctx.spots[id] = { hub: { ...hub }, camps: camps.map((c) => ({ x: c.x, z: c.z })) };
   const hills = [];
-  for (let i = 0; i < 3; i += 1) { const p = place(14, 30); if (p) { hills.push({ ...p, r: 14 }); pois.push({ ...p, r: 18 }); } }
+  for (let i = 0; i < 3; i += 1) { const p = place(14, 30); hills.push({ ...p, r: 14 }); pois.push({ ...p, r: 18 }); }
   const ponds = [];
-  for (let i = 0; i < 2; i += 1) { const p = place(16, 25); if (p) { const r = 9 + rand() * 8; ponds.push({ ...p, r, k: 0.6 + rand() * 0.3 }); pois.push({ ...p, r: r + 3 }); } }
+  for (let i = 0; i < 2; i += 1) { const p = place(16, 25); const r = 9 + rand() * 8; ponds.push({ ...p, r, k: 0.6 + rand() * 0.3 }); pois.push({ ...p, r: r + 3 }); }
 
-  // ---- Jalan setapak dari desa pusat ----
-  const segs = [];
   const route = (a, b) => {
     // sedikit berbelok lewat titik tengah acak agar tidak lurus kaku
     const len = Math.hypot(b.x - a.x, b.z - a.z);
@@ -96,27 +124,117 @@ export function buildRegion(ctx, id) {
     const m = { x: (a.x + b.x) / 2 + nx * bend, z: (a.z + b.z) / 2 + nz * bend };
     segs.push([a, m], [m, b]);
   };
-  route(hub, station);
-  quest.forEach((q) => route(hub, q));
-  ends.forEach((e) => route(hub, e));
+  route(station, hub);
   camps.forEach((c) => route(hub, c));
   hills.forEach((h) => route(hub, { x: h.x, z: h.z + 14 }));
+  ponds.forEach((p) => route(hub, { x: p.x, z: p.z + p.r * p.k + 3 }));
   buildPaths(root, segs);
 
-  // ---- Medan blok: semua titik penting & jalan setapak dikunci rata di ketinggian 0 ----
+  // ---- Medan: semua titik penting & jalan setapak dikunci rata di ketinggian 0 ----
   if (terrain) {
     const points = [
-      { ...hub, r: 30 }, { ...station, r: 12 },
-      ...quest.map((q) => ({ ...q, r: 10 })), ...ends.map((e) => ({ ...e, r: 15 })),
+      compound, { ...hub, r: 30 }, { ...station, r: 12 },
+      ...quest.map((q) => ({ ...q, r: 6 })), ...endPts.map((e) => ({ ...e, r: 15 })),
       ...camps.map((c) => ({ x: c.x, z: c.z, r: 13 })), ...hills.map((h) => ({ x: h.x, z: h.z, r: 20 })),
       ...ponds.map((p) => ({ x: p.x, z: p.z, r: p.r + 3 }))
     ];
     terrain.addRegion(id, f, { points, segs, tint: seasonOf(id).ground });
   }
   const flora = FLORA[(terrain && terrain.biomeOf(id) || { key: 'hutan' }).key];
-  const ground = (x, z) => (terrain ? terrain.surface(x, z) : { h: 0, water: false, built: false, shore: false });
 
-  // ---- Kampung budaya ----
+  buildCamps(ctx, root, camps, hub, (c, i) => { if (i === 0) shardSpots.push([c.x + 3, 0.9, c.z + 3, id]); });
+  buildHills(root, hills, platforms, (h, i) => { if (i < 2) shardSpots.push([h.x + 1.5, 3.6 + 0.9, h.z + 1.5, id]); });
+  buildPonds(root, ponds, rand);
+  buildKites(ctx, f, id, rand);
+
+  const blocked = (x, z, pad = 0) => {
+    if (!inside(x, z, 5)) return true;
+    if (Math.hypot(x - compound.x, z - compound.z) < compound.r + 4 + pad) return true;
+    if (Math.hypot(x - hub.x, z - hub.z) < 26 + pad) return true;
+    if (Math.hypot(x - station.x, z - station.z) < 10 + pad) return true;
+    if (quest.some((q) => Math.hypot(q.x - x, q.z - z) < 8 + pad)) return true;
+    if (endPts.some((q) => Math.hypot(q.x - x, q.z - z) < 12 + pad)) return true;
+    if (pois.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + pad)) return true;
+    return segs.some(([a, b]) => distSeg(x, z, a, b) < 2.6 + pad);
+  };
+  buildKarst(ctx, root, rand, Math.round(flora.karst * (gfx === 'high' ? 1 : 0.7)), randomPoint, blocked);
+  buildFlora(ctx, root, id, rand, flora, randomPoint, blocked, segs, hub);
+}
+
+/** Pulau pusat (Alun-alun Nusantara): sabana, kawasan jelajah, jalur cahaya, kolam, karst, kampung budaya. */
+export function buildCentral(ctx) {
+  const { scene, W, frame, toX, toZ, platforms, gfx, terrain } = ctx;
+  const id = 0;
+  const f = frame(id);
+  const rand = seeded(7000 + 31337);
+  const root = new THREE.Group();
+  root.name = 'pulau-pusat';
+  scene.add(root);
+  const plaza = { x: f.x, z: f.z, r: 46 };
+  const hubPt = { x: toX(W.hub.x), z: toZ(W.hub.y) };
+  const zones = W.islands.filter((i) => i.zone).map((z) => { const fz = frame(z.id); return { x: fz.x, z: fz.z, r: Math.max(fz.rx, fz.rz) + 8 }; });
+  const ends = W.bridges.filter((b) => b.from === id || b.to === id).map((b) => { const p = b.from === id ? b.a : b.b; return { x: toX(p[0]), z: toZ(p[1]) }; });
+  const inside = (x, z, m = 6) => ((x - f.x) / (f.rx - m)) ** 2 + ((z - f.z) / (f.rz - m)) ** 2 <= 1;
+  const randomPoint = (m = 20) => { for (;;) { const x = f.x + (rand() * 2 - 1) * f.rx; const z = f.z + (rand() * 2 - 1) * f.rz; if (inside(x, z, m)) return { x, z }; } };
+
+  const segs = routeSegs(ctx, id);
+  const route = (a, b) => {
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    const nx = -(b.z - a.z) / (len || 1); const nz = (b.x - a.x) / (len || 1);
+    const bend = (rand() - 0.5) * Math.min(40, len * 0.12);
+    const m = { x: (a.x + b.x) / 2 + nx * bend, z: (a.z + b.z) / 2 + nz * bend };
+    segs.push([a, m], [m, b]);
+  };
+  // Jalan dari titik kumpul ke tiap kawasan jelajah dan ujung jembatan yang tidak dilalui jalur cahaya.
+  zones.forEach((z) => route(hubPt, { x: z.x, z: z.z + z.r - 6 }));
+  ends.filter((e) => !segs.some(([a, b]) => Math.hypot(a.x - e.x, a.z - e.z) < 1 || Math.hypot(b.x - e.x, b.z - e.z) < 1)).forEach((e) => route(hubPt, e));
+  segs.push([{ x: plaza.x, z: plaza.z + 20 }, hubPt]);
+
+  const pois = [];
+  const farFromAll = (p, d) => pois.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > d + q.r)
+    && zones.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > d + q.r)
+    && ends.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > d)
+    && Math.hypot(plaza.x - p.x, plaza.z - p.z) > d + 80
+    && segs.every(([a, b]) => distSeg(p.x, p.z, a, b) > d * 0.6);
+  const place = (r, minD) => { for (let k = 0; k < 600; k += 1) { const p = randomPoint(r + 40); if (farFromAll(p, minD + r)) return p; } return null; };
+  const camps = [];
+  for (let i = 0; i < 3; i += 1) { const p = place(10, 40); if (p) { camps.push({ ...p, r: 10, kind: (i * 2 + 1) % CAMPS.length }); pois.push({ ...p, r: 12 }); } }
+  const hills = [];
+  for (let i = 0; i < 2; i += 1) { const p = place(14, 40); if (p) { hills.push({ ...p, r: 14 }); pois.push({ ...p, r: 18 }); } }
+  const ponds = [];
+  for (let i = 0; i < 4; i += 1) { const p = place(18, 30); if (p) { const r = 12 + rand() * 12; ponds.push({ ...p, r, k: 0.55 + rand() * 0.35 }); pois.push({ ...p, r: r + 3 }); } }
+  camps.forEach((c) => route(hubPt, c));
+  hills.forEach((h) => route(hubPt, { x: h.x, z: h.z + 14 }));
+  buildPaths(root, segs);
+
+  if (terrain) {
+    const points = [
+      plaza, { ...hubPt, r: 14 }, ...zones, ...ends.map((e) => ({ ...e, r: 15 })),
+      ...camps.map((c) => ({ x: c.x, z: c.z, r: 13 })), ...hills.map((h) => ({ x: h.x, z: h.z, r: 20 })),
+      ...ponds.map((p) => ({ x: p.x, z: p.z, r: p.r + 3 }))
+    ];
+    terrain.addRegion(id, f, { points, segs, tint: seasonOf(id).ground, shard: false });
+  }
+  const flora = FLORA.sabana;
+  buildCamps(ctx, root, camps, hubPt, () => {});
+  buildHills(root, hills, platforms, () => {});
+  buildPonds(root, ponds, rand);
+  buildKites(ctx, f, id, rand);
+  const blocked = (x, z, pad = 0) => {
+    if (!inside(x, z, 5)) return true;
+    if (Math.hypot(x - plaza.x, z - plaza.z) < plaza.r + 6 + pad) return true;
+    if (zones.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2 + pad)) return true;
+    if (ends.some((q) => Math.hypot(q.x - x, q.z - z) < 12 + pad)) return true;
+    if (pois.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + pad)) return true;
+    return segs.some(([a, b]) => distSeg(x, z, a, b) < 2.6 + pad);
+  };
+  buildKarst(ctx, root, rand, Math.round(flora.karst * (gfx === 'high' ? 1 : 0.7)), randomPoint, blocked);
+  buildFlora(ctx, root, id, rand, flora, randomPoint, blocked, segs, plaza, 1.6);
+}
+
+// ---------- Bagian bersama ----------
+function buildCamps(ctx, root, camps, hub, onCamp) {
+  const { animated } = ctx;
   camps.forEach((c, i) => {
     const def = CAMPS[c.kind];
     const g = new THREE.Group();
@@ -135,10 +253,12 @@ export function buildRegion(ctx, id) {
     g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } if (o.userData.gong) animated.push(o); });
     if (prop.userData.disc) { prop.userData.disc.userData.gong = true; animated.push(prop.userData.disc); }
     root.add(g);
-    if (i === 0) shardSpots.push([c.x + 3, 0.9, c.z + 3, id]);
+    onCamp(c, i);
   });
+}
 
-  // ---- Bukit terasering (pijakan yang bisa didaki) ----
+// Bukit terasering (pijakan yang bisa didaki), gubuk di puncak.
+function buildHills(root, hills, platforms, onHill) {
   const tierCol = ['#79c257', '#8ccf66', '#a2db78'];
   hills.forEach((h, i) => {
     const tiers = [[13, 1.2], [9, 2.4], [5, 3.6]];
@@ -154,7 +274,6 @@ export function buildRegion(ctx, id) {
       root.add(water);
       platforms.push({ x: h.x, z: h.z, hw: half, hd: half, top });
     });
-    // gubuk di puncak
     const hut = new THREE.Group();
     [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2, 5), toon('#8a5a35')); p.position.set(x, 1, z); hut.add(p); });
     const roof = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.4, 4), toon('#c9a15a'));
@@ -162,14 +281,15 @@ export function buildRegion(ctx, id) {
     hut.position.set(h.x - 2.6, 3.6, h.z - 2.6);
     hut.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     root.add(hut);
-    if (i < 2) shardSpots.push([h.x + 1.5, 3.6 + 0.9, h.z + 1.5, id]);
+    onHill(h, i);
   });
+}
 
-  // ---- Kolam ----
+function buildPonds(root, ponds, rand) {
   ponds.forEach((p) => {
-    const rim = new THREE.Mesh(new THREE.CircleGeometry(p.r + 1.4, 32), toon('#ecd8a0'));
+    const rim = new THREE.Mesh(new THREE.CircleGeometry(p.r + 1.4, 32), toon('#f0dca4'));
     rim.rotation.x = -Math.PI / 2; rim.scale.y = p.k; rim.position.set(p.x, 0.014, p.z);
-    const water = new THREE.Mesh(new THREE.CircleGeometry(p.r, 32), new THREE.MeshToonMaterial({ color: '#7fd3e6', emissive: '#2a9fc0', emissiveIntensity: 0.15 }));
+    const water = new THREE.Mesh(new THREE.CircleGeometry(p.r, 32), new THREE.MeshToonMaterial({ color: '#5fd3e8', emissive: '#22a8c8', emissiveIntensity: 0.2 }));
     water.rotation.x = -Math.PI / 2; water.scale.y = p.k; water.position.set(p.x, 0.024, p.z);
     water.receiveShadow = true;
     root.add(rim, water);
@@ -180,35 +300,70 @@ export function buildRegion(ctx, id) {
       root.add(pad);
     }
   });
+}
 
-  // ---- Layang-layang di langit wilayah ----
+function buildKites(ctx, f, id, rand) {
+  const { scene, animated } = ctx;
   for (let k = 0; k < 2; k += 1) {
     const [c1, c2] = KITE_COLORS[(id + k * 3) % KITE_COLORS.length];
     const kite = createKite(c1, c2);
-    kite.userData.kite = { a: rand() * Math.PI * 2, r: 50 + rand() * 120, y: 22 + rand() * 10, s: 0.02 + rand() * 0.02, cx: f.x, cz: f.z };
+    kite.userData.kite = { a: rand() * Math.PI * 2, r: 60 + rand() * 140, y: 26 + rand() * 12, s: 0.02 + rand() * 0.02, cx: f.x, cz: f.z };
     kite.scale.setScalar(2.2);
     scene.add(kite);
     animated.push(kite);
   }
+}
 
-  // ---- Vegetasi tersebar (instanced) ----
-  const blocked = (x, z, pad = 0) => {
-    if (!inside(x, z, 5)) return true;
-    if (Math.hypot(x - hub.x, z - hub.z) < 26 + pad) return true;
-    if (Math.hypot(x - station.x, z - station.z) < 10 + pad) return true;
-    if (quest.some((q) => Math.hypot(q.x - x, q.z - z) < 8 + pad)) return true;
-    if (ends.some((q) => Math.hypot(q.x - x, q.z - z) < 12 + pad)) return true;
-    if (pois.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + pad)) return true;
-    return segs.some(([a, b]) => distSeg(x, z, a, b) < 2.6 + pad);
-  };
-  const groves = Array.from({ length: 18 }, () => randomPoint(30));
-  // Tanaman bergaya blok berdiri tepat di tengah kolom 2 × 2 m, satu tanaman per kolom.
+// Menara batu karst seperti di peta: tiang batu abu-abu berlapis dengan puncak hijau. Padat (tidak bisa ditembus).
+function buildKarst(ctx, root, rand, count, randomPoint, blocked) {
+  const { terrain, solids } = ctx;
+  if (!count) return;
+  const list = [];
+  for (let i = 0; i < count; i += 1) {
+    for (let t = 0; t < 30; t += 1) {
+      const p = randomPoint(40);
+      if (blocked(p.x, p.z, 10)) continue;
+      const s = terrain ? terrain.surface(p.x, p.z) : { h: 0, water: false };
+      if (s.water || s.locked) continue;
+      const r = 3 + rand() * 3.5; const h = 10 + rand() * 18;
+      list.push({ x: p.x, y: s.h - 1.5, z: p.z, r, h, rot: rand() * Math.PI * 2, c: rand() });
+      if (solids) solids.push({ x: p.x, z: p.z, hw: r * 0.78, hd: r * 0.78, y0: -10, top: s.h - 1.5 + h, round: true });
+      break;
+    }
+  }
+  if (!list.length) return;
+  // Satu tiang dasar setinggi 1 dan berjari-jari 1, diskalakan per instans.
+  const body = new THREE.CylinderGeometry(0.62, 1, 1, 7, 4).translate(0, 0.5, 0);
+  const pos = body.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) { const y = pos.getY(i); const k = 1 + Math.sin(y * 9 + i) * 0.07; pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k); }
+  body.computeVertexNormals();
+  const cap = new THREE.IcosahedronGeometry(0.85, 0).scale(1, 0.45, 1).translate(0, 1.02, 0);
+  const meshB = new THREE.InstancedMesh(body, toon('#ffffff', { unique: true }), list.length);
+  const meshC = new THREE.InstancedMesh(cap, toon('#ffffff', { unique: true }), list.length);
+  const m = new THREE.Matrix4(); const q = new THREE.Quaternion(); const up = new THREE.Vector3(0, 1, 0); const col = new THREE.Color();
+  list.forEach((t, i) => {
+    q.setFromAxisAngle(up, t.rot);
+    m.compose(new THREE.Vector3(t.x, t.y, t.z), q, new THREE.Vector3(t.r, t.h, t.r));
+    meshB.setMatrixAt(i, m); meshC.setMatrixAt(i, m);
+    meshB.setColorAt(i, col.set(t.c < 0.5 ? '#9c978c' : '#8b867c'));
+    meshC.setColorAt(i, col.set(t.c < 0.5 ? '#4fae5e' : '#62bd62'));
+  });
+  [meshB, meshC].forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; mesh.computeBoundingSphere(); mesh.castShadow = ctx.gfx === 'high'; mesh.receiveShadow = true; root.add(mesh); });
+}
+
+// Vegetasi tersebar (instanced): pohon rindang, nyiur, bakau, bambu, pisang, semak, batu, bunga, rumput, lampu jalan.
+function buildFlora(ctx, root, id, rand, flora, randomPoint, blocked, segs, center, scale = 1) {
+  const { gfx, terrain } = ctx;
+  const high = gfx === 'high';
+  const ground = (x, z) => (terrain ? terrain.surface(x, z) : { h: 0, level: 0, water: false, built: false, shore: false });
+  const groves = Array.from({ length: Math.round(18 * scale) }, () => randomPoint(30));
   const taken = new Set();
   const fits = {
-    land: (s) => !s.water && !s.built && !s.frost,
-    shore: (s) => !s.built && ((s.shore && s.h === 0) || s.h === -1),
-    dry: (s) => !s.water && !s.built && !s.frost && !s.sand,
-    any: (s) => !s.built && s.h >= -1
+    land: (s) => !s.water && !s.steep,
+    shore: (s) => (s.shore && s.level >= 0 && s.level <= 0.6) || (s.level < 0 && s.level >= -1.2),
+    dry: (s) => !s.water && !s.steep && !s.sand,
+    sand: (s) => !s.water && !s.steep,
+    any: (s) => s.level >= -1.2
   };
   const scatter = (count, { grove = 0, spread = 18, pad = 0, on = 'land' } = {}) => {
     const out = [];
@@ -227,17 +382,16 @@ export function buildRegion(ctx, id) {
         const s = ground(x, z);
         if (!fits[on](s)) continue;
         taken.add(key);
-        out.push({ x, y: Math.max(s.h, -1), z, s: 0.8 + rand() * 0.45, rot: Math.floor(rand() * 4) * (Math.PI / 2), c: rand(), c2: rand() });
+        out.push({ x, y: Math.max(s.h, -1.2) - 0.05, z, s: 0.8 + rand() * 0.45, rot: rand() * Math.PI * 2, c: rand(), c2: rand() });
         break;
       }
     }
     return out;
   };
-  const n = (hi, lo, k) => Math.round((high ? hi : lo) * k);
+  const n = (hi, lo, k) => Math.round((high ? hi : lo) * k * scale);
   const season = seasonOf(id);
   const trees = scatter(n(720, 280, flora.trees), { grove: 0.75, pad: 1 });
-  const pines = scatter(n(230, 90, flora.pines), { grove: 0.5, spread: 12, pad: 1 });
-  const palms = scatter(n(150, 60, flora.palms), { grove: 0.3, spread: 20, pad: 1, on: 'dry' });
+  const palms = scatter(n(220, 90, flora.palms), { grove: 0.35, spread: 22, pad: 1, on: 'sand' });
   const mangroves = scatter(n(300, 120, flora.mangroves), { grove: 0, pad: 1, on: 'shore' });
   const bamboo = scatter(n(140, 50, flora.bamboo), { grove: 0.6, spread: 10, pad: 1, on: 'dry' });
   const bananas = scatter(n(120, 45, flora.banana), { grove: 0.5, spread: 16, pad: 1, on: 'dry' });
@@ -247,60 +401,43 @@ export function buildRegion(ctx, id) {
   const rocks = scatter(n(130, 55, flora.rocks), { on: 'any' });
   const mushrooms = scatter(n(160, 50, flora.mush * (season.mushrooms || 0.4)), { grove: 0.8, spread: 14, on: 'dry' });
   const hay = season.hay ? scatter(n(45, 18, 1), { on: 'dry', pad: 1 }) : [];
-  const snowmen = season.snow ? scatter(n(16, 8, 1), { on: 'any', pad: 2 }) : [];
   const cover = scatter(n(800, 260, season.coverN), { grove: season.puddle ? 0.1 : 0.55, spread: 20, on: season.puddle ? 'dry' : 'land' });
-  const flowers = high ? scatter(n(800, 0, flora.flowers * (season.key === 'semi' ? 1.5 : 1)), { grove: 0.2, spread: 30, on: 'dry' }) : [];
+  const flowers = high ? scatter(n(900, 0, flora.flowers * (season.key === 'semi' ? 1.5 : 1)), { grove: 0.2, spread: 30, on: 'dry' }) : [];
   const grass = high ? scatter(n(1400, 0, flora.grass), { on: 'dry' }) : [];
 
   const pick = (arr, v) => arr[Math.min(arr.length - 1, Math.floor(v * arr.length))];
-  // Musim semi: sepertiga pohon berbunga merah muda.
   const leaf = (t) => (season.bloom && t.c2 < 0.35 ? pick(season.bloom, t.c) : pick(season.leaf, t.c));
   const shade = (t) => pick(season.leaf, t.c);
-  instanced(root, boxes([[0.55, 2.6, 0.55, 0, 1.3, 0]]), '#8a5f37', [...trees, ...pines], () => '#8a5f37', { shadow: high });
-  instanced(root, boxes([[2.8, 1.6, 2.8, 0, 3.2, 0], [1.8, 1.1, 1.8, 0, 4.4, 0], [1.1, 0.8, 3.3, 0, 3.3, 0], [3.3, 0.8, 1.1, 0, 3.3, 0]]), '#ffffff', trees, leaf, { shadow: high });
-  instanced(root, boxes([[2.6, 1, 2.6, 0, 2.4, 0], [1.9, 1, 1.9, 0, 3.4, 0], [1.2, 1, 1.2, 0, 4.4, 0], [0.5, 0.8, 0.5, 0, 5.3, 0]]), '#ffffff', pines, (t) => (season.snow ? shade(t) : t.c < 0.5 ? '#2f8a4c' : '#3b9a58'), { shadow: high });
-  // Lontar/kelapa: batang tinggi ramping, tajuk berbentuk silang.
-  instanced(root, boxes([[0.42, 5.2, 0.42, 0, 2.6, 0]]), '#9a6c40', palms, () => '#9a6c40', { shadow: high });
-  instanced(root, boxes([[3.8, 0.3, 0.9, 0, 5.3, 0], [0.9, 0.3, 3.8, 0, 5.3, 0], [1, 0.7, 1, 0, 5.45, 0]]), '#ffffff', palms, shade, { shadow: high });
+  // Pohon rindang tropis: batang dan tajuk bulat bertumpuk (gaya ilustrasi peta).
+  instanced(root, merge([cyl(0.28, 0.4, 2.8, 0, 1.4, 0)]), '#8a5f37', trees, () => '#8a5f37', { shadow: high });
+  instanced(root, merge([ico(1.8, 0, 3.6, 0), ico(1.3, 1.1, 4.1, 0.4), ico(1.2, -1, 3.9, -0.5), ico(1, 0.2, 5, 0.1)]), '#ffffff', trees, leaf, { shadow: high });
+  // Nyiur: batang tinggi melengkung dan pelepah menjuntai.
+  instanced(root, merge([cyl(0.2, 0.28, 2.6, 0, 1.3, 0), cyl(0.17, 0.2, 2.6, 0.35, 3.8, 0, 0.14), cyl(0.15, 0.17, 1.4, 0.8, 5.6, 0, 0.3)]), '#9a6c40', palms, () => '#9a6c40', { shadow: high });
+  instanced(root, merge([0, 1, 2, 3, 4, 5].map((k) => frond(1, 6.2, 0, (k / 6) * Math.PI * 2))), '#ffffff', palms, shade, { shadow: high });
+  instanced(root, merge([ico(0.22, 1.05, 6, 0.2), ico(0.22, 0.85, 5.95, -0.25), ico(0.22, 1.25, 5.9, -0.05)]), '#6b4a2a', palms, () => '#6b4a2a');
   // Bakau: akar penyangga di atas air, tajuk lebar.
-  instanced(root, boxes([[0.45, 2.2, 0.45, 0, 1.7, 0], [0.2, 1.3, 0.2, 0.6, 0.55, 0], [0.2, 1.3, 0.2, -0.6, 0.55, 0], [0.2, 1.3, 0.2, 0, 0.55, 0.6], [0.2, 1.3, 0.2, 0, 0.55, -0.6]]), '#6e5034', mangroves, () => '#6e5034', { shadow: high });
-  instanced(root, boxes([[3.4, 1.1, 3.4, 0, 3.1, 0], [2, 0.8, 2, 0, 4, 0]]), '#ffffff', mangroves, shade, { shadow: high });
+  instanced(root, merge([cyl(0.22, 0.26, 2.2, 0, 1.7, 0), cyl(0.08, 0.1, 1.4, 0.55, 0.55, 0, -0.5), cyl(0.08, 0.1, 1.4, -0.55, 0.55, 0, 0.5), cyl(0.08, 0.1, 1.4, 0, 0.55, 0.55, 0, 0.5), cyl(0.08, 0.1, 1.4, 0, 0.55, -0.55, 0, -0.5)]), '#6e5034', mangroves, () => '#6e5034', { shadow: high });
+  instanced(root, merge([ico(1.9, 0, 3.2, 0).scale(1, 0.6, 1), ico(1.2, 0.3, 3.9, 0.2)]), '#ffffff', mangroves, shade, { shadow: high });
   // Rumpun bambu: lima batang tinggi dan jumbai daun.
-  const dryStem = ['kemarau', 'gugur', 'dingin'].includes(season.key);
-  instanced(root, boxes([[0.22, 7, 0.22, 0, 3.5, 0], [0.2, 6, 0.2, 0.5, 3, 0.3], [0.2, 6.5, 0.2, -0.4, 3.25, 0.4], [0.2, 5.5, 0.2, 0.3, 2.75, -0.5], [0.2, 6.2, 0.2, -0.5, 3.1, -0.3]]), '#ffffff', bamboo, (t) => (dryStem ? (t.c < 0.5 ? '#b9b04a' : '#a89f45') : t.c < 0.5 ? '#7fb04a' : '#9cc25a'), { shadow: high });
-  instanced(root, boxes([[1.4, 0.6, 1.4, 0, 6.6, 0], [1, 0.5, 1, 0.5, 5.7, 0.3], [1, 0.5, 1, -0.5, 5.9, -0.2], [0.9, 0.5, 0.9, 0.2, 5.2, -0.5]]), '#ffffff', bamboo, shade);
-  // Pohon pisang: batang semu dan empat pelepah lebar.
-  instanced(root, boxes([[0.35, 2.2, 0.35, 0, 1.1, 0], [2.4, 0.12, 0.6, 0.9, 2.3, 0], [0.6, 0.12, 2.4, 0, 2.4, 0.9], [2.2, 0.12, 0.6, -0.85, 2.2, 0.1], [0.6, 0.12, 2.2, 0.1, 2.35, -0.85], [0.5, 1.2, 0.5, 0, 2.6, 0]]), '#ffffff', bananas, (t) => (dryStem ? shade(t) : t.c < 0.5 ? '#6fcf5a' : '#5fbf4e'));
-  instanced(root, boxes([[1.3, 0.9, 1.3, 0, 0.45, 0], [0.8, 0.5, 0.8, 0.3, 1.1, -0.2]]), '#ffffff', bushes, (t) => (t.c < 0.5 ? leaf(t) : shade({ c: 1 - t.c })));
-  instanced(root, boxes([[1.4, 0.9, 1.1, 0, 0.45, 0], [0.8, 0.6, 0.7, 0.35, 1.2, 0.1]]), '#ffffff', rocks, (t) => (t.c < 0.5 ? '#94908a' : '#7d776f'));
-  // Kayu tumbang dan tunggul.
-  instanced(root, boxes([[3.2, 0.65, 0.65, 0, 0.33, 0], [0.3, 0.5, 0.3, 0.6, 0.8, 0.15], [0.7, 0.75, 0.75, 1.6, 0.38, 0]]), '#ffffff', logs, (t) => (t.c < 0.5 ? '#7a5434' : '#8a5f37'));
-  instanced(root, boxes([[0.9, 0.7, 0.9, 0, 0.35, 0], [0.35, 0.25, 0.35, 0.55, 0.13, 0.1]]), '#ffffff', stumps, (t) => (t.c < 0.5 ? '#9a6c40' : '#7a5434'));
-  // Jamur warna-warni di bawah pohon.
-  instanced(root, boxes([[0.12, 0.3, 0.12, 0, 0.15, 0], [0.45, 0.18, 0.45, 0, 0.36, 0], [0.08, 0.2, 0.08, 0.3, 0.1, 0.2], [0.28, 0.12, 0.28, 0.3, 0.24, 0.2]]), '#ffffff', mushrooms, (t) => pick(['#e5533f', '#f5d43b', '#f6efe2', '#c98a5a'], t.c));
-  // Tumpukan jerami (panen & kemarau) dan boneka salju (dingin).
-  instanced(root, boxes([[1.6, 1.1, 1.6, 0, 0.55, 0], [1.1, 0.6, 1.1, 0, 1.4, 0], [0.5, 0.4, 0.5, 0, 1.9, 0]]), '#ffffff', hay, (t) => (t.c < 0.5 ? '#e2c25a' : '#d4b04a'), { shadow: high });
-  instanced(root, boxes([[1.1, 1.1, 1.1, 0, 0.55, 0], [0.8, 0.8, 0.8, 0, 1.5, 0], [0.55, 0.55, 0.55, 0, 2.15, 0]]), '#ffffff', snowmen, () => '#ffffff', { shadow: high });
-  instanced(root, boxes([[0.12, 0.12, 0.4, 0, 2.15, 0.45], [0.9, 0.18, 0.9, 0, 1.92, 0], [0.1, 0.7, 0.1, 0.6, 1.5, 0]]), '#ffffff', snowmen, (t) => (t.c < 0.5 ? '#e5533f' : '#f08a3c'));
-  // Musim panen: buah di tajuk. Musim dingin: topi salju.
+  instanced(root, merge([cyl(0.11, 0.11, 7, 0, 3.5, 0), cyl(0.1, 0.1, 6, 0.5, 3, 0.3), cyl(0.1, 0.1, 6.5, -0.4, 3.25, 0.4), cyl(0.1, 0.1, 5.5, 0.3, 2.75, -0.5), cyl(0.1, 0.1, 6.2, -0.5, 3.1, -0.3)]), '#ffffff', bamboo, (t) => (t.c < 0.5 ? '#7fb04a' : '#9cc25a'), { shadow: high });
+  instanced(root, merge([ico(0.9, 0, 6.6, 0), ico(0.6, 0.5, 5.7, 0.3), ico(0.6, -0.5, 5.9, -0.2)]), '#ffffff', bamboo, shade);
+  // Pohon pisang: batang semu dan pelepah lebar.
+  instanced(root, merge([cyl(0.18, 0.22, 2.2, 0, 1.1, 0), ...[0, 1, 2, 3, 4].map((k) => frond(0.75, 2.4, 0, (k / 5) * Math.PI * 2 + 0.3, 0.55))]), '#ffffff', bananas, (t) => (t.c < 0.5 ? '#6fcf5a' : '#5fbf4e'));
+  instanced(root, merge([ico(0.75, 0, 0.5, 0), ico(0.5, 0.45, 0.85, -0.2)]), '#ffffff', bushes, (t) => (t.c < 0.5 ? leaf(t) : shade({ c: 1 - t.c })));
+  instanced(root, merge([dod(0.75, 0, 0.35, 0), dod(0.45, 0.45, 0.75, 0.1)]), '#ffffff', rocks, (t) => (t.c < 0.5 ? '#a19d93' : '#8b877e'));
+  instanced(root, merge([cyl(0.32, 0.32, 3.2, 0, 0.32, 0, 0, Math.PI / 2), cyl(0.12, 0.12, 0.5, 0.6, 0.8, 0.15)]), '#ffffff', logs, (t) => (t.c < 0.5 ? '#7a5434' : '#8a5f37'));
+  instanced(root, merge([cyl(0.42, 0.48, 0.7, 0, 0.35, 0)]), '#ffffff', stumps, (t) => (t.c < 0.5 ? '#9a6c40' : '#7a5434'));
+  instanced(root, merge([cyl(0.06, 0.07, 0.3, 0, 0.15, 0), half(0.25, 0.7, 0, 0.3, 0), cyl(0.04, 0.05, 0.2, 0.3, 0.1, 0.2), half(0.15, 0.7, 0.3, 0.2, 0.2)]), '#ffffff', mushrooms, (t) => pick(['#e5533f', '#f5d43b', '#f6efe2', '#c98a5a'], t.c));
+  instanced(root, merge([cyl(0.8, 0.9, 1.1, 0, 0.55, 0, 0, 0, 8), cone(0.85, 0.8, 0, 1.5, 0)]), '#ffffff', hay, (t) => (t.c < 0.5 ? '#e2c25a' : '#d4b04a'), { shadow: high });
+  const coverGeo = season.puddle ? merge([new THREE.CircleGeometry(0.9, 10).rotateX(-Math.PI / 2).scale(1, 1, 0.65).translate(0, 0.03, 0)])
+    : merge([new THREE.CircleGeometry(0.32, 5).rotateX(-Math.PI / 2).translate(0, 0.03, 0), new THREE.CircleGeometry(0.26, 5).rotateX(-Math.PI / 2).translate(0.5, 0.03, 0.35)]);
+  instanced(root, coverGeo, '#ffffff', cover, (t) => pick(season.cover, t.c));
+  if (flowers.length) instanced(root, merge([cyl(0.03, 0.03, 0.35, 0, 0.17, 0), ico(0.15, 0, 0.42, 0)]), '#ffffff', flowers, (t) => pick(season.flowers, t.c));
+  if (grass.length) instanced(root, merge([cone(0.08, 0.55, 0, 0.27, 0), cone(0.07, 0.42, 0.16, 0.21, 0.07), cone(0.07, 0.46, -0.14, 0.23, -0.09)]), '#ffffff', grass, (t) => pick(season.grass, t.c));
   if (season.fruit) {
     const fruiting = trees.filter((t) => t.c2 < 0.6);
-    instanced(root, boxes([[0.4, 0.4, 0.4, 1.45, 3.0, 0.3], [0.4, 0.4, 0.4, -0.5, 3.1, 1.45], [0.4, 0.4, 0.4, -1.45, 3.4, -0.4], [0.4, 0.4, 0.4, 0.6, 2.9, -1.45], [0.35, 0.35, 0.35, 0.9, 4.2, 0.9]]), '#ffffff', fruiting, (t) => pick(season.fruit, (t.c * 7) % 1));
+    instanced(root, merge([ico(0.22, 1.6, 3.4, 0.4), ico(0.22, -0.6, 3.5, 1.5), ico(0.22, -1.5, 3.8, -0.5), ico(0.2, 0.7, 3.2, -1.4)]), '#ffffff', fruiting, (t) => pick(season.fruit, (t.c * 7) % 1));
   }
-  if (season.snow) {
-    const white = () => '#ffffff';
-    instanced(root, boxes([[3.0, 0.3, 3.0, 0, 4.1, 0], [1.95, 0.3, 1.95, 0, 5.05, 0]]), '#ffffff', trees, white);
-    instanced(root, boxes([[2.7, 0.22, 2.7, 0, 2.95, 0], [2.0, 0.22, 2.0, 0, 3.95, 0], [1.3, 0.22, 1.3, 0, 4.95, 0], [0.6, 0.2, 0.6, 0, 5.75, 0]]), '#ffffff', pines, white);
-    instanced(root, boxes([[1.4, 0.18, 1.4, 0, 0.95, 0], [0.85, 0.15, 0.85, 0.3, 1.4, -0.2]]), '#ffffff', bushes, white);
-    instanced(root, boxes([[1.45, 0.15, 1.15, 0, 0.95, 0], [0.85, 0.12, 0.75, 0.35, 1.55, 0.1]]), '#ffffff', rocks, white);
-  }
-  // Serakan di tanah: kelopak, daun gugur, daun kering, salju, atau genangan air.
-  const coverGeo = season.puddle ? boxes([[1.8, 0.03, 1.3, 0, 0.02, 0], [0.9, 0.03, 0.7, 0.9, 0.02, 0.5]])
-    : season.snow ? boxes([[1.9, 0.08, 1.9, 0, 0.04, 0], [1.1, 0.06, 1.1, 0.7, 0.03, 0.7]])
-      : boxes([[0.6, 0.04, 0.45, 0, 0.03, 0], [0.45, 0.04, 0.55, 0.6, 0.03, 0.4], [0.4, 0.04, 0.4, -0.5, 0.03, -0.45], [0.35, 0.04, 0.3, 0.3, 0.03, -0.6]]);
-  instanced(root, coverGeo, '#ffffff', cover, (t) => pick(season.cover, t.c));
-  if (flowers.length) instanced(root, boxes([[0.08, 0.35, 0.08, 0, 0.17, 0], [0.26, 0.2, 0.26, 0, 0.42, 0]]), '#ffffff', flowers, (t) => pick(season.flowers, t.c));
-  if (grass.length) instanced(root, boxes([[0.1, 0.5, 0.1, 0, 0.25, 0], [0.1, 0.38, 0.1, 0.18, 0.19, 0.08], [0.1, 0.42, 0.1, -0.15, 0.21, -0.1]]), '#ffffff', grass, (t) => pick(season.grass, t.c));
 
   // Lampu jalan di sepanjang jalan setapak (tiap ±34 m), di sisi jalan yang rata.
   const lamps = [];
@@ -311,34 +448,50 @@ export function buildRegion(ctx, id) {
     for (let d = 17; d < len - 8; d += 34) {
       const t = d / len;
       const x = a.x + (b.x - a.x) * t + nx * 2.3 * side; const z = a.z + (b.z - a.z) * t + nz * 2.3 * side;
-      if (Math.hypot(x - hub.x, z - hub.z) < 28) continue;
+      if (Math.hypot(x - center.x, z - center.z) < 28) continue;
       const sf = ground(x, z);
-      if (sf.water || sf.built) continue;
+      if (sf.water) continue;
       lamps.push({ x, y: sf.h, z, s: 1, rot: Math.atan2(nx, nz) + (side > 0 ? Math.PI : 0), c: 0 });
     }
   });
-  instanced(root, boxes([[0.16, 2.2, 0.16, 0, 1.1, 0], [0.5, 0.12, 0.5, 0, 0.06, 0], [0.12, 0.1, 0.7, 0, 2.2, 0.3]]), '#7a4a24', lamps, () => '#7a4a24');
-  instanced(root, boxes([[0.36, 0.45, 0.36, 0, 1.92, 0.6]]), '#ffd45c', lamps, () => '#ffd45c');
+  instanced(root, merge([cyl(0.08, 0.1, 2.2, 0, 1.1, 0), cyl(0.25, 0.3, 0.12, 0, 0.06, 0), cyl(0.05, 0.05, 0.7, 0, 2.2, 0.3, Math.PI / 2)]), '#7a4a24', lamps, () => '#7a4a24');
+  instanced(root, merge([ico(0.22, 0, 1.95, 0.6)]), '#ffd45c', lamps, () => '#ffd45c');
 }
 
-/** Gabungkan beberapa kotak [lebar, tinggi, dalam, x, y, z] menjadi satu geometri (untuk tanaman bergaya blok). */
-function boxes(list) {
-  const parts = list.map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z));
-  let count = 0; let icount = 0;
-  parts.forEach((g) => { count += g.attributes.position.count; icount += g.index.count; });
-  const pos = new Float32Array(count * 3); const nor = new Float32Array(count * 3); const idx = new Uint16Array(icount);
-  let v = 0; let ii = 0;
-  parts.forEach((g) => {
-    pos.set(g.attributes.position.array, v * 3);
-    nor.set(g.attributes.normal.array, v * 3);
-    g.index.array.forEach((n) => { idx[ii] = n + v; ii += 1; });
-    v += g.attributes.position.count;
-    g.dispose();
-  });
+// ---------- Geometri tanaman (low-poly halus, gaya ilustrasi peta) ----------
+function cyl(rt, rb, h, x, y, z, rz = 0, rx = 0, seg = 6) {
+  const g = new THREE.CylinderGeometry(rt, rb, h, seg);
+  if (rx) g.rotateX(rx);
+  if (rz) g.rotateZ(-rz);
+  return g.translate(x, y, z);
+}
+const ico = (r, x, y, z) => new THREE.IcosahedronGeometry(r, 0).translate(x, y, z);
+const dod = (r, x, y, z) => new THREE.DodecahedronGeometry(r, 0).translate(x, y, z);
+const cone = (r, h, x, y, z) => new THREE.ConeGeometry(r, h, 4).translate(x, y, z);
+const half = (r, h, x, y, z) => new THREE.SphereGeometry(r, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h, 1).translate(x, y, z);
+// Pelepah: daun pipih memanjang yang menjuntai dari pucuk.
+function frond(len, y, x0, yaw, droop = 0.75) {
+  const g = new THREE.ConeGeometry(0.32 * len, 2.4 * len, 3);
+  g.scale(1, 1, 0.3);
+  g.translate(0, 1.2 * len, 0); // pangkal di titik asal, ujung ke +y
+  g.rotateZ(-(Math.PI / 2 + droop * 0.6)); // rebah ke +x lalu menjuntai ke bawah
+  g.rotateY(yaw);
+  return g.translate(x0, y, 0);
+}
+
+/** Gabungkan beberapa geometri bertumpuk menjadi satu (tanpa indeks), untuk InstancedMesh. */
+function merge(list) {
+  const parts = list.map((g) => (g.index ? g.toNonIndexed() : g));
+  let count = 0;
+  parts.forEach((g) => { count += g.attributes.position.count; });
+  const pos = new Float32Array(count * 3);
+  let v = 0;
+  parts.forEach((g) => { pos.set(g.attributes.position.array, v * 3); v += g.attributes.position.count; });
+  list.forEach((g) => g.dispose());
+  parts.forEach((g) => g.dispose());
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeVertexNormals();
   return geo;
 }
 
@@ -361,7 +514,7 @@ function instanced(root, geo, base, list, colorOf, { shadow = false } = {}) {
   root.add(mesh);
 }
 
-// Jalan setapak: satu geometri gabungan per wilayah (pita datar selebar 2,6 m).
+// Jalan setapak: satu geometri gabungan per pulau (pita datar selebar 2,6 m).
 function buildPaths(root, segs) {
   const pos = []; const idx = [];
   const W2 = 1.3;

@@ -136,6 +136,12 @@ function loadDb() {
 }
 
 const db = loadDb();
+// Tata letak dunia berganti (2.0: pulau pusat & pos mengikuti peta): posisi lama bisa jatuh di laut awan,
+// jadi semua pemain dikembalikan ke titik awal Alun-alun. Progres, kepingan, dan isi lain tidak berubah.
+if (db.worldVersion !== WORLD.version) {
+  Object.values(db.players || {}).forEach((p) => { if (p) { p.x = WORLD.spawn.x; p.y = WORLD.spawn.y; p.h = 0; } });
+  db.worldVersion = WORLD.version;
+}
 let backupDirty = true;
 let saveTimer = null;
 
@@ -893,7 +899,7 @@ function handleMove(conn, msg) {
   p.x = c.x;
   p.y = c.y;
   noteVisit(p);
-  p.h = Math.max(0, Math.min(80, Math.round(Number(msg.h)) || 0)); // tinggi lompatan (×0,1 unit), hanya tampilan
+  p.h = Math.max(0, Math.min(600, Math.round(Number(msg.h)) || 0)); // tinggi di atas medan (×0,1 m; dek landmark sampai ±30 m), hanya tampilan
   positionsDirty = true;
 }
 
@@ -924,10 +930,12 @@ function arrivalPoint(id, allowed) {
   return WORLD.clamp(base.x + (Math.random() * 30 - 15), base.y + (Math.random() * 16 - 8), allowed);
 }
 
-/** Titik tiba perjalanan cepat (sama dengan world3d.js): pos 1–6 (cx, cy − 40), Alun-alun = titik awal, pulau jelajah (cx, cy + ry × 0,62). */
+/** Titik tiba perjalanan cepat (sama dengan world3d.js): pos 1–6 = depan gerbang landmark (titik pendaratan + 22),
+ *  Alun-alun = titik awal, kawasan jelajah (cx, cy + ry × 0,62). */
 function travelPoint(id, allowed) {
   const isl = WORLD.islands.find((i) => i.id === id);
-  const base = id === 0 || !isl ? WORLD.spawn : ALL_POSTS.includes(id) ? { x: isl.cx, y: isl.cy - 40 } : { x: isl.cx, y: Math.round(isl.cy + isl.ry * 0.62) };
+  const st = WORLD.stations.find((x) => x.id === id);
+  const base = id === 0 || !isl ? WORLD.spawn : ALL_POSTS.includes(id) && st ? { x: st.x, y: st.y + 22 } : { x: isl.cx, y: Math.round(isl.cy + isl.ry * 0.62) };
   return WORLD.clamp(base.x, base.y, allowed);
 }
 
@@ -1719,7 +1727,7 @@ const STATIC = {
   '/missions.js': 'missions.js', '/world-data.js': 'world-data.js', '/net.js': 'net.js', '/team.js': 'team.js', '/game.js': 'game.js', '/world.js': 'world.js', '/admin.js': 'admin.js', '/admin-rekap.js': 'admin-rekap.js', '/xlsx.js': 'xlsx.js',
   '/characters.js': 'characters.js', '/world3d.js': 'world3d.js', '/landing.js': 'landing.js', '/peta3d.js': 'peta3d.js',
   '/app.js': 'app.js', '/app.css': 'app.css', '/quest.js': 'quest.js', '/fx.js': 'fx.js', '/culture.js': 'culture.js', '/lab.js': 'lab.js', '/absorb.js': 'absorb.js', '/causal.js': 'causal.js', '/claims.js': 'claims.js', '/archive.js': 'archive.js', '/theme.css': 'theme.css',
-  '/map-art.js': 'map-art.js', '/island-data.js': 'island-data.js', '/islands.js': 'islands.js', '/sky.js': 'sky.js', '/region.js': 'region.js', '/terrain.js': 'terrain.js', '/weather.js': 'weather.js', '/shop-data.js': 'shop-data.js', '/fashion.js': 'fashion.js', '/shop.js': 'shop.js', '/pjbl-data.js': 'pjbl-data.js', '/pjbl-core.js': 'pjbl-core.js', '/pjbl.js': 'pjbl.js', '/rpg-data.js': 'rpg-data.js', '/rpg.js': 'rpg.js', '/boss3d.js': 'boss3d.js', '/kampung-data.js': 'kampung-data.js', '/kampung-core.js': 'kampung-core.js', '/kampung.js': 'kampung.js', '/kampung3d.js': 'kampung3d.js', '/music-data.js': 'music-data.js', '/music.js': 'music.js', '/assets/peta-nusantara.webp': 'assets/peta-nusantara.webp', '/assets/peta-nusantara-960.webp': 'assets/peta-nusantara-960.webp',
+  '/map-art.js': 'map-art.js', '/island-data.js': 'island-data.js', '/islands.js': 'islands.js', '/sky.js': 'sky.js', '/region.js': 'region.js', '/terrain.js': 'terrain.js', '/landmarks.js': 'landmarks.js', '/weather.js': 'weather.js', '/shop-data.js': 'shop-data.js', '/fashion.js': 'fashion.js', '/shop.js': 'shop.js', '/pjbl-data.js': 'pjbl-data.js', '/pjbl-core.js': 'pjbl-core.js', '/pjbl.js': 'pjbl.js', '/rpg-data.js': 'rpg-data.js', '/rpg.js': 'rpg.js', '/boss3d.js': 'boss3d.js', '/kampung-data.js': 'kampung-data.js', '/kampung-core.js': 'kampung-core.js', '/kampung.js': 'kampung.js', '/kampung3d.js': 'kampung3d.js', '/music-data.js': 'music-data.js', '/music.js': 'music.js', '/assets/peta-nusantara.webp': 'assets/peta-nusantara.webp', '/assets/peta-nusantara-960.webp': 'assets/peta-nusantara-960.webp',
   '/splash.js': 'splash.js', '/assets/layar-muat.webp': 'assets/layar-muat.webp', '/assets/layar-muat-960.webp': 'assets/layar-muat-960.webp',
   '/vendor/three/three.module.min.js': 'vendor/three/three.module.min.js'
 };
