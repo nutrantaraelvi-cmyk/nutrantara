@@ -12,6 +12,8 @@ window.NUTRANTARA_RPG = (() => {
   const MAX_LEVEL = 30;
   const RECIPE_GOAL = 9; // resep Dapur Lapangan (kampung-data.js)
   const GATHER_XP_CAP = 150; // XP dari memetik bahan dibatasi agar tidak sekadar diulang-ulang
+  // Sosial (2.1): XP hadiah & duel dibatasi agar tidak bisa "dipanen" berdua. Jumlah teman hanya memberi lencana.
+  const SOCIAL_CAP = { gifts: 15, duels: 30, duelWins: 20 };
 
   // [pos, kunci di activity, id stasiun, nama] — bintang ★ tiap mini-game khas pulau.
   const STARS = [
@@ -26,7 +28,7 @@ window.NUTRANTARA_RPG = (() => {
     [5, 'studio', 'studio', 'Studio Naskah Jujur']
   ];
 
-  const XP = { answered: 10, correct: 30, seal: 60, allSeals: 100, star: 8, presented: 40, shard: 6, island: 25, owned: 5, pjbl: 1, team: 30, bossHit: 4, bossWin: 50, bossFinal: 25, cooked: 15, gathered: 1 };
+  const XP = { answered: 10, correct: 30, seal: 60, allSeals: 100, star: 8, presented: 40, shard: 6, island: 25, owned: 5, pjbl: 1, team: 30, bossHit: 4, bossWin: 50, bossFinal: 25, cooked: 15, gathered: 1, gift: 4, duel: 5, duelWin: 10 };
 
   const TITLES = [
     [1, 'Penjelajah Pemula'], [3, 'Pengamat Pangan'], [5, 'Detektif Gizi'], [7, 'Analis Arsip'],
@@ -63,7 +65,11 @@ window.NUTRANTARA_RPG = (() => {
     { id: 'pjbl', group: 'Sosial & event', icon: '📘', name: 'Analis PjBL', desc: 'Skor analisis PjBL minimal 350.', test: (f) => f.pjbl >= 350 },
     { id: 'bos', group: 'Sosial & event', icon: '⚔', name: 'Pemburu Hoaks', desc: 'Ikut mengalahkan Bos Mitos Gizi.', test: (f) => f.bossWins >= 1 },
     { id: 'pamungkas', group: 'Sosial & event', icon: '💥', name: 'Pukulan Pamungkas', desc: 'Memberi pukulan terakhir kepada Bos Mitos Gizi.', test: (f) => f.bossFinals >= 1 },
-    { id: 'penangkal', group: 'Sosial & event', icon: '🛡', name: 'Penangkal Mitos', desc: '25 jawaban benar di event Bos Mitos Gizi.', test: (f) => f.bossHits >= 25 }
+    { id: 'penangkal', group: 'Sosial & event', icon: '🛡', name: 'Penangkal Mitos', desc: '25 jawaban benar di event Bos Mitos Gizi.', test: (f) => f.bossHits >= 25 },
+    { id: 'sahabat', group: 'Sosial & event', icon: '🫂', name: 'Sahabat Nusantara', desc: 'Berteman dengan 3 penjelajah.', test: (f) => f.friends >= 3 },
+    { id: 'dermawan', group: 'Sosial & event', icon: '🎁', name: 'Dermawan', desc: 'Memberi 5 hadiah bahan atau hidangan kepada teman.', test: (f) => f.giftsGiven >= 5 },
+    { id: 'penantang', group: 'Sosial & event', icon: '🧠', name: 'Penantang Cerdas', desc: 'Menyelesaikan satu duel Adu Fakta.', test: (f) => f.duels >= 1 },
+    { id: 'juaraduel', group: 'Sosial & event', icon: '🏅', name: 'Juara Adu Fakta', desc: 'Memenangi 5 duel Adu Fakta.', test: (f) => f.duelWins >= 5 }
   ];
 
   const LEGACY_STREAK = new Set(['sort', 'siaran']); // kunci activity yang dulu memakai `best` untuk streak
@@ -79,7 +85,8 @@ window.NUTRANTARA_RPG = (() => {
       pjbl: num(extra.pjbl), team: num(extra.team),
       bossHits: num(extra.bossHits), bossWins: num(extra.bossWins), bossFinals: num(extra.bossFinals), bossJoined: num(extra.bossJoined),
       clampedStars: 0, // bintang lama yang dipangkas (lihat LEGACY_STREAK); dipakai untuk pesan sekali di layar Prestasi
-      questsDone: num(extra.questsDone), questXp: num(extra.questXp), cooked: Math.min(RECIPE_GOAL, num(extra.cooked)), gathered: num(extra.gathered)
+      questsDone: num(extra.questsDone), questXp: num(extra.questXp), cooked: Math.min(RECIPE_GOAL, num(extra.cooked)), gathered: num(extra.gathered),
+      friends: num(extra.friends), giftsGiven: num(extra.giftsGiven), duels: num(extra.duels), duelWins: num(extra.duelWins)
     };
     for (let id = 1; id <= 6; id += 1) {
       const p = posts[id];
@@ -136,7 +143,8 @@ window.NUTRANTARA_RPG = (() => {
       ['boss', 'Event Bos Mitos Gizi', f.bossHits * XP.bossHit + f.bossWins * XP.bossWin + f.bossFinals * XP.bossFinal],
       ['quests', 'Quest warga', f.questXp],
       ['cooked', 'Resep Dapur Lapangan dikuasai', f.cooked * XP.cooked],
-      ['gathered', 'Bahan lokal dipetik', Math.min(GATHER_XP_CAP, f.gathered) * XP.gathered]
+      ['gathered', 'Bahan lokal dipetik', Math.min(GATHER_XP_CAP, f.gathered) * XP.gathered],
+      ['social', 'Hadiah & duel Adu Fakta', Math.min(SOCIAL_CAP.gifts, f.giftsGiven) * XP.gift + Math.min(SOCIAL_CAP.duels, f.duels) * XP.duel + Math.min(SOCIAL_CAP.duelWins, f.duelWins) * XP.duelWin]
     ].map(([id, label, xp]) => ({ id, label, xp }));
   }
 
@@ -153,7 +161,7 @@ window.NUTRANTARA_RPG = (() => {
       xp, level, title: titleOf(level), base, next, into, need, pct: need ? Math.min(100, Math.round((into / need) * 100)) : 100,
       badges: BADGES.filter((b) => b.test(f)).map((b) => b.id),
       parts: parts.filter((p) => p.xp > 0),
-      facts: { clampedXp: num(f.clampedStars) * XP.star, sealed: f.sealed, correct: f.correct, starTotal: f.starTotal, shards: f.shards, islands: f.islands, bossHits: f.bossHits, bossWins: f.bossWins, questsDone: f.questsDone, cooked: f.cooked, gathered: f.gathered }
+      facts: { clampedXp: num(f.clampedStars) * XP.star, sealed: f.sealed, correct: f.correct, starTotal: f.starTotal, shards: f.shards, islands: f.islands, bossHits: f.bossHits, bossWins: f.bossWins, questsDone: f.questsDone, cooked: f.cooked, gathered: f.gathered, friends: f.friends, giftsGiven: f.giftsGiven, duels: f.duels, duelWins: f.duelWins }
     };
   }
 

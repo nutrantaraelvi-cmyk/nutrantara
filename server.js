@@ -80,10 +80,11 @@ function freshDb() {
   return {
     version: 1,
     createdAt: new Date().toISOString(),
-    settings: { paused: false, chatEnabled: true, movementLocked: false, openPosts: ALL_POSTS.slice(), announcement: '', classCode: '', shopOpen: true, rpgVisible: true, musicOn: true },
+    settings: { paused: false, chatEnabled: true, movementLocked: false, openPosts: ALL_POSTS.slice(), announcement: '', classCode: '', shopOpen: true, rpgVisible: true, musicOn: true, socialOn: true, dmOn: true, duelOn: true },
     players: {},
     teams: {},
     chat: [],
+    dms: [], // pesan pribadi & catatan hadiah antarteman (sejak 2.1), dibaca guru
     bossStats: {} // { idSoal: { mitos, fakta } }: jumlah jawaban event bos per soal, untuk analisis butir guru
   };
 }
@@ -550,7 +551,7 @@ function exploreOf(p) {
 function rpgStatsOf(p) {
   const r = p.rpg && typeof p.rpg === 'object' ? p.rpg : {};
   const n = (v) => Math.max(0, Math.floor(Number(v)) || 0);
-  return { bossHits: n(r.bossHits), bossAnswers: n(r.bossAnswers), bossWins: n(r.bossWins), bossFinals: n(r.bossFinals), bossJoined: n(r.bossJoined) };
+  return { bossHits: n(r.bossHits), bossAnswers: n(r.bossAnswers), bossWins: n(r.bossWins), bossFinals: n(r.bossFinals), bossJoined: n(r.bossJoined), duels: n(r.duels), duelWins: n(r.duelWins), duelCorrect: n(r.duelCorrect) };
 }
 function rpgView(p) {
   const e = exploreOf(p);
@@ -558,7 +559,7 @@ function rpgView(p) {
   return RPG.compute(RPG.factsFrom(p.progress, {
     shards: e.shards.length, islands: e.islands.length, owned: wardrobeOf(p).owned.length,
     pjbl: PJBL.summary(pjblGroup(p), pjblMine(p)).total, team: team ? team.members.length : 0, ...rpgStatsOf(p),
-    ...KAMPUNG.facts(kampungOf(p))
+    ...KAMPUNG.facts(kampungOf(p)), friends: socialOf(p).friends.length, giftsGiven: socialOf(p).giftsGiven
   }));
 }
 /** Hitung ulang XP/level pemain; kirim 'rpg' bila ada yang berubah (atau bila force). */
@@ -713,6 +714,321 @@ function handleBoss(ws, conn, msg) {
   return undefined;
 }
 
+// ---------- Sosial (sejak 2.1): teman, hadiah, pesan pribadi, dan duel kuis Adu Fakta ----------
+// Relasi antarsiswa disimpan di player.social; semua pesan pribadi dan catatan hadiah masuk db.dms dan bisa dibaca
+// guru. Guru bisa mematikan tiap fitur: settings.socialOn (teman & hadiah), dmOn (pesan pribadi), duelOn (duel).
+// Duel hanya di memori (server dinyalakan ulang = duel berakhir tanpa catatan); statistiknya di player.rpg.
+
+const FRIEND_MAX = 30;
+const PENDING_MAX = 20;
+const GIFT_DAILY = 5;
+const DM_KEEP = 3000;
+const DM_GAP = 1500;
+const DM_HISTORY = 60;
+const featureOn = (key) => db.settings[key] !== false;
+const dayKey = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD menurut jam server
+
+function socialOf(p) {
+  const s = isObj(p.social) ? p.social : {};
+  const ids = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter((id) => typeof id === 'string' && id !== p.id && db.players[id]))].slice(0, max);
+  const n = (v) => Math.max(0, Math.floor(Number(v)) || 0);
+  p.social = {
+    friends: ids(s.friends, FRIEND_MAX), incoming: ids(s.incoming, PENDING_MAX), outgoing: ids(s.outgoing, PENDING_MAX),
+    giftDay: typeof s.giftDay === 'string' ? s.giftDay.slice(0, 10) : '', giftsToday: n(s.giftsToday), giftsGiven: n(s.giftsGiven), giftsGot: n(s.giftsGot)
+  };
+  return p.social;
+}
+const dmList = () => { if (!Array.isArray(db.dms)) db.dms = []; return db.dms; };
+const dmsOf = (id, max = DM_HISTORY) => dmList().filter((e) => e.from === id || e.to === id).slice(-max);
+const dmsBetween = (a, b) => dmList().filter((e) => (e.from === a && e.to === b) || (e.from === b && e.to === a)).slice(-DM_HISTORY);
+
+function socialView(p) {
+  const s = socialOf(p);
+  const card = (id) => { const f = db.players[id]; return { id, alias: f.alias, color: f.color, lv: f.level || 1 }; };
+  const today = dayKey();
+  return {
+    friends: s.friends.map(card), incoming: s.incoming.map(card), outgoing: s.outgoing.map(card),
+    gifts: { today: s.giftDay === today ? s.giftsToday : 0, max: GIFT_DAILY, given: s.giftsGiven, got: s.giftsGot }
+  };
+}
+function sendSocial(p, extra = {}) {
+  if (!p) return;
+  socketsOf(p.id).forEach((ws) => send(ws, { type: 'social', ...socialView(p), ...extra }));
+}
+
+function logDm(p, other, text, gift) {
+  const entry = { id: newId(), at: now(), from: p.id, to: other.id, fromAlias: p.alias, toAlias: other.alias, text, ...(gift ? { gift } : {}) };
+  const list = dmList();
+  list.push(entry);
+  if (list.length > DM_KEEP) list.splice(0, list.length - DM_KEEP);
+  scheduleSave();
+  return entry;
+}
+function deliverDm(entry) {
+  new Set([entry.from, entry.to]).forEach((id) => socketsOf(id).forEach((ws) => send(ws, { type: 'dm', entry })));
+  toAdmins({ type: 'dm', entry });
+}
+
+function befriend(p, other) {
+  const s = socialOf(p); const o = socialOf(other);
+  const pull = (list, id) => { const i = list.indexOf(id); if (i >= 0) list.splice(i, 1); };
+  pull(s.incoming, other.id); pull(s.outgoing, other.id); pull(o.incoming, p.id); pull(o.outgoing, p.id);
+  if (!s.friends.includes(other.id)) s.friends.push(other.id);
+  if (!o.friends.includes(p.id)) o.friends.push(p.id);
+}
+
+function handleSocial(ws, conn, msg) {
+  const p = db.players[conn.playerId];
+  if (!p) return undefined;
+  const fail = (message) => send(ws, { type: 'social-error', action: msg.action, message });
+  const action = msg.action;
+  const other = typeof msg.id === 'string' && msg.id !== p.id ? db.players[msg.id] || null : null;
+  if (action === 'history') return other ? send(ws, { type: 'dm-history', with: other.id, list: dmsBetween(p.id, other.id) }) : undefined;
+  if (db.settings.paused) return fail('Permainan sedang dijeda guru.');
+  if (action === 'dm') return sendDm(ws, conn, p, other, msg, fail);
+  if (!featureOn('socialOn')) return fail('Fitur teman & hadiah sedang dimatikan guru.');
+  if (!other) return fail('Penjelajah itu tidak ditemukan.');
+  const s = socialOf(p); const o = socialOf(other);
+  const pull = (list, id) => { const i = list.indexOf(id); if (i >= 0) list.splice(i, 1); };
+  let note = '';
+  switch (action) {
+    case 'request': {
+      if (s.friends.includes(other.id)) return fail(`${other.alias} sudah menjadi temanmu.`);
+      if (s.outgoing.includes(other.id)) return fail('Permintaan sudah terkirim. Tunggu jawabannya.');
+      if (s.friends.length >= FRIEND_MAX || o.friends.length >= FRIEND_MAX) return fail(`Daftar teman paling banyak ${FRIEND_MAX} orang.`);
+      if (s.incoming.includes(other.id)) { befriend(p, other); note = `${p.alias} menerima permintaan pertemananmu.`; break; }
+      if (s.outgoing.length >= PENDING_MAX || o.incoming.length >= PENDING_MAX) return fail('Terlalu banyak permintaan yang belum dijawab.');
+      if (conn.lastFriendReq && Date.now() - conn.lastFriendReq < 1000) return fail('Pelan-pelan, tunggu sebentar.');
+      conn.lastFriendReq = Date.now();
+      s.outgoing.push(other.id); o.incoming.push(p.id);
+      note = `${p.alias} ingin berteman denganmu.`;
+      break;
+    }
+    case 'accept':
+      if (!s.incoming.includes(other.id)) return fail('Permintaan pertemanan itu sudah tidak ada.');
+      if (s.friends.length >= FRIEND_MAX || o.friends.length >= FRIEND_MAX) return fail(`Daftar teman paling banyak ${FRIEND_MAX} orang.`);
+      befriend(p, other);
+      note = `${p.alias} menerima permintaan pertemananmu.`;
+      break;
+    case 'decline': pull(s.incoming, other.id); pull(o.outgoing, p.id); break;
+    case 'cancel': pull(s.outgoing, other.id); pull(o.incoming, p.id); break;
+    case 'remove': pull(s.friends, other.id); pull(o.friends, p.id); break;
+    case 'gift': return giveGift(p, other, msg, fail);
+    default: return undefined;
+  }
+  scheduleSave();
+  adminDirty = true;
+  sendSocial(p, { action, ok: true });
+  sendSocial(other, note ? { note } : {});
+  refreshRpg(p); refreshRpg(other);
+  return undefined;
+}
+
+function giveGift(p, other, msg, fail) {
+  const s = socialOf(p); const o = socialOf(other);
+  if (!s.friends.includes(other.id)) return fail('Hadiah hanya bisa dikirim ke teman.');
+  const today = dayKey();
+  if (s.giftDay !== today) { s.giftDay = today; s.giftsToday = 0; }
+  if (s.giftsToday >= GIFT_DAILY) return fail(`Hadiah paling banyak ${GIFT_DAILY} kali sehari. Coba lagi besok.`);
+  const KD = KAMPUNG_WIN.NUTRANTARA_KAMPUNG;
+  const id = String(msg.item || '');
+  const isItem = Object.prototype.hasOwnProperty.call(KD.ITEMS, id);
+  const def = isItem ? KD.ITEMS[id] : Object.prototype.hasOwnProperty.call(KD.RECIPES, id) ? KD.RECIPES[id] : null;
+  if (!def) return fail('Barang itu tidak dikenal.');
+  const mine = kampungOf(p); const theirs = kampungOf(other);
+  const bag = isItem ? mine.items : mine.dishes;
+  const tbag = isItem ? theirs.items : theirs.dishes;
+  if (!(bag[id] > 0)) return fail(`${def.name} tidak ada di tasmu.`);
+  if ((tbag[id] || 0) >= (isItem ? KD.ITEM_MAX : KD.DISH_MAX)) return fail(`Tas ${other.alias} sudah penuh untuk ${def.name}.`);
+  const note = p.muted || !featureOn('dmOn') ? '' : cleanText(msg.note, 80);
+  bag[id] -= 1;
+  if (!bag[id]) delete bag[id];
+  tbag[id] = (tbag[id] || 0) + 1;
+  s.giftsToday += 1; s.giftsGiven += 1; o.giftsGot += 1;
+  deliverDm(logDm(p, other, note, { item: id, name: def.name, icon: def.icon }));
+  adminDirty = true;
+  socketsOf(p.id).forEach((sock) => sendKampung(sock, p));
+  socketsOf(other.id).forEach((sock) => sendKampung(sock, other));
+  sendSocial(p, { action: 'gift', ok: true });
+  sendSocial(other, { note: `${p.alias} mengirimimu ${def.icon} ${def.name}!` });
+  refreshRpg(p);
+  return undefined;
+}
+
+function sendDm(ws, conn, p, other, msg, fail) {
+  if (!featureOn('dmOn')) return fail('Pesan pribadi sedang dimatikan guru.');
+  if (p.muted) return fail('Kamu sedang dibisukan oleh guru.');
+  if (!other || !socialOf(p).friends.includes(other.id)) return fail('Pesan pribadi hanya untuk teman. Kirim permintaan pertemanan dulu.');
+  const text = cleanText(msg.text, 200);
+  if (!text) return undefined;
+  if (conn.lastDm && Date.now() - conn.lastDm < DM_GAP) return fail('Tunggu sebentar sebelum mengirim pesan lagi.');
+  conn.lastDm = Date.now();
+  deliverDm(logDm(p, other, text));
+  return undefined;
+}
+
+// ---------- Duel kuis "Adu Fakta" 1 lawan 1 ----------
+// Dua siswa menjawab 5 pernyataan "Mitos atau Fakta?" yang sama dari bank soal server (boss-data.js, kunci tidak
+// pernah dikirim sebelum dijawab). Benar = 1 poin; tidak ada hukuman. Bukan pertarungan fisik: adu pemahaman.
+
+const DUEL_ROUNDS = 5;
+const DUEL_TIME = 20000; // ms per soal
+const DUEL_INVITE_MS = 30000;
+const DUEL_REVEAL_MS = Number(process.env.NUTRANTARA_DUEL_REVEAL_MS) || 3500; // jeda pembahasan antarsoal
+const duels = new Map(); // id duel -> duel
+const duelInvites = new Map(); // "dari>ke" -> { from, to, at, timer }
+const duelOfPlayer = (id) => [...duels.values()].find((d) => d.ids.includes(id)) || null;
+
+function duelView(d, forId) {
+  const me = d.ids.indexOf(forId);
+  const q = d.round >= 1 && d.round <= DUEL_ROUNDS ? BOSS.questions.find((x) => x.id === d.qs[d.round - 1]) : null;
+  return {
+    id: d.id, state: d.state, round: d.round, rounds: DUEL_ROUNDS, you: me,
+    players: d.ids.map((id, i) => ({ id, alias: d.alias[i], color: d.color[i] })),
+    score: d.score.slice(), answered: d.answers.map(Boolean), mine: me >= 0 && d.answers[me] ? d.answers[me].a : null,
+    q: q && d.state !== 'start' ? { id: q.id, text: q.text } : null,
+    deadline: d.deadline, reveal: d.reveal, result: d.result
+  };
+}
+function sendDuel(d) { d.ids.forEach((id) => socketsOf(id).forEach((ws) => send(ws, { type: 'duel', duel: duelView(d, id) }))); }
+
+function clearInvites(id) {
+  [...duelInvites.entries()].forEach(([key, inv]) => {
+    if (inv.from !== id && inv.to !== id) return;
+    clearTimeout(inv.timer);
+    duelInvites.delete(key);
+    [inv.from, inv.to].forEach((pid) => socketsOf(pid).forEach((ws) => send(ws, { type: 'duel-invite-end', from: inv.from, to: inv.to, reason: 'batal' })));
+  });
+}
+
+function startDuel(aId, bId) {
+  clearInvites(aId); clearInvites(bId);
+  const pool = BOSS.questions.slice();
+  const qs = [];
+  while (qs.length < DUEL_ROUNDS && pool.length) qs.push(pool.splice(crypto.randomInt(pool.length), 1)[0].id);
+  const ps = [db.players[aId], db.players[bId]];
+  const d = { id: newId(), ids: [aId, bId], alias: ps.map((p) => p.alias), color: ps.map((p) => p.color), qs, round: 0, score: [0, 0], answers: [null, null], state: 'start', askedAt: 0, deadline: 0, reveal: null, result: null, timer: null };
+  duels.set(d.id, d);
+  sendDuel(d);
+  d.timer = setTimeout(() => nextDuelRound(d), DUEL_REVEAL_MS);
+  adminDirty = true;
+}
+
+function nextDuelRound(d) {
+  if (!duels.has(d.id)) return;
+  d.round += 1;
+  if (d.round > DUEL_ROUNDS) { finishDuel(d, 'selesai'); return; }
+  d.state = 'question'; d.answers = [null, null]; d.reveal = null;
+  d.askedAt = Date.now(); d.deadline = d.askedAt + DUEL_TIME;
+  d.timer = setTimeout(() => revealDuel(d), DUEL_TIME);
+  sendDuel(d);
+}
+
+function revealDuel(d) {
+  if (!duels.has(d.id) || d.state !== 'question') return;
+  clearTimeout(d.timer);
+  const q = BOSS.questions.find((x) => x.id === d.qs[d.round - 1]);
+  const ok = d.answers.map((x) => Boolean(x && x.a === q.answer));
+  ok.forEach((v, i) => { if (v) d.score[i] += 1; });
+  d.state = 'reveal';
+  d.reveal = { answer: q.answer, explain: q.explain, picks: d.answers.map((x) => (x ? x.a : null)), ok };
+  sendDuel(d);
+  d.timer = setTimeout(() => nextDuelRound(d), DUEL_REVEAL_MS);
+}
+
+/** reason: 'selesai' | 'menyerah' | 'terputus' (loser = indeks yang keluar) | 'dihentikan' (guru, tanpa catatan). */
+function finishDuel(d, reason, loser = -1) {
+  if (!duels.has(d.id)) return;
+  clearTimeout(d.timer);
+  duels.delete(d.id);
+  const winner = loser >= 0 ? 1 - loser : d.score[0] === d.score[1] ? -1 : d.score[0] > d.score[1] ? 0 : 1;
+  d.state = 'end';
+  d.result = { reason, winner };
+  // Kemenangan karena lawan keluar baru dihitung bila duel sudah berjalan minimal 2 soal (cegah "menang titipan").
+  const counts = reason === 'selesai' || ((reason === 'menyerah' || reason === 'terputus') && d.round >= 2);
+  if (counts) {
+    d.ids.forEach((id, i) => {
+      const p = db.players[id];
+      if (!p || i === loser) return;
+      const r = rpgStatsOf(p);
+      r.duels += 1;
+      if (winner === i) r.duelWins += 1;
+      r.duelCorrect += reason === 'selesai' ? d.score[i] : 0;
+      p.rpg = r;
+      refreshRpg(p);
+    });
+    scheduleSave();
+  }
+  sendDuel(d);
+  adminDirty = true;
+}
+
+function handleDuel(ws, conn, msg) {
+  const p = db.players[conn.playerId];
+  if (!p) return undefined;
+  const fail = (message) => send(ws, { type: 'duel-error', action: msg.action, message });
+  const d = duelOfPlayer(p.id);
+  if (msg.action === 'answer') {
+    if (!d || d.state !== 'question' || Number(msg.round) !== d.round) return fail('Soal ini sudah ditutup.');
+    if (msg.a !== 'mitos' && msg.a !== 'fakta') return undefined;
+    const i = d.ids.indexOf(p.id);
+    if (d.answers[i]) return fail('Kamu sudah menjawab soal ini.');
+    if (Date.now() - d.askedAt < BOSS_MIN_GAP) return fail('Baca dulu pernyataannya baik-baik.');
+    d.answers[i] = { a: msg.a, ms: Date.now() - d.askedAt };
+    if (d.answers.every(Boolean)) revealDuel(d); else sendDuel(d);
+    return undefined;
+  }
+  if (msg.action === 'leave') { if (d) finishDuel(d, 'menyerah', d.ids.indexOf(p.id)); return undefined; }
+  const other = typeof msg.id === 'string' && msg.id !== p.id ? db.players[msg.id] || null : null;
+  if (msg.action === 'decline') {
+    const key = `${msg.id}>${p.id}`;
+    const inv = duelInvites.get(key);
+    if (!inv) return undefined;
+    clearTimeout(inv.timer); duelInvites.delete(key);
+    [inv.from, inv.to].forEach((pid) => socketsOf(pid).forEach((sock) => send(sock, { type: 'duel-invite-end', from: inv.from, to: inv.to, reason: 'ditolak', alias: p.alias })));
+    return undefined;
+  }
+  if (!featureOn('duelOn')) return fail('Duel Adu Fakta sedang dimatikan guru.');
+  if (db.settings.paused) return fail('Permainan sedang dijeda guru.');
+  if (!other || !onlineIds().has(other.id)) return fail('Lawanmu harus sedang daring.');
+  if (d) return fail('Selesaikan dulu duelmu yang sedang berjalan.');
+  if (duelOfPlayer(other.id)) return fail(`${other.alias} sedang berduel. Coba lagi nanti.`);
+  if (msg.action === 'invite') {
+    const key = `${p.id}>${other.id}`;
+    if (duelInvites.has(key)) return fail('Tantangan sudah terkirim. Tunggu jawabannya.');
+    if (duelInvites.has(`${other.id}>${p.id}`)) { startDuel(other.id, p.id); return undefined; }
+    if (conn.lastInvite && Date.now() - conn.lastInvite < 5000) return fail('Tunggu sebentar sebelum menantang lagi.');
+    conn.lastInvite = Date.now();
+    const expiresAt = Date.now() + DUEL_INVITE_MS;
+    const inv = { from: p.id, to: other.id, at: Date.now() };
+    inv.timer = setTimeout(() => {
+      if (duelInvites.get(key) !== inv) return;
+      duelInvites.delete(key);
+      [inv.from, inv.to].forEach((pid) => socketsOf(pid).forEach((sock) => send(sock, { type: 'duel-invite-end', from: inv.from, to: inv.to, reason: 'kedaluwarsa' })));
+    }, DUEL_INVITE_MS);
+    duelInvites.set(key, inv);
+    socketsOf(other.id).forEach((sock) => send(sock, { type: 'duel-invite', from: p.id, to: other.id, alias: p.alias, color: p.color, lv: p.level || 1, expiresAt }));
+    send(ws, { type: 'duel-invite-sent', from: p.id, to: other.id, alias: other.alias, expiresAt });
+    return undefined;
+  }
+  if (msg.action === 'accept') {
+    if (!duelInvites.has(`${other.id}>${p.id}`)) return fail('Tantangan itu sudah kedaluwarsa.');
+    startDuel(other.id, p.id);
+  }
+  return undefined;
+}
+
+/** Pemain terputus: duelnya berakhir (lawan menang bila sudah ≥ 2 soal) dan tantangan yang tertunda dibatalkan. */
+function duelDisconnect(id) {
+  const d = duelOfPlayer(id);
+  if (d) finishDuel(d, 'terputus', d.ids.indexOf(id));
+  clearInvites(id);
+}
+function stopAllDuels() {
+  [...duels.values()].forEach((d) => finishDuel(d, 'dihentikan'));
+  [...duelInvites.values()].forEach((inv) => clearInvites(inv.from));
+}
+
 function leaderboard() {
   const online = onlineIds();
   return Object.values(db.players)
@@ -775,7 +1091,8 @@ function adminPlayer(p, online) {
     pjbl: PJBL.summary(pjblGroup(p), pjblMine(p)),
     shop: (() => { const w = wardrobeOf(p); return { owned: w.owned, spent: w.spent, balance: shopBalance(p), log: w.log.slice(-10) }; })(),
     xp: p.xp || 0,
-    kampung: (() => { const f = KAMPUNG.facts(KAMPUNG.norm(p.kampung)); return { quests: f.questsDone, cooked: f.cooked, gathered: f.gathered }; })()
+    kampung: (() => { const f = KAMPUNG.facts(KAMPUNG.norm(p.kampung)); return { quests: f.questsDone, cooked: f.cooked, gathered: f.gathered }; })(),
+    social: (() => { const so = socialOf(p); const r = rpgStatsOf(p); return { friends: so.friends.map((id) => db.players[id].alias), pending: so.incoming.length, gifts: so.giftsGiven, duels: r.duels, wins: r.duelWins, inDuel: Boolean(duelOfPlayer(p.id)) }; })()
   };
 }
 
@@ -875,6 +1192,7 @@ function handleJoin(ws, conn, msg) {
   sendWardrobe(ws, player);
   send(ws, { type: 'pjbl', ...pjblView(player) });
   sendKampung(ws, player);
+  send(ws, { type: 'social', ...socialView(player), recent: dmsOf(player.id) });
   refreshRpg(player, true);
   send(ws, { type: 'boss', boss: bossPublic() });
   broadcast({ type: 'player-join', player: publicPlayer(player) }, (c) => c.role === 'player' && c.playerId !== player.id);
@@ -1550,7 +1868,7 @@ function handleAdminAuth(ws, conn, msg) {
   failedLogins.delete(conn.ip);
   conn.role = 'admin';
   audit('admin-login', conn.ip, {});
-  send(ws, { type: 'admin-welcome', chat: db.chat.slice(-100) });
+  send(ws, { type: 'admin-welcome', chat: db.chat.slice(-100), dms: dmList().slice(-300) });
   send(ws, adminSnapshot());
 }
 
@@ -1558,7 +1876,7 @@ function kickSockets(playerId, reason) {
   socketsOf(playerId).forEach((ws) => { send(ws, { type: 'kicked', message: reason }); ws.close(4003, 'kicked'); });
 }
 
-const AUDIT_SKIP = new Set(['detail', 'rekap']); // hanya membaca, terlalu sering untuk dicatat
+const AUDIT_SKIP = new Set(['detail', 'rekap', 'dms']); // hanya membaca, terlalu sering untuk dicatat
 
 function handleAdmin(ws, msg, conn) {
   const s = db.settings;
@@ -1570,7 +1888,7 @@ function handleAdmin(ws, msg, conn) {
   const done = (message) => send(ws, { type: 'admin-ok', message });
 
   switch (msg.action) {
-    case 'set-paused': s.paused = Boolean(msg.value); settingsChanged(); return done(s.paused ? 'Permainan dijeda.' : 'Permainan dilanjutkan.');
+    case 'set-paused': s.paused = Boolean(msg.value); if (s.paused) stopAllDuels(); settingsChanged(); return done(s.paused ? 'Permainan dijeda.' : 'Permainan dilanjutkan.');
     case 'set-music': s.musicOn = Boolean(msg.value); settingsChanged(); return done(s.musicOn ? 'Musik latar siswa dinyalakan.' : 'Musik latar dan efek bunyi semua siswa dibisukan.');
     case 'set-rpg': s.rpgVisible = Boolean(msg.value); settingsChanged(); return done(s.rpgVisible ? 'Level dan lencana ditampilkan.' : 'Level dan lencana disembunyikan dari siswa.');
     case 'boss-start':
@@ -1582,6 +1900,21 @@ function handleAdmin(ws, msg, conn) {
       if (!boss || boss.state !== 'active') return send(ws, { type: 'admin-error', message: 'Tidak ada event bos yang berlangsung.' });
       endBoss('stopped');
       return done('Event bos dihentikan tanpa hadiah.');
+    case 'set-social': s.socialOn = Boolean(msg.value); settingsChanged(); return done(s.socialOn ? 'Teman & hadiah dinyalakan.' : 'Permintaan teman dan hadiah dimatikan.');
+    case 'set-dm': s.dmOn = Boolean(msg.value); settingsChanged(); return done(s.dmOn ? 'Pesan pribadi antarteman dinyalakan.' : 'Pesan pribadi antarteman dimatikan.');
+    case 'set-duel':
+      s.duelOn = Boolean(msg.value);
+      if (!s.duelOn) stopAllDuels();
+      settingsChanged();
+      return done(s.duelOn ? 'Duel Adu Fakta dinyalakan.' : 'Duel Adu Fakta dimatikan; duel yang berjalan dihentikan.');
+    case 'dms':
+      return send(ws, { type: 'admin-dms', list: dmList().slice(-1000) });
+    case 'delete-dm': {
+      db.dms = dmList().filter((e) => e.id !== msg.id);
+      toAdmins({ type: 'dm-deleted', id: msg.id });
+      scheduleSave();
+      return done('Pesan pribadi dihapus.');
+    }
     case 'set-shop': s.shopOpen = Boolean(msg.value); settingsChanged(); return done(s.shopOpen ? 'Butik Nusantara dibuka. Siswa bisa menukar poin.' : 'Butik Nusantara ditutup. Siswa masih bisa memakai busana yang sudah dimiliki.');
     case 'set-chat': s.chatEnabled = Boolean(msg.value); settingsChanged(); return done(s.chatEnabled ? 'Obrolan dinyalakan.' : 'Obrolan dimatikan.');
     case 'set-movement': s.movementLocked = Boolean(msg.value); settingsChanged(); return done(s.movementLocked ? 'Gerak pemain dibekukan.' : 'Gerak pemain dibebaskan.');
@@ -1668,6 +2001,7 @@ function handleAdmin(ws, msg, conn) {
       if (!needTarget()) return;
       kickSockets(target.id, 'Data penjelajahmu dihapus oleh guru.');
       leaveTeam(target.id);
+      db.dms = dmList().filter((e) => e.from !== target.id && e.to !== target.id); // pesan pribadinya ikut dihapus
       delete db.players[target.id];
       toPlayers({ type: 'player-leave', id: target.id });
       adminDirty = true; boardDirty = true; scheduleSave();
@@ -1713,7 +2047,7 @@ function handleAdmin(ws, msg, conn) {
       // Rekap Jawaban Siswa: ringkasan nilai, jawaban per soal + kunci, tulisan, dan analisis butir soal.
       return send(ws, { type: 'admin-rekap', rekap: buildRekap() });
     case 'export':
-      return send(ws, { type: 'admin-export', data: { exportedAt: now(), game: 'NUTRANTARA', settings: db.settings, players: Object.values(db.players).map(({ tokenHash, aliasKey, passHash, sessions, ...rest }) => rest), teams: Object.values(db.teams), chat: db.chat, audit: db.audit || [] } });
+      return send(ws, { type: 'admin-export', data: { exportedAt: now(), game: 'NUTRANTARA', settings: db.settings, players: Object.values(db.players).map(({ tokenHash, aliasKey, passHash, sessions, ...rest }) => rest), teams: Object.values(db.teams), chat: db.chat, dms: dmList(), audit: db.audit || [] } });
     default:
       return send(ws, { type: 'admin-error', message: 'Perintah tidak dikenal.' });
   }
@@ -1727,7 +2061,7 @@ const STATIC = {
   '/missions.js': 'missions.js', '/world-data.js': 'world-data.js', '/net.js': 'net.js', '/team.js': 'team.js', '/game.js': 'game.js', '/world.js': 'world.js', '/admin.js': 'admin.js', '/admin-rekap.js': 'admin-rekap.js', '/xlsx.js': 'xlsx.js',
   '/characters.js': 'characters.js', '/world3d.js': 'world3d.js', '/landing.js': 'landing.js', '/peta3d.js': 'peta3d.js',
   '/app.js': 'app.js', '/app.css': 'app.css', '/quest.js': 'quest.js', '/fx.js': 'fx.js', '/culture.js': 'culture.js', '/lab.js': 'lab.js', '/absorb.js': 'absorb.js', '/causal.js': 'causal.js', '/claims.js': 'claims.js', '/archive.js': 'archive.js', '/theme.css': 'theme.css',
-  '/map-art.js': 'map-art.js', '/island-data.js': 'island-data.js', '/islands.js': 'islands.js', '/sky.js': 'sky.js', '/region.js': 'region.js', '/terrain.js': 'terrain.js', '/landmarks.js': 'landmarks.js', '/weather.js': 'weather.js', '/shop-data.js': 'shop-data.js', '/fashion.js': 'fashion.js', '/shop.js': 'shop.js', '/pjbl-data.js': 'pjbl-data.js', '/pjbl-core.js': 'pjbl-core.js', '/pjbl.js': 'pjbl.js', '/rpg-data.js': 'rpg-data.js', '/rpg.js': 'rpg.js', '/boss3d.js': 'boss3d.js', '/kampung-data.js': 'kampung-data.js', '/kampung-core.js': 'kampung-core.js', '/kampung.js': 'kampung.js', '/kampung3d.js': 'kampung3d.js', '/music-data.js': 'music-data.js', '/music.js': 'music.js', '/assets/peta-nusantara.webp': 'assets/peta-nusantara.webp', '/assets/peta-nusantara-960.webp': 'assets/peta-nusantara-960.webp',
+  '/map-art.js': 'map-art.js', '/island-data.js': 'island-data.js', '/islands.js': 'islands.js', '/sky.js': 'sky.js', '/region.js': 'region.js', '/terrain.js': 'terrain.js', '/landmarks.js': 'landmarks.js', '/weather.js': 'weather.js', '/shop-data.js': 'shop-data.js', '/fashion.js': 'fashion.js', '/shop.js': 'shop.js', '/pjbl-data.js': 'pjbl-data.js', '/pjbl-core.js': 'pjbl-core.js', '/pjbl.js': 'pjbl.js', '/rpg-data.js': 'rpg-data.js', '/rpg.js': 'rpg.js', '/boss3d.js': 'boss3d.js', '/kampung-data.js': 'kampung-data.js', '/kampung-core.js': 'kampung-core.js', '/kampung.js': 'kampung.js', '/social.js': 'social.js', '/kampung3d.js': 'kampung3d.js', '/music-data.js': 'music-data.js', '/music.js': 'music.js', '/assets/peta-nusantara.webp': 'assets/peta-nusantara.webp', '/assets/peta-nusantara-960.webp': 'assets/peta-nusantara-960.webp',
   '/splash.js': 'splash.js', '/assets/layar-muat.webp': 'assets/layar-muat.webp', '/assets/layar-muat-960.webp': 'assets/layar-muat-960.webp',
   '/vendor/three/three.module.min.js': 'vendor/three/three.module.min.js'
 };
@@ -1887,6 +2221,8 @@ function routeMessage(ws, conn, msg) {
     if (msg.type === 'explore') return handleExplore(ws, conn, msg);
     if (msg.type === 'boss') return handleBoss(ws, conn, msg);
     if (msg.type === 'kampung') return handleKampung(ws, conn, msg);
+    if (msg.type === 'social') return handleSocial(ws, conn, msg);
+    if (msg.type === 'duel') return handleDuel(ws, conn, msg);
     if (msg.type === 'ping') return send(ws, { type: 'pong' });
   }
   if (conn.role === 'admin') {
@@ -1932,7 +2268,7 @@ wss.on('connection', (ws, req) => {
     if (conn.role === 'player' && conn.playerId) {
       const p = db.players[conn.playerId];
       if (p) p.lastSeen = now();
-      if (!onlineIds().has(conn.playerId)) { toPlayers({ type: 'player-leave', id: conn.playerId }); if (p && teamOf(p)) teamChanged(p.team); }
+      if (!onlineIds().has(conn.playerId)) { toPlayers({ type: 'player-leave', id: conn.playerId }); if (p && teamOf(p)) teamChanged(p.team); duelDisconnect(conn.playerId); }
       adminDirty = true;
       boardDirty = true;
       scheduleSave();

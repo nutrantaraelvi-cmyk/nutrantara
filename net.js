@@ -19,6 +19,7 @@ window.NutraNet = (() => {
   let wardrobe = null; // Butik Nusantara: { owned, wear, spent, balance } dari server
   let rpg = null; // RPG (1.5): { xp, level, title, badges, parts, … } dihitung server
   let boss = { state: 'idle' }; // event kelas Bos Mitos Gizi
+  let social = null; // Sosial (2.1): { friends, incoming, outgoing, gifts } dari server
   let kampung = null; // Kampung (1.6): { state, now } tas bahan, resep, quest warga dari server
   let stopped = false;
   let chat = [];
@@ -200,6 +201,20 @@ window.NutraNet = (() => {
         break;
       case 'kampung-error':
         emit('kampung-error', msg);
+        break;
+      case 'social':
+        social = { friends: msg.friends, incoming: msg.incoming, outgoing: msg.outgoing, gifts: msg.gifts };
+        emit('social', msg);
+        break;
+      case 'social-error':
+      case 'dm':
+      case 'dm-history':
+      case 'duel':
+      case 'duel-error':
+      case 'duel-invite':
+      case 'duel-invite-sent':
+      case 'duel-invite-end':
+        emit(msg.type, msg);
         break;
       case 'positions':
         msg.list.forEach(([id, x, y, seals, activePos, h, inWorld, lv]) => {
@@ -389,6 +404,10 @@ window.NutraNet = (() => {
   function bossAct(msg) { return joined && send({ type: 'boss', ...msg }); }
   /** Kampung: { action: 'gather' | 'cook' | 'eat' | 'accept' | 'answer' | 'turnin', … }; jawabannya event 'kampung' / 'kampung-error'. */
   function kampungAct(msg) { return joined && send({ type: 'kampung', ...msg }); }
+  /** Teman, hadiah, pesan pribadi (2.1): action request|accept|decline|cancel|remove|gift|dm|history. */
+  function socialAct(msg) { return joined && send({ type: 'social', ...msg }); }
+  /** Duel Adu Fakta (2.1): action invite|accept|decline|answer|leave. */
+  function duelAct(msg) { return joined && send({ type: 'duel', ...msg }); }
 
   function status() { return { canConnect, connected, joined, online: joined }; }
 
@@ -448,11 +467,12 @@ window.NutraNet = (() => {
   return {
     on, join, pushProgress, sendMove, sendChat, isPostOpen, status,
     api, serverStatus, register, login, resume, logout, getSession, sendZone, spawn, emote,
-    spawnNear, partyCreate, partyJoin, partyLeave, isTeammate, teamOp, teamVote, shop, pjbl, explore, bossAct, kampungAct, grade,
+    spawnNear, partyCreate, partyJoin, partyLeave, isTeammate, teamOp, teamVote, shop, pjbl, explore, bossAct, kampungAct, socialAct, duelAct, grade,
     get keys() { return keys; },
     travel, mount,
     get mountState() { return joined ? mountState : null; },
     get kampung() { return joined ? kampung : null; },
+    get social() { return joined ? social : null; },
     get rpg() { return joined ? rpg : null; },
     get boss() { return joined ? boss : { state: 'idle' }; },
     get pjblState() { return joined ? pjblState : null; },

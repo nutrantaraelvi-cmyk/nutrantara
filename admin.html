@@ -59,6 +59,9 @@
               <button type="button" class="button" id="btn-shop"></button>
               <button type="button" class="button" id="btn-rpg"></button>
               <button type="button" class="button" id="btn-music"></button>
+              <button type="button" class="button" id="btn-social"></button>
+              <button type="button" class="button" id="btn-dm"></button>
+              <button type="button" class="button" id="btn-duel"></button>
               <button type="button" class="button button-secondary" id="btn-gather">Kumpulkan semua di Nara</button>
               <a class="button button-primary" href="#rekap">📊 Rekap &amp; unduh jawaban siswa</a>
               <button type="button" class="button button-secondary" id="btn-export-json" title="Salinan lengkap data kelas untuk arsip atau pemulihan, bukan untuk dibaca">Cadangan lengkap (JSON) ↓</button>
@@ -147,6 +150,14 @@
           <section class="admin-section" aria-labelledby="chat-admin-title">
             <div class="panel-heading"><span id="chat-admin-title">OBROLAN KELAS</span><button type="button" class="button button-secondary admin-small" id="btn-clear-chat">Bersihkan obrolan</button></div>
             <ol class="chat-log admin-chat" id="admin-chat"></ol>
+          </section>
+
+          <section class="admin-section" aria-labelledby="dm-admin-title">
+            <div class="panel-heading"><span id="dm-admin-title">PESAN PRIBADI &amp; HADIAH ANTARTEMAN</span><span class="panel-id" id="dm-count">0 PESAN</span></div>
+            <p class="field-hint">Siswa hanya bisa mengirim pesan pribadi kepada teman yang sudah saling menerima. Semua pesan dan catatan hadiah tersimpan di sini, dan siswa diberi tahu bahwa guru dapat membacanya. Matikan lewat tombol "Pesan pribadi" di Kendali Sesi.</p>
+            <label class="field-label" for="dm-filter">Saring berdasarkan alias atau isi pesan</label>
+            <input id="dm-filter" class="admin-input" type="search" autocomplete="off" placeholder="mis. Penjelajah07" />
+            <ol class="chat-log admin-chat admin-dms" id="admin-dms"></ol>
           </section>
         </div>
       </main>

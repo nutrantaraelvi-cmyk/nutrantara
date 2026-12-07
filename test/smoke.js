@@ -12,7 +12,7 @@ const PIN = '246810';
 const ROOT = path.join(__dirname, '..');
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nutrantara-test-'));
 const server = spawn(process.execPath, [path.join(ROOT, 'server.js')], {
-  env: { ...process.env, PORT: String(PORT), NUTRANTARA_ADMIN_PIN: PIN, NUTRANTARA_DATA_DIR: dataDir },
+  env: { ...process.env, PORT: String(PORT), NUTRANTARA_ADMIN_PIN: PIN, NUTRANTARA_DATA_DIR: dataDir, NUTRANTARA_DUEL_REVEAL_MS: '150' },
   stdio: ['ignore', 'pipe', 'inherit']
 });
 
@@ -709,6 +709,80 @@ async function adminProbe() {
     const selendang = await a.wait(type('wardrobe'));
     ok(selendang.ok && selendang.balance === 0, 'toko dibuka lagi: Selendang (40) terbeli, saldo habis');
 
+    // ---------- Sosial 2.1: teman, pesan pribadi, hadiah, duel Adu Fakta ----------
+    ok((await fetch(`http://localhost:${PORT}/social.js`)).status === 200 && (await fetch(`http://localhost:${PORT}/play`).then((r) => r.text())).includes('social.js'), 'Sosial: social.js disajikan dan dimuat play.html');
+    a.send({ type: 'social', action: 'dm', id: pb.id, text: 'halo' });
+    ok(/hanya untuk teman/.test((await a.wait(type('social-error'))).message), 'Sosial: pesan pribadi ke yang bukan teman ditolak');
+    a.send({ type: 'social', action: 'request', id: pb.id });
+    const reqB = await b.wait((m) => m.type === 'social' && m.incoming.some((x) => x.id === pa.id));
+    ok(/Penjelajah07/.test(reqB.note || ''), 'Sosial: permintaan pertemanan sampai ke B');
+    b.send({ type: 'social', action: 'accept', id: pa.id });
+    const frA = await a.wait((m) => m.type === 'social' && m.friends.some((x) => x.id === pb.id));
+    ok(!frA.outgoing.length && frA.gifts.max === 5, 'Sosial: B menerima, keduanya berteman');
+    a.send({ type: 'social', action: 'dm', id: pb.id, text: 'Ayo ke Pos 3!' });
+    const dmB = await b.wait(type('dm'));
+    const dmAdm = await adm.wait(type('dm'));
+    ok(dmB.entry.text === 'Ayo ke Pos 3!' && dmB.entry.fromAlias === 'Penjelajah07' && dmAdm.entry.id === dmB.entry.id, 'Sosial: pesan pribadi sampai ke teman dan terbaca guru');
+    a.send({ type: 'social', action: 'dm', id: pb.id, text: 'lagi' });
+    ok(/Tunggu sebentar/.test((await a.wait(type('social-error'))).message), 'Sosial: pesan pribadi beruntun dibatasi');
+    const giftItem = KD.NODES[2][0];
+    a.send({ type: 'social', action: 'gift', id: pb.id, item: 'papeda' });
+    ok(/tidak ada di tasmu/.test((await a.wait(type('social-error'))).message), 'Sosial: hadiah yang tidak dimiliki ditolak');
+    a.drain(type('kampung')); b.drain(type('kampung'));
+    a.send({ type: 'social', action: 'gift', id: pb.id, item: giftItem, note: 'Untuk quest' });
+    const kA = await a.wait(type('kampung'));
+    const kB = await b.wait(type('kampung'));
+    ok(!kA.state.items[giftItem] && kB.state.items[giftItem] === 1, 'Sosial: hadiah memindahkan bahan dari tas A ke tas B');
+    ok((await b.wait((m) => m.type === 'dm' && m.entry.gift)).entry.text === 'Untuk quest', 'Sosial: hadiah beserta catatannya tercatat sebagai pesan');
+    ok(((await a.wait((m) => m.type === 'rpg' && m.rpg.facts.giftsGiven === 1)).rpg.parts.find((x) => x.id === 'social') || {}).xp === 4, 'Sosial: memberi hadiah menambah XP');
+    adm.send({ type: 'admin', action: 'dms' });
+    const dl = (await adm.wait(type('admin-dms'))).list;
+    ok(dl.length === 2 && dl[1].gift && dl[1].gift.item === giftItem, 'Sosial: guru membaca semua pesan pribadi dan catatan hadiah');
+    adm.send({ type: 'admin', action: 'set-social', value: false });
+    await a.wait((m) => m.type === 'settings' && m.settings.socialOn === false);
+    a.send({ type: 'social', action: 'gift', id: pb.id, item: giftItem });
+    ok(/dimatikan guru/.test((await a.wait(type('social-error'))).message), 'Sosial: guru bisa mematikan teman & hadiah');
+    adm.send({ type: 'admin', action: 'set-social', value: true });
+    await a.wait((m) => m.type === 'settings' && m.settings.socialOn === true);
+
+    adm.send({ type: 'admin', action: 'set-duel', value: false });
+    await a.wait((m) => m.type === 'settings' && m.settings.duelOn === false);
+    a.send({ type: 'duel', action: 'invite', id: pb.id });
+    ok(/dimatikan guru/.test((await a.wait(type('duel-error'))).message), 'Duel: guru bisa mematikan duel');
+    adm.send({ type: 'admin', action: 'set-duel', value: true });
+    await a.wait((m) => m.type === 'settings' && m.settings.duelOn === true);
+    a.send({ type: 'duel', action: 'invite', id: pb.id });
+    const inv = await b.wait(type('duel-invite'));
+    ok(inv.from === pa.id && inv.alias === 'Penjelajah07' && inv.expiresAt > Date.now(), 'Duel: tantangan sampai ke lawan');
+    b.send({ type: 'duel', action: 'accept', id: pa.id });
+    for (let r = 1; r <= 5; r += 1) {
+      const qa = (await a.wait((m) => m.type === 'duel' && m.duel.state === 'question' && m.duel.round === r, 6000)).duel;
+      if (r === 1) {
+        ok(qa.q.text && !('answer' in qa.q) && !qa.reveal && qa.you === 0, 'Duel: soal dikirim tanpa kunci jawaban');
+        a.send({ type: 'duel', action: 'answer', round: 1, a: keyOf(qa.q.id) });
+        ok(/Baca dulu/.test((await a.wait(type('duel-error'))).message), 'Duel: jawaban kilat (< 1,2 detik) ditolak');
+      }
+      await sleep(1250);
+      a.send({ type: 'duel', action: 'answer', round: r, a: keyOf(qa.q.id) });
+      b.send({ type: 'duel', action: 'answer', round: r, a: r <= 2 ? keyOf(qa.q.id) : wrongOf(qa.q.id) });
+      const rv = (await a.wait((m) => m.type === 'duel' && m.duel.state === 'reveal' && m.duel.round === r, 4000)).duel;
+      if (r === 1) ok(rv.reveal.answer === keyOf(qa.q.id) && rv.reveal.explain && rv.score.join() === '1,1', 'Duel: pembahasan dan skor tampil setelah keduanya menjawab');
+    }
+    const endA = (await a.wait((m) => m.type === 'duel' && m.duel.state === 'end', 4000)).duel;
+    ok(endA.result.winner === 0 && endA.score.join() === '5,2', 'Duel: 5 soal, skor dihitung server, pemenang ditentukan');
+    ok((await a.wait((m) => m.type === 'rpg' && m.rpg.badges.includes('penantang'))).rpg.facts.duelWins === 1, 'Duel: pemenang mendapat lencana dan XP');
+    ok((await b.wait((m) => m.type === 'duel' && m.duel.state === 'end')).duel.you === 1, 'Duel: kedua pemain menerima hasil akhir');
+    a.drain(type('duel')); b.drain(type('duel'));
+    b.send({ type: 'duel', action: 'invite', id: pa.id });
+    await a.wait(type('duel-invite'));
+    a.send({ type: 'duel', action: 'accept', id: pb.id });
+    await b.wait((m) => m.type === 'duel' && m.duel.state === 'start');
+    a.send({ type: 'duel', action: 'leave' });
+    const ff = (await b.wait((m) => m.type === 'duel' && m.duel.state === 'end')).duel;
+    ok(ff.result.reason === 'menyerah' && ff.result.winner === 0, 'Duel: yang menyerah kalah');
+    const socB = (await adminProbe()).players.find((p) => p.id === pb.id).social;
+    ok(socB.duels === 1 && socB.wins === 0 && socB.friends.includes('Penjelajah07') && !socB.inDuel, 'Duel: menyerah sebelum soal ke-2 tidak dicatat sebagai kemenangan');
+
     adm.send({ type: 'admin', action: 'announce', text: 'Kumpul di Pos 3' });
     ok((await b.wait(type('announce'))).text === 'Kumpul di Pos 3', 'pengumuman diterima pemain');
 
@@ -722,6 +796,8 @@ async function adminProbe() {
     await sleep(1600);
     b.send({ type: 'chat', text: 'tes' });
     ok((await b.wait(type('notice'))).message.includes('dibisukan'), 'pemain yang dibisukan tidak bisa mengobrol');
+    b.send({ type: 'social', action: 'dm', id: pa.id, text: 'tes' });
+    ok(/dibisukan/.test((await b.wait(type('social-error'))).message), 'pemain yang dibisukan tidak bisa mengirim pesan pribadi');
 
     // ---------- Rekap Jawaban Siswa untuk guru (1.7) ----------
     const rkFiles = await Promise.all(['admin-rekap.js', 'xlsx.js', 'rekap-core.js'].map((f) => fetch(`http://localhost:${PORT}/${f}`).then((r) => r.status)));
@@ -764,6 +840,7 @@ async function adminProbe() {
     adm.send({ type: 'admin', action: 'export' });
     const exp = await adm.wait(type('admin-export'));
     ok(exp.data.players.length === 3 && exp.data.players.every((p) => !('passHash' in p) && !('sessions' in p)), 'ekspor tanpa kata sandi/sesi');
+    ok(Array.isArray(exp.data.dms) && exp.data.dms.length === 2, 'pesan pribadi ikut diekspor');
     ok(Array.isArray(exp.data.audit) && exp.data.audit.some((e) => e.action === 'admin-login') && exp.data.audit.some((e) => e.action === 'set-class-code'), 'jejak audit guru tercatat dan ikut diekspor');
 
     adm.send({ type: 'admin', action: 'reset-password', playerId: pa.id });

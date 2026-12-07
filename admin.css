@@ -56,3 +56,8 @@
 .admin-dialog .passport-record h2{font-size:15px}
 .admin-dialog p,.admin-dialog li{font-size:12px;line-height:1.5}
 @media(max-width:900px){.admin-stats{grid-template-columns:repeat(2,1fr)}.admin-grid{grid-template-columns:1fr}.post-toggles{grid-template-columns:repeat(2,1fr)}}
+/* Pesan pribadi & hadiah antarteman (2.1) */
+.admin-dms{height:280px}
+.admin-dms .empty{color:var(--muted)}
+.dm-gift{font-weight:700;color:#8a5a14}
+#dm-filter{width:100%;max-width:360px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);margin-bottom:8px;font:inherit}

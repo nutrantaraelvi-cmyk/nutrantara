@@ -117,6 +117,7 @@
         $('#admin-view').hidden = false;
         setConn('on', '● TERSAMBUNG SEBAGAI GURU');
         renderChat(m.chat || []);
+        dms = m.dms || []; renderDms();
         if (!mapLoop) { mapLoop = true; requestAnimationFrame(drawMap); }
         break;
       case 'admin-error':
@@ -139,6 +140,9 @@
       case 'boss': if (snapshot) { snapshot.boss = m.boss; renderBoss(); } break;
       case 'positions': m.list.forEach(([id, x, y]) => positions.set(id, { x, y })); break;
       case 'chat': appendChat(m.entry); break;
+      case 'dm': dms.push(m.entry); if (dms.length > 1000) dms.shift(); renderDms(); break;
+      case 'admin-dms': dms = m.list || []; renderDms(); break;
+      case 'dm-deleted': dms = dms.filter((e) => e.id !== m.id); renderDms(); break;
       case 'chat-cleared': renderChat([]); break;
       case 'chat-deleted': { const li = $(`#admin-chat [data-id="${CSS.escape(m.id)}"]`); if (li) li.remove(); break; }
       case 'admin-detail': showDetail(m.player); break;
@@ -179,6 +183,9 @@
     toggleBtn('#btn-shop', settings.shopOpen === false, '🛍 Buka Butik Nusantara', '🛍 Tutup Butik Nusantara');
     toggleBtn('#btn-rpg', settings.rpgVisible === false, '★ Tampilkan level & lencana', '★ Sembunyikan level & lencana');
     toggleBtn('#btn-music', settings.musicOn === false, '♪ Nyalakan musik siswa', '♪ Bisukan musik siswa');
+    toggleBtn('#btn-social', settings.socialOn === false, '👥 Nyalakan teman & hadiah', '👥 Matikan teman & hadiah');
+    toggleBtn('#btn-dm', settings.dmOn === false, '💬 Nyalakan pesan pribadi', '💬 Matikan pesan pribadi');
+    toggleBtn('#btn-duel', settings.duelOn === false, '🧠 Nyalakan duel Adu Fakta', '🧠 Matikan duel Adu Fakta');
     renderBoss();
 
     $('#post-toggles').innerHTML = MISSIONS.map((m) => {
@@ -325,6 +332,9 @@
   $('#btn-shop').addEventListener('click', () => command('set-shop', { value: snapshot.settings.shopOpen === false }));
   $('#btn-music').addEventListener('click', () => command('set-music', { value: snapshot.settings.musicOn === false }));
   $('#btn-rpg').addEventListener('click', () => command('set-rpg', { value: snapshot.settings.rpgVisible === false }));
+  $('#btn-social').addEventListener('click', () => command('set-social', { value: snapshot.settings.socialOn === false }));
+  $('#btn-dm').addEventListener('click', () => command('set-dm', { value: snapshot.settings.dmOn === false }));
+  $('#btn-duel').addEventListener('click', () => command('set-duel', { value: snapshot.settings.duelOn === false }));
   $('#btn-boss-start').addEventListener('click', () => { if (window.confirm('Mulai event Bos Mitos Gizi untuk semua siswa daring?')) command('boss-start', { minutes: Number($('#boss-minutes').value), level: $('#boss-level').value }); });
   $('#btn-boss-stop').addEventListener('click', () => { if (window.confirm('Hentikan event bos sekarang? Siswa tidak mendapat hadiah event.')) command('boss-stop'); });
   setInterval(() => { if (snapshot && snapshot.boss && snapshot.boss.state === 'active') renderBoss(); }, 1000);
@@ -357,6 +367,24 @@
   function renderChat(list) { const ol = $('#admin-chat'); ol.innerHTML = ''; list.forEach((e) => ol.append(chatItem(e))); ol.scrollTop = ol.scrollHeight; }
   function appendChat(e) { const ol = $('#admin-chat'); ol.append(chatItem(e)); ol.scrollTop = ol.scrollHeight; }
   $('#admin-chat').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (b) command('delete-chat', { id: b.dataset.del }); });
+
+  // ---------- Pesan pribadi & hadiah antarteman (2.1) ----------
+  let dms = [];
+  function renderDms() {
+    const q = $('#dm-filter').value.trim().toLocaleLowerCase('id');
+    const list = q ? dms.filter((e) => `${e.fromAlias} ${e.toAlias} ${e.text} ${e.gift ? e.gift.name : ''}`.toLocaleLowerCase('id').includes(q)) : dms;
+    const ol = $('#admin-dms');
+    const atBottom = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 30;
+    ol.innerHTML = list.slice(-400).map((e) => {
+      const when = new Date(e.at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const gift = e.gift ? `<span class="dm-gift">🎁 ${esc(e.gift.icon)} ${esc(e.gift.name)}</span> ` : '';
+      return `<li data-id="${esc(e.id)}"><span class="chat-time">${esc(when)}</span> <b>${esc(e.fromAlias)}</b> → <b>${esc(e.toAlias)}</b>: ${gift}${esc(e.text)} <button type="button" class="icon-button" data-del-dm="${esc(e.id)}" aria-label="Hapus pesan dari ${esc(e.fromAlias)}">×</button></li>`;
+    }).join('') || '<li class="empty">Belum ada pesan pribadi.</li>';
+    $('#dm-count').textContent = `${dms.length} PESAN`;
+    if (atBottom || !q) ol.scrollTop = ol.scrollHeight;
+  }
+  $('#dm-filter').addEventListener('input', renderDms);
+  $('#admin-dms').addEventListener('click', (e) => { const b = e.target.closest('[data-del-dm]'); if (b && confirm('Hapus pesan pribadi ini?')) command('delete-dm', { id: b.dataset.delDm }); });
 
   // ---------- Peta langsung ----------
 
@@ -450,7 +478,9 @@
     const keepRubric = dlg.open && fa && fa.dataset && fa.dataset.rubric;
     $('#detail-title').textContent = `DETAIL · ${p.alias.toUpperCase()} · ${p.score} POIN · ${p.seals}/6 SEGEL`;
     const sheet = `<div class="admin-controls"><button type="button" class="button button-primary admin-small" id="detail-sheet">📄 Lembar jawaban lengkap (bisa dicetak)</button></div>`;
-    $('#detail-body').innerHTML = `${sheet}${flags}${pjblDetail(p)}${posts}${shop}`;
+    const so = p.social;
+    const social = so ? `<article class="passport-record"><h2>Teman &amp; Adu Fakta</h2><p><b>Teman (${so.friends.length}):</b> ${so.friends.length ? so.friends.map(esc).join(', ') : '—'}</p><p><b>Hadiah diberikan:</b> ${so.gifts} · <b>Duel:</b> ${so.duels} (menang ${so.wins})${so.pending ? ` · <b>Permintaan menunggu:</b> ${so.pending}` : ''}</p></article>` : '';
+    $('#detail-body').innerHTML = `${sheet}${flags}${pjblDetail(p)}${posts}${shop}${social}`;
     $('#detail-sheet').addEventListener('click', () => { $('#detail-dialog').close(); if (window.NutraRekap) window.NutraRekap.focusStudent(p.id); });
     detailId = p.id;
     // Detail dimuat ulang setelah rubrik diubah: dialog sudah terbuka, jadi jangan showModal lagi (InvalidStateError di sebagian browser).

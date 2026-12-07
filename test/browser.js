@@ -317,6 +317,58 @@ async function waitServer() {
     ok(!(await evaluate('Boolean(document.querySelector("#prestasi-body .rpg-clamp"))')), 'Prestasi: pesan XP hanya tampil sekali');
     report('Prestasi');
 
+    // ---------- Sosial 2.1 (daring): teman, pesan pribadi, duel Adu Fakta lewat UI ----------
+    {
+      const reg = async (username) => (await fetch(`${BASE}/api/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: 'sosial12345', color: '#78f4bd' }) })).json();
+      const ra = await reg('SosialA');
+      const rb = await reg('SosialB');
+      // Siswa B = klien WebSocket dari Node; siswa A = peramban.
+      const bws = new WebSocket(`ws://localhost:${PORT}/ws`);
+      const binbox = [];
+      bws.on('message', (raw) => binbox.push(JSON.parse(raw)));
+      await new Promise((r) => bws.once('open', r));
+      const bsend = (m) => bws.send(JSON.stringify(m));
+      const bwait = async (pred, ms = 8000) => { const end = Date.now() + ms; while (Date.now() < end) { const i = binbox.findIndex(pred); if (i >= 0) return binbox.splice(i, 1)[0]; await sleep(100); } return null; };
+      bsend({ type: 'join', session: rb.token });
+      const wb = await bwait((m) => m.type === 'welcome');
+      await evaluate(`localStorage.setItem('nutrantara-session-v1', ${JSON.stringify(JSON.stringify({ token: ra.token, user: ra.user }))}), true`);
+      ok(await open(`${BASE}/play.html`), 'sosial: halaman main termuat dengan akun A');
+      await waitFor(visible('#tujuan-next'));
+      await evaluate('document.querySelector("#tujuan-next").click(), true');
+      ok(await waitFor('Boolean(window.NutraNet && NutraNet.online && document.querySelector("#lobby-social") && !document.querySelector("#lobby-social").hidden)', 20000), 'sosial: lobi daring menampilkan tombol 👥 Teman');
+      const idA = await evaluate('NutraNet.me.id');
+      bsend({ type: 'social', action: 'request', id: idA });
+      ok(await waitFor('Boolean(document.querySelector("#lobby-social .sc-count"))', 8000), 'sosial: permintaan pertemanan muncul sebagai penanda baru');
+      await evaluate('document.querySelector("#lobby-social").click(), true');
+      ok(await waitFor('Boolean(document.querySelector(\'#sc-panel:not([hidden]) [data-sc="accept"]\'))', 5000), 'sosial: panel Teman terbuka dengan tombol Terima');
+      await evaluate('document.querySelector(\'[data-sc="accept"]\').click(), true');
+      ok(Boolean(await bwait((m) => m.type === 'social' && m.friends.some((f) => f.id === idA))), 'sosial: menerima lewat UI membuat keduanya berteman');
+      bsend({ type: 'social', action: 'dm', id: idA, text: 'Halo dari B!' });
+      ok(await waitFor('Boolean(document.querySelector(\'[data-sc-open="chat"] .sc-count\'))', 5000), 'sosial: pesan pribadi baru diberi penanda');
+      await evaluate('document.querySelector(\'[data-sc-open="chat"]\').click(), true');
+      ok(await waitFor('(() => { const c = document.querySelector("#sc-chat"); return c && c.textContent.includes("Halo dari B!") && document.querySelector(".sc-watch").textContent.includes("dibaca guru"); })()', 5000), 'sosial: percakapan tampil beserta pemberitahuan bahwa guru dapat membaca');
+      await evaluate(`(() => { document.querySelector('#sc-text').value = 'Halo juga!'; document.querySelector('#sc-send').requestSubmit(); return true; })()`);
+      ok(Boolean(await bwait((m) => m.type === 'dm' && m.entry.text === 'Halo juga!')), 'sosial: balasan dari UI sampai ke teman');
+      if (process.env.NUTRANTARA_SHOTS) fs.writeFileSync(path.join(process.env.NUTRANTARA_SHOTS, 'sosial-pesan.png'), Buffer.from((await s('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+      await evaluate('document.querySelector("#sc-close").click(), true');
+      bsend({ type: 'duel', action: 'invite', id: idA });
+      ok(await waitFor('Boolean(document.querySelector(\'.sc-invite [data-inv="accept"]\'))', 5000), 'duel: kartu tantangan tampil');
+      await evaluate('document.querySelector(\'.sc-invite [data-inv="accept"]\').click(), true');
+      const q1 = await bwait((m) => m.type === 'duel' && m.duel.state === 'question' && m.duel.round === 1, 10000);
+      ok(Boolean(q1) && await waitFor('(() => { const b = document.querySelector(\'#sc-duel:not([hidden]) [data-duel="fakta"]\'); return b && !b.disabled; })()', 6000), 'duel: soal pertama tampil, tombol MITOS/FAKTA aktif setelah jeda baca');
+      if (q1) bsend({ type: 'duel', action: 'answer', round: 1, a: 'mitos' });
+      await evaluate('document.querySelector(\'[data-duel="fakta"]\').click(), true');
+      ok(await waitFor('Boolean(document.querySelector("#sc-duel .boss-result"))', 6000), 'duel: pembahasan tampil setelah keduanya menjawab');
+      if (process.env.NUTRANTARA_SHOTS) fs.writeFileSync(path.join(process.env.NUTRANTARA_SHOTS, 'sosial-duel.png'), Buffer.from((await s('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+      await evaluate('window.confirm = () => true, document.querySelector(\'[data-duel-end="leave"]\').click(), true');
+      ok(await waitFor('(() => { const e = document.querySelector("#sc-duel .boss-end"); return e && e.textContent.includes("menyerah"); })()', 6000), 'duel: menyerah mengakhiri duel dan hasilnya tampil');
+      await evaluate('document.querySelector(\'[data-duel-end="close"]\').click(), true');
+      ok(!(await evaluate(visible('#sc-duel'))), 'duel: panel hasil bisa ditutup');
+      bws.close();
+      void wb;
+      report('sosial & duel');
+    }
+
     // ---------- Panel guru ----------
     ok(await open(`${BASE}/admin.html`), 'panel guru termuat');
     ok(await waitFor('Boolean(document.querySelector("input[type=password]"))'), 'panel guru: kolom PIN tampil');
@@ -324,6 +376,7 @@ async function waitServer() {
     await fetch(`${BASE}/api/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'SiswaUji01', password: 'ujibrowser123', color: '#ffd17c' }) });
     await evaluate(`(() => { document.querySelector('#pin').value = ${JSON.stringify(PIN)}; document.querySelector('#login-form').requestSubmit(); return true; })()`);
     ok(await waitFor(visible('#rk-load'), 10000), 'panel guru: masuk dengan PIN, tombol Muat rekap tampil');
+    ok(await waitFor('(() => { const l = document.querySelector("#admin-dms"); return l && l.textContent.includes("Halo dari B!") && l.textContent.includes("SosialB") && /duel/i.test(document.querySelector("#btn-duel").textContent); })()', 5000), 'panel guru: pesan pribadi siswa terbaca dan tombol saklar sosial tampil');
     await evaluate('document.querySelector("#rk-load").click(), true');
     const rk = await waitFor('(() => { const t = document.querySelector("#rk-table"); return t && t.rows.length > 1 && t.textContent; })()', 15000);
     ok(Boolean(rk) && /SiswaUji01/.test(rk) && /pos dikerjakan/i.test(rk), 'Rekap guru: Ringkasan nilai memuat siswa dan kolom nilai pos dikerjakan');
