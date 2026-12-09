@@ -14,7 +14,13 @@ const SHOP = window.NUTRANTARA_SHOP;
 const game = window.NutraGame;
 const net = window.NutraNet;
 const $ = (s, el = document) => el.querySelector(s);
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- Lemari ----------
@@ -23,7 +29,10 @@ const blank = () => ({ owned: [], wear: { ...SHOP.defaults }, spent: 0 });
 /** Sama dengan wardrobeOf di server: hanya barang katalog, pakaian tiap slot selalu sah. */
 function normalize(w) {
   const src = w && typeof w === 'object' ? w : {};
-  const owned = [...new Set((Array.isArray(src.owned) ? src.owned : []).filter((id) => { const it = SHOP.byId(id); return it && !it.bawaan; }))];
+  const owned = [...new Set((Array.isArray(src.owned) ? src.owned : []).filter((id) => {
+    const it = SHOP.byId(id);
+    return it && !it.bawaan;
+  }))];
   const wear = {};
   SHOP.slots.forEach((s) => {
     const id = src.wear && src.wear[s.id];
@@ -65,7 +74,9 @@ let confirming = null;
 function waitServer(id) {
   pending = id;
   clearTimeout(pendingTimer);
-  pendingTimer = setTimeout(() => { if (pending) { pending = null; render(); game.showToast('Server belum menjawab. Coba lagi sebentar lagi.'); } }, 6000);
+  pendingTimer = setTimeout(() => {
+    if (pending) { pending = null; render(); game.showToast('Server belum menjawab. Coba lagi sebentar lagi.'); }
+  }, 6000);
 }
 
 function buy(id) {
@@ -132,7 +143,10 @@ const previewWear = () => {
   if (it) wearing[it.slot] = it.id;
   return wearing;
 };
-const swatchStyle = (id) => { const s = swatchOf(id); return s.image ? `background-image:url(${s.image})` : `background:linear-gradient(135deg, ${s.colors.join(', ')})`; };
+const swatchStyle = (id) => {
+  const s = swatchOf(id);
+  return s.image ? `background-image:url(${s.image})` : `background:linear-gradient(135deg, ${s.colors.join(', ')})`;
+};
 
 function card(it, w, bal, open) {
   const owned = it.bawaan || w.owned.includes(it.id);
@@ -147,7 +161,9 @@ function card(it, w, bal, open) {
       actions += `<button type="button" class="button button-primary" data-confirm="${it.id}">Ya, beli (${it.price} poin)</button><button type="button" class="button button-secondary" data-cancel>Batal</button>`;
     } else {
       const why = !open ? 'Toko ditutup' : bal < it.price ? `Kurang ${it.price - bal} poin` : '';
-      actions += `<button type="button" class="button button-primary" data-buy="${it.id}"${why || pending ? ' disabled' : ''}>${pending === it.id ? 'Menunggu server…' : why || `Beli · ${it.price} poin`}</button>`;
+      actions += `<button type="button" class="button button-primary" data-buy="${it.id}"${why || pending ? ' disabled' : ''}>${pending === it.id
+          ? 'Menunggu server…'
+          : why || `Beli · ${it.price} poin`}</button>`;
     }
   }
   return `<article class="shop-card${worn ? ' worn' : ''}${owned ? ' owned' : ''}${trying ? ' trying' : ''}">
@@ -166,7 +182,9 @@ function render() {
   if (!screen || screen.hidden) return;
   const w = wardrobe(); const bal = balance(); const open = shopOpen();
   const waiting = online() && !net.wardrobe;
-  $('#shop-wallet').innerHTML = `<span class="shop-wallet-label">Saldo toko</span><b>${bal} <small>poin</small></b><span class="shop-wallet-note">Diperoleh ${earned()} · dibelanjakan ${w.spent}</span>${open ? '' : '<em>🔒 Toko sedang ditutup guru. Busana milikmu tetap bisa dipakai.</em>'}`;
+  $('#shop-wallet').innerHTML = `<span class="shop-wallet-label">Saldo toko</span><b>${bal} <small>poin</small></b><span class="shop-wallet-note">Diperoleh ${earned()} · dibelanjakan ${w.spent}</span>${open
+      ? ''
+      : '<em>🔒 Toko sedang ditutup guru. Busana milikmu tetap bisa dipakai.</em>'}`;
   $('#shop-tabs').innerHTML = SHOP.slots.map((s) => {
     const items = SHOP.items.filter((it) => it.slot === s.id && !it.bawaan);
     const have = items.filter((it) => w.owned.includes(it.id)).length;
@@ -177,7 +195,9 @@ function render() {
     : SHOP.items.filter((it) => it.slot === slot).map((it) => card(it, w, bal, open)).join('');
   const pw = previewWear();
   const tried = preview && SHOP.byId(preview);
-  $('#shop-preview-note').innerHTML = `${tried ? `<b>Sedang mencoba:</b> ${esc(tried.name)} <button type="button" class="link-button" data-untry>Lepas pratinjau</button><br>` : ''}<span class="shop-wearing">${SHOP.slots.map((s) => `${esc(s.name)}: <b>${esc(SHOP.byId(pw[s.id]).name)}</b>`).join(' · ')}</span>`;
+  $('#shop-preview-note').innerHTML = `${tried
+      ? `<b>Sedang mencoba:</b> ${esc(tried.name)} <button type="button" class="link-button" data-untry>Lepas pratinjau</button><br>`
+      : ''}<span class="shop-wearing">${SHOP.slots.map((s) => `${esc(s.name)}: <b>${esc(SHOP.byId(pw[s.id]).name)}</b>`).join(' · ')}</span>`;
   if (pv) applyOutfit(pv.explorer, pw);
 }
 
@@ -186,10 +206,22 @@ if (screen) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.slot) { slot = b.dataset.slot; confirming = null; render(); return; }
-    if (b.dataset.try) { preview = preview === b.dataset.try ? null : b.dataset.try; if (pv && preview) pv.explorer.userData.emote('wave'); render(); return; }
+    if (b.dataset.try) {
+      preview = preview === b.dataset.try ? null : b.dataset.try;
+      if (pv && preview) pv.explorer.userData.emote('wave');
+      render();
+      return;
+    }
     if (b.hasAttribute('data-untry')) { preview = null; render(); return; }
     if (b.dataset.wear) { wear(b.dataset.wear); return; }
-    if (b.dataset.buy) { confirming = b.dataset.buy; preview = b.dataset.buy; render(); const yes = screen.querySelector('[data-confirm]'); if (yes) yes.focus(); return; }
+    if (b.dataset.buy) {
+      confirming = b.dataset.buy;
+      preview = b.dataset.buy;
+      render();
+      const yes = screen.querySelector('[data-confirm]');
+      if (yes) yes.focus();
+      return;
+    }
     if (b.dataset.confirm) { buy(b.dataset.confirm); return; }
     if (b.hasAttribute('data-cancel')) { confirming = null; render(); }
   });
@@ -199,7 +231,10 @@ if (screen) {
 let pv = null;
 function playerColor() {
   if (net && net.me && net.me.color) return net.me.color;
-  try { const g = JSON.parse(localStorage.getItem('nutrantara-guest-v1')); if (g && g.color) return g.color; } catch { /* abaikan */ }
+  try {
+    const g = JSON.parse(localStorage.getItem('nutrantara-guest-v1'));
+    if (g && g.color) return g.color;
+  } catch { /* abaikan */ }
   return PALETTE.cyan;
 }
 function startPreview() {
@@ -214,7 +249,9 @@ function startPreview() {
   let renderer = null;
   if (window.NUTRA_WORLD_MODE !== '2d') {
     wrap.append(canvas);
-    try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { renderer = null; canvas.remove(); }
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    } catch { renderer = null; canvas.remove(); }
   }
   fallback.hidden = Boolean(renderer);
   if (!renderer) return;
@@ -225,7 +262,10 @@ function startPreview() {
   const sun = new THREE.DirectionalLight('#ffe9b8', 2.2);
   sun.position.set(-2, 4, 3);
   scene.add(sun);
-  const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1, 0.16, 40), new THREE.MeshToonMaterial({ color: '#f6e3b8' }));
+  const stand = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.9, 1, 0.16, 40),
+    new THREE.MeshToonMaterial({ color: '#f6e3b8' })
+  );
   stand.position.y = -0.08;
   scene.add(stand);
   const explorer = createExplorer(playerColor());
@@ -237,18 +277,31 @@ function startPreview() {
   explorer.userData.setColor(playerColor());
   applyOutfit(explorer, previewWear());
   const onDown = (e) => { pv.drag = e.clientX; canvas.setPointerCapture(e.pointerId); };
-  const onMove = (e) => { if (pv && pv.drag !== null) { pv.yaw += (e.clientX - pv.drag) * 0.012; pv.drag = e.clientX; } };
+  const onMove = (e) => {
+    if (pv && pv.drag !== null) { pv.yaw += (e.clientX - pv.drag) * 0.012; pv.drag = e.clientX; }
+  };
   const onUp = () => { if (pv) pv.drag = null; };
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
-  pv.cleanup = () => { canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); };
+  pv.cleanup = () => {
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp);
+  };
   const loop = () => {
     if (!pv) return;
     pv.raf = requestAnimationFrame(loop);
     const now = performance.now(); const dt = Math.min(0.05, (now - pv.last) / 1000); pv.last = now;
     const w = canvas.clientWidth; const h = canvas.clientHeight;
-    if (w && h && (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio()))) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    if (w
+        && h
+        && (canvas.width !== Math.round(w * renderer.getPixelRatio())
+            || canvas.height !== Math.round(h * renderer.getPixelRatio()))) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
     if (pv.drag === null && !reduceMotion()) pv.yaw += dt * 0.35;
     explorer.rotation.y = pv.yaw;
     explorer.userData.animate(dt, { speed: 0 });
@@ -269,7 +322,9 @@ function stopPreview() {
 document.addEventListener('nutra:screen', (e) => {
   if (e.detail === 'shop') { confirming = null; startPreview(); render(); } else stopPreview();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && confirming && screen && !screen.hidden) { confirming = null; render(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && confirming && screen && !screen.hidden) { confirming = null; render(); }
+});
 
 /** Dipakai world3d.js & app.js untuk busana penjelajah sendiri. */
 window.NutraShop = {

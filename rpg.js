@@ -10,14 +10,25 @@
   const game = window.NutraGame;
   if (!R || !game) return;
   const $ = (s, r = document) => r.querySelector(s);
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
   const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const online = () => Boolean(net && net.online);
   const visible = () => !online() || !net.settings || net.settings.rpgVisible !== false;
 
   // ---------- Ringkasan RPG ----------
   const aliasKey = () => (game.state.alias || '').toLocaleLowerCase('id');
-  const readList = (key) => { try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v.filter(Number.isInteger) : []; } catch { return []; } };
+  const readList = (key) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key));
+      return Array.isArray(v) ? v.filter(Number.isInteger) : [];
+    } catch { return []; }
+  };
   const shardsLocal = () => readList(`nutrantara-shards-v1:${aliasKey()}`);
   const islandsLocal = () => readList(`nutrantara-pulau-v1:${aliasKey()}`);
 
@@ -27,7 +38,13 @@
     try { pjbl = window.NutraPjbl ? window.NutraPjbl.summary().total : 0; } catch { pjbl = 0; }
     const owned = window.NutraShop && Number.isFinite(window.NutraShop.owned) ? window.NutraShop.owned : 0;
     const kampung = window.NutraKampung ? window.NutraKampung.facts() : {};
-    return R.compute(R.factsFrom(game.state, { shards: shardsLocal().length, islands: islandsLocal().length, owned, pjbl, ...kampung }));
+    return R.compute(R.factsFrom(game.state, {
+      shards: shardsLocal().length,
+      islands: islandsLocal().length,
+      owned,
+      pjbl,
+      ...kampung
+    }));
   }
   const current = () => (online() ? net.rpg : localView());
 
@@ -89,7 +106,10 @@
     const music = window.NutraMusic;
     if (after.level > before.level) { levelUp(after); if (music) music.sting('naik'); }
     const had = new Set(before.badges);
-    if (music && after.level <= before.level && after.badges.some((id) => !had.has(id))) setTimeout(() => music.sting('lencana'), 400);
+    if (music && after.level <= before.level && after.badges.some((id) => !had.has(id))) setTimeout(
+      () => music.sting('lencana'),
+      400
+    );
     after.badges.filter((id) => !had.has(id)).forEach((id, i) => {
       const b = R.badge(id);
       if (b) setTimeout(() => toast(b.icon, `Lencana baru: ${b.name}`, b.desc), 400 + i * 700);
@@ -135,7 +155,9 @@
     if (!v) return;
     box.innerHTML = `<div class="rpg-lobby-head"><b>Lv ${v.level}</b><span>${esc(v.title)}</span><em>${v.badges.length}/${R.BADGES.length} lencana</em></div>
       <div class="rpg-bar" role="progressbar" aria-label="XP menuju level berikutnya" aria-valuemin="0" aria-valuemax="${v.need}" aria-valuenow="${v.into}"><i style="width:${v.pct}%"></i></div>
-      <small>${v.level >= R.MAX_LEVEL ? `${v.xp} XP · level tertinggi` : `${v.into}/${v.need} XP menuju Lv ${v.level + 1}`}</small>`;
+      <small>${v.level >= R.MAX_LEVEL
+          ? `${v.xp} XP · level tertinggi`
+          : `${v.into}/${v.need} XP menuju Lv ${v.level + 1}`}</small>`;
   }
   // Pesan sekali: XP bisa turun karena bintang lama Gerbang Pilah/Menara Siaran dihitung ulang (utang #10).
   const clampKey = () => `nutrantara-rpg-jepit-v1:${aliasKey()}`;
@@ -144,7 +166,10 @@
     const lost = (v.facts && v.facts.clampedXp) || 0;
     if (!lost || !game.state.alias) return '';
     if (!clampOpen) {
-      try { if (localStorage.getItem(clampKey())) return ''; localStorage.setItem(clampKey(), String(lost)); } catch { return ''; }
+      try {
+        if (localStorage.getItem(clampKey())) return '';
+        localStorage.setItem(clampKey(), String(lost));
+      } catch { return ''; }
       clampOpen = true;
     }
     return `<section class="rpg-card rpg-clamp" role="status" aria-label="Pemberitahuan perhitungan XP">
@@ -158,7 +183,10 @@
     if (!body) return;
     const v = view || current();
     if (!v) { body.innerHTML = '<p class="panel-subtitle">Memuat prestasi…</p>'; return; }
-    if (!visible()) { body.innerHTML = '<p class="panel-subtitle">Guru sedang menyembunyikan level dan lencana. Skor dan progresmu tetap aman.</p>'; return; }
+    if (!visible()) {
+      body.innerHTML = '<p class="panel-subtitle">Guru sedang menyembunyikan level dan lencana. Skor dan progresmu tetap aman.</p>';
+      return;
+    }
     const earned = new Set(v.badges);
     const nextTitle = R.TITLES.find(([lv]) => lv > v.level);
     const groups = [...new Set(R.BADGES.map((b) => b.group))];
@@ -170,22 +198,42 @@
           <p class="lobby-kicker">GELAR PENJELAJAH</p>
           <h2>${esc(v.title)}</h2>
           <div class="rpg-bar big" role="progressbar" aria-label="XP menuju level berikutnya" aria-valuemin="0" aria-valuemax="${v.need}" aria-valuenow="${v.into}"><i style="width:${v.pct}%"></i></div>
-          <p>${v.level >= R.MAX_LEVEL ? 'Level tertinggi tercapai!' : `<b>${v.into}/${v.need} XP</b> menuju Lv ${v.level + 1}`} · total ${v.xp} XP${nextTitle ? ` · gelar berikutnya “${esc(nextTitle[1])}” di Lv ${nextTitle[0]}` : ''}</p>
+          <p>${v.level >= R.MAX_LEVEL
+              ? 'Level tertinggi tercapai!'
+              : `<b>${v.into}/${v.need} XP</b> menuju Lv ${v.level + 1}`} · total ${v.xp} XP${nextTitle
+                  ? ` · gelar berikutnya “${esc(nextTitle[1])}” di Lv ${nextTitle[0]}`
+                  : ''}</p>
         </div>
-        <div class="rpg-hero-stats">${stat(`${v.badges.length}/${R.BADGES.length}`, 'lencana')}${stat(`${v.facts.sealed}/6`, 'segel')}${stat(v.facts.starTotal, 'bintang ★')}${stat(`${v.facts.shards}/${R.SHARD_GOAL}`, 'kepingan')}</div>
+        <div class="rpg-hero-stats">${stat(
+          `${v.badges.length}/${R.BADGES.length}`,
+          'lencana'
+        )}${stat(`${v.facts.sealed}/6`, 'segel')}${stat(v.facts.starTotal, 'bintang ★')}${stat(
+          `${v.facts.shards}/${R.SHARD_GOAL}`,
+          'kepingan'
+        )}</div>
       </div>
       ${clampNotice(v)}
       <div class="rpg-cols">
         <section class="rpg-card" aria-labelledby="rpg-xp-title"><h3 id="rpg-xp-title">Sumber XP</h3>
-          ${v.parts.length ? `<table class="rpg-table"><tbody>${v.parts.map((p) => `<tr><th>${esc(p.label)}</th><td>+${p.xp} XP</td></tr>`).join('')}</tbody></table>` : '<p class="field-hint">Belum ada XP. Pindai terminal, jawab Papan Laporan, dan kumpulkan kepingan arsip!</p>'}
+          ${v.parts.length
+              ? `<table class="rpg-table"><tbody>${v.parts.map((p) => `<tr><th>${esc(p.label)}</th><td>+${p.xp} XP</td></tr>`).join('')}</tbody></table>`
+              : '<p class="field-hint">Belum ada XP. Pindai terminal, jawab Papan Laporan, dan kumpulkan kepingan arsip!</p>'}
           <p class="field-hint">XP dihitung ulang dari kegiatan belajarmu. Skor rapor (maks. 420) dan poin Butik tidak berubah.</p></section>
         <section class="rpg-card" aria-labelledby="rpg-title-title"><h3 id="rpg-title-title">Tangga gelar</h3>
-          <ol class="rpg-ladder">${R.TITLES.map(([lv, name]) => `<li class="${v.level >= lv ? 'on' : ''}"><span>Lv ${lv}</span><b>${esc(name)}</b><em>${v.level >= lv ? '✓' : '○'}</em></li>`).join('')}</ol></section>
+          <ol class="rpg-ladder">${R.TITLES.map(([
+            lv,
+            name
+          ]) => `<li class="${v.level >= lv ? 'on' : ''}"><span>Lv ${lv}</span><b>${esc(name)}</b><em>${v.level >= lv ? '✓' : '○'}</em></li>`).join('')}</ol></section>
       </div>
-      ${groups.map((g) => `<section class="rpg-card" aria-label="Lencana ${esc(g)}"><h3>${esc(g)}</h3><div class="rpg-badges">${R.BADGES.filter((b) => b.group === g).map((b) => { const on = earned.has(b.id); return `<div class="rpg-badge ${on ? 'on' : 'off'}"><span class="ico" aria-hidden="true">${on ? b.icon : '🔒'}</span><b>${esc(b.name)}</b><small>${esc(b.desc)}</small><em>${on ? '✓ Diraih' : 'Belum diraih'}</em></div>`; }).join('')}</div></section>`).join('')}`;
+      ${groups.map((g) => `<section class="rpg-card" aria-label="Lencana ${esc(g)}"><h3>${esc(g)}</h3><div class="rpg-badges">${R.BADGES.filter((b) => b.group === g).map((b) => {
+        const on = earned.has(b.id);
+        return `<div class="rpg-badge ${on ? 'on' : 'off'}"><span class="ico" aria-hidden="true">${on ? b.icon : '🔒'}</span><b>${esc(b.name)}</b><small>${esc(b.desc)}</small><em>${on ? '✓ Diraih' : 'Belum diraih'}</em></div>`;
+      }).join('')}</div></section>`).join('')}`;
   }
 
-  document.addEventListener('nutra:screen', (e) => { if (e.detail === 'prestasi') renderScreen(); else clampOpen = false; });
+  document.addEventListener('nutra:screen', (e) => {
+    if (e.detail === 'prestasi') renderScreen(); else clampOpen = false;
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-clamp-ok]');
     if (!b) return;
@@ -230,14 +278,19 @@
   document.body.append(bossLayer);
   const panel = $('#boss-panel');
   // Tombol di panel tidak boleh menggerakkan penjelajah (W A S D, spasi) di dunia 3D.
-  panel.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); else { e.stopPropagation(); closePanel(); } });
+  panel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') e.stopPropagation(); else { e.stopPropagation(); closePanel(); }
+  });
 
   let q = null; // { id, text } soal aktif
   let result = null; // hasil jawaban terakhir
   let readyAt = 0;
   let tickTimer = null;
   const bossState = () => (online() ? net.boss : { state: 'idle' });
-  const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+  const mmss = (ms) => {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  };
 
   function renderBoss() {
     const b = bossState();
@@ -248,18 +301,37 @@
     if (!show) { if (!panel.hidden) closePanel(); return; }
     const active = b.state === 'active';
     const pct = b.maxHp ? Math.round((b.hp / b.maxHp) * 100) : 0;
-    $('#boss-name').textContent = active ? `⚔ ${b.name}` : b.state === 'won' ? `✦ ${b.name} dikalahkan!` : b.state === 'lost' ? `${b.name} kabur… waktu habis` : `${b.name}: event dihentikan guru`;
+    $('#boss-name').textContent = active
+        ? `⚔ ${b.name}`
+        : b.state === 'won'
+            ? `✦ ${b.name} dikalahkan!`
+            : b.state === 'lost' ? `${b.name} kabur… waktu habis` : `${b.name}: event dihentikan guru`;
     const hp = $('#boss-hp');
     hp.setAttribute('aria-valuemax', String(b.maxHp || 0));
     hp.setAttribute('aria-valuenow', String(b.hp || 0));
     hp.querySelector('i').style.width = `${pct}%`;
     hp.querySelector('span').textContent = `HP ${b.hp}/${b.maxHp}`;
-    const last = b.last ? ` · ${b.last.correct ? `💥 ${b.last.alias} −${b.last.dmg}` : `😈 ${b.last.alias} terkecoh mitos (+3 HP)`}` : '';
-    $('#boss-meta').textContent = active ? `⏱ ${mmss(b.endsAt - Date.now())} · ${b.players} penjelajah ikut${last}` : b.state === 'won' ? `Pukulan pamungkas: ${b.final || '—'} · ${b.players} penjelajah ikut · ${b.answers} jawaban` : `${b.players} penjelajah ikut · ${b.answers} jawaban`;
+    const last = b.last
+        ? ` · ${b.last.correct ? `💥 ${b.last.alias} −${b.last.dmg}` : `😈 ${b.last.alias} terkecoh mitos (+3 HP)`}`
+        : '';
+    $('#boss-meta').textContent = active
+        ? `⏱ ${mmss(b.endsAt - Date.now())} · ${b.players} penjelajah ikut${last}`
+        : b.state === 'won'
+            ? `Pukulan pamungkas: ${b.final || '—'} · ${b.players} penjelajah ikut · ${b.answers} jawaban`
+            : `${b.players} penjelajah ikut · ${b.answers} jawaban`;
     $('#boss-go').hidden = !active;
     bar.classList.toggle('won', b.state === 'won');
     if (!panel.hidden) renderPanel();
-    if (active && !tickTimer) tickTimer = setInterval(() => { if (bossState().state === 'active') { const bb = bossState(); $('#boss-meta').textContent = `⏱ ${mmss(bb.endsAt - Date.now())} · ${bb.players} penjelajah ikut${bb.last ? ` · ${bb.last.correct ? `💥 ${bb.last.alias} −${bb.last.dmg}` : `😈 ${bb.last.alias} terkecoh mitos (+3 HP)`}` : ''}`; } else { clearInterval(tickTimer); tickTimer = null; } }, 1000);
+    if (active && !tickTimer) tickTimer = setInterval(() => {
+      if (bossState().state === 'active') {
+        const bb = bossState();
+        $('#boss-meta').textContent = `⏱ ${mmss(bb.endsAt - Date.now())} · ${bb.players} penjelajah ikut${bb.last
+            ? ` · ${bb.last.correct
+                ? `💥 ${bb.last.alias} −${bb.last.dmg}`
+                : `😈 ${bb.last.alias} terkecoh mitos (+3 HP)`}`
+            : ''}`;
+      } else { clearInterval(tickTimer); tickTimer = null; }
+    }, 1000);
   }
 
   function openPanel() {
@@ -268,7 +340,10 @@
     panel.hidden = false;
     if (!q && !result) net.bossAct({ action: 'next' });
     renderPanel();
-    setTimeout(() => { const f = panel.querySelector('.boss-answer:not([disabled]), .boss-next, .holo-close'); if (f) f.focus(); }, 60);
+    setTimeout(() => {
+      const f = panel.querySelector('.boss-answer:not([disabled]), .boss-next, .holo-close');
+      if (f) f.focus();
+    }, 60);
   }
   function closePanel() { panel.hidden = true; const go = $('#boss-go'); if (go && !go.hidden) go.focus(); }
 
@@ -276,17 +351,26 @@
     const b = bossState();
     $('#boss-panel-title').textContent = b.name || 'Bos Mitos Gizi';
     const taunts = b.taunts || [];
-    $('#boss-taunt').textContent = b.state === 'active' && taunts.length ? `“${taunts[Math.floor(Date.now() / 6000) % taunts.length]}”` : '';
+    $('#boss-taunt').textContent = b.state === 'active' && taunts.length
+        ? `“${taunts[Math.floor(Date.now() / 6000) % taunts.length]}”`
+        : '';
     const box = $('#boss-q');
     if (b.state !== 'active') {
-      box.innerHTML = b.state === 'won' ? `<div class="boss-end won"><b>✦ Raksasa Hoaks Gizi dikalahkan!</b><span>Pukulan pamungkas: ${esc(b.final || '—')}. Semua peserta mendapat XP dan lencana Pemburu Hoaks.</span></div>` : '<div class="boss-end"><b>Event selesai.</b><span>Tunggu event berikutnya dari guru.</span></div>';
+      box.innerHTML = b.state === 'won'
+          ? `<div class="boss-end won"><b>✦ Raksasa Hoaks Gizi dikalahkan!</b><span>Pukulan pamungkas: ${esc(b.final || '—')}. Semua peserta mendapat XP dan lencana Pemburu Hoaks.</span></div>`
+          : '<div class="boss-end"><b>Event selesai.</b><span>Tunggu event berikutnya dari guru.</span></div>';
     } else if (result) {
       box.innerHTML = `<div class="boss-result ${result.correct ? 'ok' : 'no'}" role="status">
         <b>${result.correct ? `✓ Tepat! −${result.dmg} HP` : '✗ Terkecoh mitos! Bos pulih 3 HP'}</b>
         <span>Jawabannya: <strong>${result.answer === 'mitos' ? 'MITOS' : 'FAKTA'}</strong>. ${esc(result.explain)}</span>
         ${result.streak >= 2 ? `<em>🔥 Combo ×${result.streak}</em>` : ''}</div>
         <button type="button" class="button button-primary boss-next">Soal berikutnya ↗</button>`;
-      box.querySelector('.boss-next').addEventListener('click', () => { result = null; q = null; net.bossAct({ action: 'next' }); renderPanel(); });
+      box.querySelector('.boss-next').addEventListener('click', () => {
+        result = null;
+        q = null;
+        net.bossAct({ action: 'next' });
+        renderPanel();
+      });
     } else if (q) {
       const wait = Math.max(0, readyAt - Date.now());
       box.innerHTML = `<p class="boss-statement">“${esc(q.text)}”</p>
@@ -296,10 +380,14 @@
         box.querySelectorAll('.boss-answer').forEach((x) => { x.disabled = true; });
         net.bossAct({ action: 'answer', id: q.id, a: btn.dataset.a });
       }));
-      if (wait) setTimeout(() => { if (!panel.hidden && q) { renderPanel(); const f = panel.querySelector('.boss-answer'); if (f) f.focus(); } }, wait + 20);
+      if (wait) setTimeout(() => {
+        if (!panel.hidden && q) { renderPanel(); const f = panel.querySelector('.boss-answer'); if (f) f.focus(); }
+      }, wait + 20);
     } else box.innerHTML = '<p class="boss-hint">Mengambil soal…</p>';
     const top = b.top || [];
-    $('#boss-top').innerHTML = top.length ? `<p class="lobby-kicker">PENYERANG TERBAIK</p><ol>${top.map((t) => `<li><b>${esc(t.alias)}</b><span>${t.dmg} kerusakan</span></li>`).join('')}</ol>` : '';
+    $('#boss-top').innerHTML = top.length ? `<p class="lobby-kicker">PENYERANG TERBAIK</p><ol>${top.map(
+      (t) => `<li><b>${esc(t.alias)}</b><span>${t.dmg} kerusakan</span></li>`
+    ).join('')}</ol>` : '';
   }
 
   $('#boss-go').addEventListener('click', openPanel);
@@ -309,13 +397,24 @@
       if (!b || b.state !== 'active') { q = null; result = null; }
       renderBoss();
     });
-    net.on('boss-q', (m) => { q = m.q; result = null; readyAt = Date.now() + 1300; if (!panel.hidden) { renderPanel(); } });
-    net.on('boss-result', (m) => { result = m; if (m && m.correct === false && window.NutraMusic) window.NutraMusic.sting('salah'); q = null; if (!panel.hidden) { renderPanel(); const f = panel.querySelector('.boss-next'); if (f) f.focus(); } });
+    net.on('boss-q', (m) => {
+      q = m.q;
+      result = null;
+      readyAt = Date.now() + 1300;
+      if (!panel.hidden) { renderPanel(); }
+    });
+    net.on('boss-result', (m) => {
+      result = m;
+      if (m && m.correct === false && window.NutraMusic) window.NutraMusic.sting('salah');
+      q = null;
+      if (!panel.hidden) { renderPanel(); const f = panel.querySelector('.boss-next'); if (f) f.focus(); }
+    });
     net.on('boss-error', (m) => {
       if (/Baca dulu/.test(m.message)) { readyAt = Date.now() + 600; renderPanel(); return; }
       if (/sudah dijawab/.test(m.message)) { q = null; result = null; net.bossAct({ action: 'next' }); return; }
       game.showToast(m.message);
-      // Galat lain (mis. permainan dijeda guru): tombol jawaban yang tadi dinonaktifkan dihidupkan lagi agar bisa dicoba ulang.
+      // Galat lain (mis. permainan dijeda guru): tombol jawaban yang tadi dinonaktifkan dihidupkan lagi agar bisa
+      // dicoba ulang.
       if (!panel.hidden) renderPanel();
     });
     net.on('status', renderBoss);

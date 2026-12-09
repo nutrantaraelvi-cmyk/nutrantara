@@ -24,12 +24,72 @@
     { id: 4, kind: 'post', name: 'Kota Terapung', cx: 31400, cy: 5200, rx: PRX, ry: PRY },
     { id: 5, kind: 'post', name: 'Studio Iklan', cx: 32100, cy: 12500, rx: PRX, ry: PRY },
     { id: 6, kind: 'post', name: 'Dapur Juara', cx: 28400, cy: 19300, rx: PRX, ry: PRY },
-    { id: 7, kind: 'wild', zone: true, name: 'Bukit Sawah Terasering', cx: C.x + 4800, cy: C.y - 1200, rx: 224, ry: 148, desc: 'Sawah bertingkat yang bisa didaki sampai gubuk di puncak. Padi adalah sumber karbohidrat utama di banyak daerah Indonesia.' },
-    { id: 8, kind: 'wild', zone: true, name: 'Hutan Bambu', cx: C.x - 5200, cy: C.y + 800, rx: 190, ry: 140, desc: 'Hutan bambu yang rimbun dengan angklung raksasa dan tunggul kayu untuk dilompati.' },
-    { id: 9, kind: 'wild', zone: true, name: 'Danau Kawah', cx: C.x + 2600, cy: C.y - 3000, rx: 200, ry: 148, desc: 'Laguna biru di kawah tua, dengan dermaga kayu, teratai, dan batu loncatan menuju candi kecil.' },
-    { id: 10, kind: 'wild', zone: true, name: 'Pantai Kelapa', cx: C.x - 1200, cy: C.y + 4100, rx: 192, ry: 122, desc: 'Pantai berpasir di tepi selatan pulau pusat, dengan nyiur melambai, mercusuar, dan perahu pinisi yang bersandar.' },
-    { id: 11, kind: 'wild', zone: true, name: 'Bukit Layang-layang', cx: C.x - 4200, cy: C.y - 2600, rx: 190, ry: 128, desc: 'Bukit berangin tempat layang-layang menari dan kincir angin berputar.' },
-    { id: 12, kind: 'wild', zone: true, name: 'Kebun Rempah', cx: C.x + 4400, cy: C.y + 2400, rx: 180, ry: 134, desc: 'Kebun rempah Nusantara: kunyit, cabai, kayu manis, dan cengkeh dijemur di atas para-para.' }
+    {
+      id: 7,
+      kind: 'wild',
+      zone: true,
+      name: 'Bukit Sawah Terasering',
+      cx: C.x + 4800,
+      cy: C.y - 1200,
+      rx: 224,
+      ry: 148,
+      desc: 'Sawah bertingkat yang bisa didaki sampai gubuk di puncak. Padi adalah sumber karbohidrat utama di banyak daerah Indonesia.'
+    },
+    {
+      id: 8,
+      kind: 'wild',
+      zone: true,
+      name: 'Hutan Bambu',
+      cx: C.x - 5200,
+      cy: C.y + 800,
+      rx: 190,
+      ry: 140,
+      desc: 'Hutan bambu yang rimbun dengan angklung raksasa dan tunggul kayu untuk dilompati.'
+    },
+    {
+      id: 9,
+      kind: 'wild',
+      zone: true,
+      name: 'Danau Kawah',
+      cx: C.x + 2600,
+      cy: C.y - 3000,
+      rx: 200,
+      ry: 148,
+      desc: 'Laguna biru di kawah tua, dengan dermaga kayu, teratai, dan batu loncatan menuju candi kecil.'
+    },
+    {
+      id: 10,
+      kind: 'wild',
+      zone: true,
+      name: 'Pantai Kelapa',
+      cx: C.x - 1200,
+      cy: C.y + 4100,
+      rx: 192,
+      ry: 122,
+      desc: 'Pantai berpasir di tepi selatan pulau pusat, dengan nyiur melambai, mercusuar, dan perahu pinisi yang bersandar.'
+    },
+    {
+      id: 11,
+      kind: 'wild',
+      zone: true,
+      name: 'Bukit Layang-layang',
+      cx: C.x - 4200,
+      cy: C.y - 2600,
+      rx: 190,
+      ry: 128,
+      desc: 'Bukit berangin tempat layang-layang menari dan kincir angin berputar.'
+    },
+    {
+      id: 12,
+      kind: 'wild',
+      zone: true,
+      name: 'Kebun Rempah',
+      cx: C.x + 4400,
+      cy: C.y + 2400,
+      rx: 180,
+      ry: 134,
+      desc: 'Kebun rempah Nusantara: kunyit, cabai, kayu manis, dan cengkeh dijemur di atas para-para.'
+    }
   ];
 
   // Jembatan cahaya antarpulau (kawasan jelajah sudah menyatu dengan pulau pusat, jadi tidak perlu jembatan).
@@ -83,11 +143,19 @@
     if (isBig(B)) { const b = edgeNearest(B, A.cx, A.cy); return [edgeToward(A, b[0], b[1]), b]; }
     return [edgeToward(A, B.cx, B.cy), edgeToward(B, A.cx, A.cy)];
   }
-  const bridges = links.map(([a, b]) => { const [pa, pb] = bridgeEnds(byId(a), byId(b)); return { from: a, to: b, a: pa, b: pb, w: 30 }; });
+  const bridges = links.map(([a, b]) => {
+    const [pa, pb] = bridgeEnds(byId(a), byId(b));
+    return { from: a, to: b, a: pa, b: pb, w: 30 };
+  });
 
   // Titik pendaratan/portal tiap pos = 45 m di selatan pusat wilayah, tepat di depan gerbang kompleks landmark
   // raksasa (landmark di utara pusat, pelataran misi di sekitar pusat, desa Kampung di selatan titik pendaratan).
-  const stations = islands.filter((i) => i.kind === 'post').map((i) => ({ id: i.id, x: i.cx, y: i.cy + 450, name: i.name }));
+  const stations = islands.filter((i) => i.kind === 'post').map((i) => ({
+    id: i.id,
+    x: i.cx,
+    y: i.cy + 450,
+    name: i.name
+  }));
   const plaza = islands[0];
   // Titik kumpul jalur cahaya di pulau pusat: 30 m di selatan Alun-alun (di luar alun-alun yang ramai).
   const HUB = { x: plaza.cx, y: plaza.cy + 300 };
@@ -128,7 +196,10 @@
     }
     for (let k = 0; k < 4; k += 1) {
       const a = (k / 4) * Math.PI * 2 + isl.id * 0.7;
-      W.trees.push([Math.round(isl.cx + Math.cos(a) * isl.rx * 0.72), Math.round(isl.cy + Math.sin(a) * isl.ry * 0.72)]);
+      W.trees.push([
+        Math.round(isl.cx + Math.cos(a) * isl.rx * 0.72),
+        Math.round(isl.cy + Math.sin(a) * isl.ry * 0.72)
+      ]);
     }
   });
 
@@ -155,11 +226,22 @@
     let pts = k === 0 ? [[HUB.x, HUB.y]] : [];
     hops(from, to).forEach(([a, b], n) => {
       const br = bridgeOf(a, b);
-      if (a === 0) { if (n > 0) pts.push([HUB.x, HUB.y]); pts.push(endOn(br, 0)); } else pts = pts.concat(legIn(a, endOn(br, a)));
+      if (a === 0) {
+        if (n > 0) pts.push([HUB.x, HUB.y]);
+        pts.push(endOn(br, 0));
+      } else pts = pts.concat(legIn(a, endOn(br, a)));
       if (b === 0) { pts.push(endOn(br, 0), [HUB.x, HUB.y]); } else pts = pts.concat(legIn(b, endOn(br, b)).reverse());
     });
     // buang titik kembar berurutan
-    W.routes.push({ k, from, to, pts: pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]).map(([x, y]) => [Math.round(x), Math.round(y)]) });
+    W.routes.push({
+      k,
+      from,
+      to,
+      pts: pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]).map(([x, y]) => [
+        Math.round(x),
+        Math.round(y)
+      ])
+    });
   }
   /** Jalan dari titik pendaratan pos ke ujung jembatannya (memutari kompleks landmark bila perlu). */
   W.legIn = legIn;

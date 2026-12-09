@@ -4,9 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#86d4f7" />
-    <meta name="description" content="NUTRANTARA — game petualangan 3D multipemain untuk Biologi SMA kelas XI. Jelajahi Pulau Nusantara bersama Nara, pulihkan arsip pangan di enam pos, lalu rancang menu lokal berbasis bukti." />
+    <meta name="description"
+        content="NUTRANTARA — game petualangan 3D multipemain untuk Biologi SMA kelas XI. Jelajahi Pulau Nusantara bersama Nara, pulihkan arsip pangan di enam pos, lalu rancang menu lokal berbasis bukti." />
     <meta property="og:title" content="NUTRANTARA — Misi Pangan Nusantara" />
-    <meta property="og:description" content="Game petualangan 3D multipemain tentang sistem pencernaan dan menu pangan lokal, dengan panel kendali guru." />
+    <meta property="og:description"
+        content="Game petualangan 3D multipemain tentang sistem pencernaan dan menu pangan lokal, dengan panel kendali guru." />
     <meta property="og:type" content="website" />
     <title>NUTRANTARA — Misi Pangan Nusantara</title>
     <link rel="icon" href="data:," />
@@ -20,7 +22,10 @@
   <body class="landing">
     <div class="splash" id="splash" role="dialog" aria-modal="true" aria-label="Layar pembuka NUTRANTARA" hidden>
       <div class="splash-art">
-        <img class="splash-img" src="assets/layar-muat.webp" srcset="assets/layar-muat-960.webp 960w, assets/layar-muat.webp 1672w" sizes="min(100vw, 177.7vh)" width="1672" height="941" fetchpriority="high" alt="NUTRANTARA, Misi Pangan Nusantara: jelajahi tubuh, taklukkan tantangan, racik menu juara! Kepulauan melayang dengan pasar, dapur, dan laboratorium, serta robot pemandu yang melambai. Karya Elvi Era Fitri." />
+        <img class="splash-img" src="assets/layar-muat.webp"
+            srcset="assets/layar-muat-960.webp 960w, assets/layar-muat.webp 1672w" sizes="min(100vw, 177.7vh)"
+            width="1672" height="941" fetchpriority="high"
+            alt="NUTRANTARA, Misi Pangan Nusantara: jelajahi tubuh, taklukkan tantangan, racik menu juara! Kepulauan melayang dengan pasar, dapur, dan laboratorium, serta robot pemandu yang melambai. Karya Elvi Era Fitri." />
         <div class="splash-fx" aria-hidden="true">
           <i class="splash-ripple"></i><i class="splash-ripple"></i>
           <i class="splash-shine"></i>
@@ -33,8 +38,10 @@
         </div>
         <button class="splash-start" id="splash-start" type="button"><span class="sr-only">Mulai game</span></button>
         <div class="splash-status">
-          <div class="splash-bar" id="splash-bar" role="progressbar" aria-label="Memuat beranda" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="splash-fill"></i></div>
-          <p><span id="splash-text" aria-live="polite">Menyiapkan Kepulauan NUTRANTARA…</span> <b id="splash-pct" aria-hidden="true">0%</b></p>
+          <div class="splash-bar" id="splash-bar" role="progressbar" aria-label="Memuat beranda" aria-valuemin="0"
+              aria-valuemax="100" aria-valuenow="0"><i id="splash-fill"></i></div>
+          <p><span id="splash-text" aria-live="polite">Menyiapkan Kepulauan NUTRANTARA…</span>
+          <b id="splash-pct" aria-hidden="true">0%</b></p>
         </div>
       </div>
       <canvas class="splash-motes" id="splash-motes" aria-hidden="true"></canvas>
@@ -76,7 +83,8 @@
             <div class="food-row" aria-hidden="true"><span>🌽</span><span>🥥</span><span>🍠</span><span>🥭</span><span>🍚</span></div>
           </div>
           <div class="hero-stage">
-            <canvas id="hero-canvas" aria-label="Ilustrasi 3D: Penjelajah Pangan bertopi caping dan Nara si robot pemandu di Pulau NUTRANTARA"></canvas>
+            <canvas id="hero-canvas"
+                aria-label="Ilustrasi 3D: Penjelajah Pangan bertopi caping dan Nara si robot pemandu di Pulau NUTRANTARA"></canvas>
             <div class="hero-fallback" id="hero-fallback" hidden><span>N</span><p>Pulau NUTRANTARA</p></div>
             <div class="hero-tag"><span class="pulse"></span> PULAU NUTRANTARA · 06 PORTAL</div>
           </div>
@@ -122,12 +130,17 @@
         <section id="peta" class="block" aria-labelledby="peta-title">
           <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> PETA PULAU</div><h2 id="peta-title" class="block-title">Kepulauan <em>di atas awan.</em></h2></div></div>
           <div class="map-wrap">
-            <div class="map-svg" id="map-svg" role="img" aria-label="Peta Pulau NUTRANTARA: gapura dan Nara di barat, lalu jalur emas menuju Pos 1 Kantin Nusantara, Pos 2 Laboratorium Pencernaan, Pos 3 Gerbang Penyerapan, Pos 4 Jejak Sebab Akibat, Pos 5 Pemecah Klaim, dan Pos 6 Dapur Juara di utara."></div>
+            <div class="map-svg" id="map-svg" role="img"
+                aria-label="Peta Pulau NUTRANTARA: gapura dan Nara di barat, lalu jalur emas menuju Pos 1 Kantin Nusantara, Pos 2 Laboratorium Pencernaan, Pos 3 Gerbang Penyerapan, Pos 4 Jejak Sebab Akibat, Pos 5 Pemecah Klaim, dan Pos 6 Dapur Juara di utara."></div>
             <ul class="map-legend">
-              <li><b class="lg lg-gold"></b> <span>Kepulauan melayang di atas awan: enam wilayah pos dunia terbuka (masing-masing ±1000 × 650 m) dengan Alun-alun Nusantara di persimpangannya.</span></li>
-              <li><b class="lg lg-cyan"></b> <span>Jembatan cahaya menyala setiap kali sebuah pos disegel. Pulau yang belum terbuka tertutup kubah berkunci.</span></li>
-              <li><b class="lg lg-tempe"></b> <span>Blok tempe melayang menyimpan <strong>kepingan arsip</strong> untuk pemain yang suka melompat.</span></li>
-              <li><b class="lg lg-green"></b> <span>Sawah bertingkat dan gapura di barat menjadi titik kumpul kelas bersama Nara.</span></li>
+              <li><b class="lg lg-gold"></b>
+              <span>Kepulauan melayang di atas awan: enam wilayah pos dunia terbuka (masing-masing ±1000 × 650 m) dengan Alun-alun Nusantara di persimpangannya.</span></li>
+              <li><b class="lg lg-cyan"></b>
+              <span>Jembatan cahaya menyala setiap kali sebuah pos disegel. Pulau yang belum terbuka tertutup kubah berkunci.</span></li>
+              <li><b class="lg lg-tempe"></b>
+              <span>Blok tempe melayang menyimpan <strong>kepingan arsip</strong> untuk pemain yang suka melompat.</span></li>
+              <li><b class="lg lg-green"></b>
+              <span>Sawah bertingkat dan gapura di barat menjadi titik kumpul kelas bersama Nara.</span></li>
             </ul>
           </div>
         </section>
@@ -136,7 +149,8 @@
           <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> DESAIN KARAKTER</div><h2 id="char-title" class="block-title">Kenalan dengan <em>tim ekspedisi.</em></h2></div></div>
           <div class="char-grid">
             <article class="char-card">
-              <canvas class="char-canvas" data-character="explorer" aria-label="Model 3D Penjelajah Pangan berputar"></canvas>
+              <canvas class="char-canvas" data-character="explorer"
+                  aria-label="Model 3D Penjelajah Pangan berputar"></canvas>
               <div class="char-info">
                 <p class="char-kicker">KARAKTER PEMAIN</p>
                 <h3>Penjelajah Pangan</h3>
@@ -151,7 +165,8 @@
               </div>
             </article>
             <article class="char-card">
-              <canvas class="char-canvas" data-character="nara" aria-label="Model 3D Nara si robot pemandu berputar"></canvas>
+              <canvas class="char-canvas" data-character="nara"
+                  aria-label="Model 3D Nara si robot pemandu berputar"></canvas>
               <div class="char-info">
                 <p class="char-kicker">PEMANDU</p>
                 <h3>Nara</h3>

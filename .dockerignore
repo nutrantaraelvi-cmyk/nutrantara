@@ -11,3 +11,13 @@ anthropic-skills
 blender-skills
 ponytail
 ui-ux-pro-max-skill
+ponytail
+blender-skills
+ui-ux-pro-max-skill
+.env
+.env.example
+docker-compose.yml
+Caddyfile
+tools/
+riset/
+graphify-out/

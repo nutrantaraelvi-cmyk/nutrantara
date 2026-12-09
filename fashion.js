@@ -63,7 +63,19 @@ const PATTERNS = {
   // Lurik: garis-garis tenun halus
   lurik: () => canvasTexture(64, 64, (g) => {
     g.fillStyle = '#2f3448'; g.fillRect(0, 0, 64, 64);
-    [[4, 2, '#d9c49a'], [9, 1, '#d9c49a'], [16, 9, '#7a5235'], [18, 1, '#e8d6ae'], [30, 2, '#c94f3a'], [40, 1, '#d9c49a'], [46, 6, '#4b5a7a'], [56, 2, '#d9c49a']].forEach(([x, w, c]) => { g.fillStyle = c; g.fillRect(x, 0, w, 64); });
+    [
+      [4, 2, '#d9c49a'],
+      [9, 1, '#d9c49a'],
+      [16, 9, '#7a5235'],
+      [18, 1, '#e8d6ae'],
+      [30, 2, '#c94f3a'],
+      [40, 1, '#d9c49a'],
+      [46, 6, '#4b5a7a'],
+      [56, 2, '#d9c49a']
+    ].forEach(([x, w, c]) => {
+      g.fillStyle = c;
+      g.fillRect(x, 0, w, 64);
+    });
   }, [6, 1]),
   // Kawung: empat bulatan (memakai pola yang sama dengan alun-alun)
   kawung: () => { const t = kawungTexture('#efdcb5', '#6e3f1f', 1); t.repeat.set(4, 1.4); return t; },
@@ -76,7 +88,12 @@ const PATTERNS = {
         const r = 3.6 + Math.sin((t * Math.PI * 6) / 64) * 1.8;
         g.fillStyle = '#7a3e1d'; g.beginPath(); g.arc(t, t - k, r, 0, Math.PI * 2); g.fill();
       }
-      for (let t = 0; t < 64; t += 8) { g.fillStyle = '#3b2210'; g.beginPath(); g.arc(t + 8, t - k, 1.5, 0, Math.PI * 2); g.fill(); }
+      for (let t = 0; t < 64; t += 8) {
+        g.fillStyle = '#3b2210';
+        g.beginPath();
+        g.arc(t + 8, t - k, 1.5, 0, Math.PI * 2);
+        g.fill();
+      }
     }
   }, [4, 1.2]),
   // Mega mendung: awan biru berlapis
@@ -86,7 +103,11 @@ const PATTERNS = {
       ['#2c75bf', '#5c9ad6', '#9cc8ec', '#e1f0fb'].forEach((c, i) => {
         const k = 1 - i * 0.22;
         g.fillStyle = c;
-        [[0, 0, 18], [-16, 4, 12], [16, 4, 12], [-8, -9, 11], [9, -9, 11]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(cx + dx * s, cy + dy * s, r * s * k, 0, Math.PI * 2); g.fill(); });
+        [[0, 0, 18], [-16, 4, 12], [16, 4, 12], [-8, -9, 11], [9, -9, 11]].forEach(([dx, dy, r]) => {
+          g.beginPath();
+          g.arc(cx + dx * s, cy + dy * s, r * s * k, 0, Math.PI * 2);
+          g.fill();
+        });
       });
     };
     cloud(32, 34, 1); cloud(96, 34, 0.9); cloud(64, 92, 1.05); cloud(0, 92, 0.9); cloud(128, 92, 0.9);
@@ -95,23 +116,54 @@ const PATTERNS = {
   'tenun-ikat': () => canvasTexture(64, 64, (g) => {
     g.fillStyle = '#8b2c1e'; g.fillRect(0, 0, 64, 64);
     g.fillStyle = '#1d1714'; g.fillRect(0, 0, 64, 4); g.fillRect(0, 60, 64, 4);
-    const diamond = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); };
-    [[16, 32], [48, 32]].forEach(([x, y]) => { diamond(x, y, 14, '#e6bf72'); diamond(x, y, 9, '#1d1714'); diamond(x, y, 4, '#e6bf72'); });
+    const diamond = (x, y, r, c) => {
+      g.fillStyle = c;
+      g.beginPath();
+      g.moveTo(x, y - r);
+      g.lineTo(x + r, y);
+      g.lineTo(x, y + r);
+      g.lineTo(x - r, y);
+      g.closePath();
+      g.fill();
+    };
+    [[16, 32], [48, 32]].forEach(([x, y]) => {
+      diamond(x, y, 14, '#e6bf72');
+      diamond(x, y, 9, '#1d1714');
+      diamond(x, y, 4, '#e6bf72');
+    });
     [[0, 32], [32, 32], [64, 32]].forEach(([x, y]) => diamond(x, y, 3, '#f3e2b8'));
   }, [4, 1]),
   // Songket: merah bertabur kisi benang emas
   songket: () => canvasTexture(64, 64, (g) => {
     g.fillStyle = '#951c2c'; g.fillRect(0, 0, 64, 64);
     g.strokeStyle = '#e7c45a'; g.lineWidth = 2;
-    for (let k = -64; k <= 64; k += 16) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 64, 64); g.stroke(); g.beginPath(); g.moveTo(k + 64, 0); g.lineTo(k, 64); g.stroke(); }
+    for (let k = -64; k <= 64; k += 16) {
+      g.beginPath();
+      g.moveTo(k, 0);
+      g.lineTo(k + 64, 64);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(k + 64, 0);
+      g.lineTo(k, 64);
+      g.stroke();
+    }
     g.fillStyle = '#f7dc7c';
-    for (let y = 0; y <= 64; y += 16) for (let x = 0; x <= 64; x += 16) { g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill(); }
+    for (let y = 0; y <= 64; y += 16) for (let x = 0; x <= 64; x += 16) {
+      g.beginPath();
+      g.arc(x, y, 2.6, 0, Math.PI * 2);
+      g.fill();
+    }
   }, [5, 1.4]),
   // Batik sogan untuk blangkon
   sogan: () => canvasTexture(64, 64, (g) => {
     g.fillStyle = '#6b3f1f'; g.fillRect(0, 0, 64, 64);
     g.strokeStyle = '#e8d2a2'; g.lineWidth = 2;
-    for (let k = -64; k < 128; k += 16) { g.beginPath(); g.moveTo(k, 0); g.bezierCurveTo(k + 10, 20, k + 22, 44, k + 32, 64); g.stroke(); }
+    for (let k = -64; k < 128; k += 16) {
+      g.beginPath();
+      g.moveTo(k, 0);
+      g.bezierCurveTo(k + 10, 20, k + 22, 44, k + 32, 64);
+      g.stroke();
+    }
     g.fillStyle = '#2c1a0d';
     for (let k = 0; k < 64; k += 16) { g.beginPath(); g.arc(k + 8, 32, 2, 0, Math.PI * 2); g.fill(); }
   }, [3, 2]),
@@ -119,19 +171,46 @@ const PATTERNS = {
   udeng: () => canvasTexture(32, 32, (g) => {
     g.fillStyle = '#f4efe6'; g.fillRect(0, 0, 32, 32);
     g.fillStyle = '#c9a046';
-    [[8, 8], [24, 24]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 5, y); g.lineTo(x, y + 5); g.lineTo(x - 5, y); g.closePath(); g.fill(); });
+    [[8, 8], [24, 24]].forEach(([x, y]) => {
+      g.beginPath();
+      g.moveTo(x, y - 5);
+      g.lineTo(x + 5, y);
+      g.lineTo(x, y + 5);
+      g.lineTo(x - 5, y);
+      g.closePath();
+      g.fill();
+    });
   }, [6, 1]),
   // Selendang jumputan: pita warna pelangi berbintik putih
   jumputan: () => canvasTexture(64, 64, (g) => {
     const row = 64 / 6;
-    ['#d63a7b', '#f0782f', '#f5c84a', '#3fb27f', '#2f7fd0', '#8a4fc1'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * row, 64, row + 1); });
+    ['#d63a7b', '#f0782f', '#f5c84a', '#3fb27f', '#2f7fd0', '#8a4fc1'].forEach((c, i) => {
+      g.fillStyle = c;
+      g.fillRect(0, i * row, 64, row + 1);
+    });
     g.fillStyle = 'rgba(255,255,255,.85)';
-    for (let i = 0; i < 6; i += 1) for (let x = (i % 2 ? 4 : 12); x < 64; x += 16) { g.beginPath(); g.arc(x, i * row + row / 2, 2.2, 0, Math.PI * 2); g.fill(); }
+    for (let i = 0; i < 6; i += 1) for (let x = (i % 2 ? 4 : 12); x < 64; x += 16) {
+      g.beginPath();
+      g.arc(x, i * row + row / 2, 2.2, 0, Math.PI * 2);
+      g.fill();
+    }
   }, [3, 1]),
   // Ulos: merah tua dengan garis hitam & putih
   ulos: () => canvasTexture(64, 64, (g) => {
     g.fillStyle = '#7a1420'; g.fillRect(0, 0, 64, 64);
-    [[0, 4, '#1a1214'], [8, 2, '#efe6d8'], [14, 6, '#1a1214'], [26, 2, '#efe6d8'], [30, 2, '#efe6d8'], [40, 6, '#1a1214'], [52, 2, '#efe6d8'], [58, 4, '#1a1214']].forEach(([x, w, c]) => { g.fillStyle = c; g.fillRect(x, 0, w, 64); });
+    [
+      [0, 4, '#1a1214'],
+      [8, 2, '#efe6d8'],
+      [14, 6, '#1a1214'],
+      [26, 2, '#efe6d8'],
+      [30, 2, '#efe6d8'],
+      [40, 6, '#1a1214'],
+      [52, 2, '#efe6d8'],
+      [58, 4, '#1a1214']
+    ].forEach(([x, w, c]) => {
+      g.fillStyle = c;
+      g.fillRect(x, 0, w, 64);
+    });
     g.fillStyle = '#efe6d8';
     for (let y = 4; y < 64; y += 8) { g.fillRect(20, y, 2, 3); g.fillRect(46, y + 4, 2, 3); }
   }, [3, 1]),
@@ -139,13 +218,24 @@ const PATTERNS = {
   rotan: () => canvasTexture(32, 32, (g) => {
     g.fillStyle = '#c99a5b'; g.fillRect(0, 0, 32, 32);
     g.fillStyle = '#8d6334';
-    for (let y = 0; y < 32; y += 8) for (let x = 0; x < 32; x += 8) { if ((x + y) % 16 === 0) g.fillRect(x, y, 8, 3); else g.fillRect(x, y, 3, 8); }
+    for (let y = 0; y < 32; y += 8) for (let x = 0; x < 32; x += 8) {
+      if ((x + y) % 16 === 0) g.fillRect(x, y, 8, 3); else g.fillRect(x, y, 3, 8);
+    }
   }, [6, 3]),
   // Rajutan noken
   noken: () => canvasTexture(32, 32, (g) => {
     g.fillStyle = '#b5652a'; g.fillRect(0, 0, 32, 32);
     g.strokeStyle = '#6e3a17'; g.lineWidth = 2;
-    for (let k = -32; k <= 32; k += 8) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 32, 32); g.stroke(); g.beginPath(); g.moveTo(k + 32, 0); g.lineTo(k, 32); g.stroke(); }
+    for (let k = -32; k <= 32; k += 8) {
+      g.beginPath();
+      g.moveTo(k, 0);
+      g.lineTo(k + 32, 32);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(k + 32, 0);
+      g.lineTo(k, 32);
+      g.stroke();
+    }
     g.fillStyle = '#7c4fa0'; g.fillRect(0, 13, 32, 3);
     g.fillStyle = '#f2c94c'; g.fillRect(0, 17, 32, 2);
   }, [4, 3]),
@@ -153,13 +243,39 @@ const PATTERNS = {
   payung: () => canvasTexture(128, 64, (g) => {
     g.fillStyle = '#1f9aa8'; g.fillRect(0, 0, 128, 64);
     g.fillStyle = '#f5c84a'; g.fillRect(0, 56, 128, 8);
-    const flower = (x, y, c) => { g.fillStyle = c; for (let i = 0; i < 5; i += 1) { const a = (i / 5) * Math.PI * 2; g.beginPath(); g.arc(x + Math.cos(a) * 6, y + Math.sin(a) * 6, 5, 0, Math.PI * 2); g.fill(); } g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill(); };
-    [[16, 20, '#e2553f'], [48, 36, '#f472b6'], [80, 18, '#ffffff'], [112, 38, '#e2553f'], [32, 44, '#f5c84a'], [96, 44, '#f472b6']].forEach(([x, y, c]) => flower(x, y, c));
+    const flower = (x, y, c) => {
+      g.fillStyle = c;
+      for (let i = 0; i < 5; i += 1) {
+        const a = (i / 5) * Math.PI * 2;
+        g.beginPath();
+        g.arc(x + Math.cos(a) * 6, y + Math.sin(a) * 6, 5, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = '#ffe9a8';
+      g.beginPath();
+      g.arc(x, y, 3.5, 0, Math.PI * 2);
+      g.fill();
+    };
+    [
+      [16, 20, '#e2553f'],
+      [48, 36, '#f472b6'],
+      [80, 18, '#ffffff'],
+      [112, 38, '#e2553f'],
+      [32, 44, '#f5c84a'],
+      [96, 44, '#f472b6']
+    ].forEach(([x, y, c]) => flower(x, y, c));
   }, [3, 1])
 };
 
 // ---------- Rompi bermotif ----------
-const VESTS = { lurik: 'lurik', kawung: 'kawung', parang: 'parang', megamendung: 'megamendung', 'tenun-ikat': 'tenun-ikat', songket: 'songket' };
+const VESTS = {
+  lurik: 'lurik',
+  kawung: 'kawung',
+  parang: 'parang',
+  megamendung: 'megamendung',
+  'tenun-ikat': 'tenun-ikat',
+  songket: 'songket'
+};
 const vestMats = new Map();
 function vestMaterial(id) {
   if (!vestMats.has(id)) vestMats.set(id, fabric(tex(VESTS[id])));
@@ -211,7 +327,11 @@ const BUILDERS = {
     for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2;
       const f = new THREE.Group();
-      for (let p = 0; p < 5; p += 1) { const m = mesh(petalGeo, petal); m.rotation.z = (p / 5) * Math.PI * 2; f.add(m); }
+      for (let p = 0; p < 5; p += 1) {
+        const m = mesh(petalGeo, petal);
+        m.rotation.z = (p / 5) * Math.PI * 2;
+        f.add(m);
+      }
       f.add(mesh(new THREE.SphereGeometry(0.025, 6, 4), center, 0, 0, 0.01));
       f.position.set(Math.sin(a) * 0.38, 0.27, Math.cos(a) * 0.38);
       f.lookAt(Math.sin(a) * 2, 1.4, Math.cos(a) * 2);
@@ -247,7 +367,10 @@ const BUILDERS = {
       peak.rotation.set(0.18, a, 0);
       g.add(peak);
     }
-    g.add(mesh(new THREE.SphereGeometry(0.045, 8, 6), toon('#c0392b', { emissive: '#7a1d12', emissiveIntensity: 0.3 }), 0, 0.28, 0.42));
+    g.add(mesh(new THREE.SphereGeometry(0.045, 8, 6), toon('#c0392b', {
+      emissive: '#7a1d12',
+      emissiveIntensity: 0.3
+    }), 0, 0.28, 0.42));
     return g;
   },
 
@@ -270,7 +393,10 @@ const BUILDERS = {
     ring.rotation.x = Math.PI / 2;
     g.add(ring);
     const pts = [];
-    for (let i = 0; i < 20; i += 1) { const a = (i / 20) * Math.PI * 2; pts.push([Math.sin(a) * 0.25, 1.0, Math.cos(a) * 0.25]); }
+    for (let i = 0; i < 20; i += 1) {
+      const a = (i / 20) * Math.PI * 2;
+      pts.push([Math.sin(a) * 0.25, 1.0, Math.cos(a) * 0.25]);
+    }
     [-0.09, 0.09].forEach((x) => { for (let i = 0; i < 7; i += 1) pts.push([x, 0.95 - i * 0.045, 0.31 + i * 0.004]); });
     g.add(mesh(repeatGeometry(new THREE.SphereGeometry(0.034, 6, 5), pts), toon('#fffdf4')));
     return g;
@@ -282,8 +408,17 @@ const BUILDERS = {
       const t = i / 24 * 2 - 1; const a = t * 1.1;
       pts.push([Math.sin(a) * 0.34, 1.03 - 0.2 * (1 - t * t), Math.cos(a) * 0.34]);
     }
-    for (let i = 1; i < 12; i += 1) { const a = 1.1 + (i / 12) * (Math.PI * 2 - 2.2); pts.push([Math.sin(a) * 0.25, 1.03, Math.cos(a) * 0.25, 0.8]); }
-    g.add(mesh(repeatGeometry(new THREE.SphereGeometry(0.032, 6, 5), pts, ['#e2553f', '#f5c84a', '#1d1d1d', '#f4f0e6', '#2f9e6b']), toon('#ffffff', { unique: true, vertexColors: true })));
+    for (let i = 1; i < 12; i += 1) {
+      const a = 1.1 + (i / 12) * (Math.PI * 2 - 2.2);
+      pts.push([Math.sin(a) * 0.25, 1.03, Math.cos(a) * 0.25, 0.8]);
+    }
+    g.add(mesh(repeatGeometry(new THREE.SphereGeometry(0.032, 6, 5), pts, [
+      '#e2553f',
+      '#f5c84a',
+      '#1d1d1d',
+      '#f4f0e6',
+      '#2f9e6b'
+    ]), toon('#ffffff', { unique: true, vertexColors: true })));
     const pendant = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 16), gold(), 0, 0.76, 0.35);
     pendant.rotation.x = Math.PI / 2;
     const tooth = mesh(new THREE.ConeGeometry(0.03, 0.1, 6), toon('#f4f0e6'), 0, 0.66, 0.35);
@@ -310,12 +445,29 @@ const BUILDERS = {
     const g = new THREE.Group();
     const weave = fabric(tex('rotan'));
     g.add(mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.5, 14, 1, true), weave, 0, 0.86, -0.42));
-    const bottom = mesh(new THREE.CircleGeometry(0.18, 14), toon('#8d6334', { side: THREE.DoubleSide }), 0, 0.61, -0.42);
+    const bottom = mesh(new THREE.CircleGeometry(0.18, 14), toon('#8d6334', {
+      side: THREE.DoubleSide
+    }), 0, 0.61, -0.42);
     bottom.rotation.x = Math.PI / 2;
     const rim = mesh(new THREE.TorusGeometry(0.24, 0.025, 6, 18), toon('#8d6334'), 0, 1.11, -0.42);
     rim.rotation.x = Math.PI / 2;
     g.add(bottom, rim);
-    [['#e2553f', -0.08], ['#f5c84a', 0.08], ['#4caf6e', 0]].forEach(([c, x], i) => g.add(mesh(new THREE.SphereGeometry(0.075, 8, 6), toon(c), x, 1.1 + (i === 2 ? 0.05 : 0), -0.42 + (i === 2 ? -0.05 : 0.03))));
+    [
+      ['#e2553f', -0.08],
+      ['#f5c84a', 0.08],
+      ['#4caf6e', 0]
+    ].forEach(([
+      c,
+      x
+    ], i) => g.add(
+      mesh(
+        new THREE.SphereGeometry(0.075, 8, 6),
+        toon(c),
+        x,
+        1.1 + (i === 2 ? 0.05 : 0),
+        -0.42 + (i === 2 ? -0.05 : 0.03)
+      )
+    ));
     [-0.14, 0.14].forEach((x) => g.add(mesh(new THREE.BoxGeometry(0.05, 0.5, 0.03), toon('#6b4a2a'), x, 0.86, -0.3)));
     return g;
   },
@@ -324,7 +476,11 @@ const BUILDERS = {
     const bag = mesh(new THREE.SphereGeometry(0.25, 14, 12), fabric(tex('noken')), 0, 0.72, -0.4);
     bag.scale.set(1, 1.3, 0.62);
     g.add(bag);
-    [-0.13, 0.13].forEach((x) => { const s = mesh(new THREE.BoxGeometry(0.04, 0.42, 0.03), toon('#6e3a17'), x, 0.98, -0.3); s.rotation.x = -0.25; g.add(s); });
+    [-0.13, 0.13].forEach((x) => {
+      const s = mesh(new THREE.BoxGeometry(0.04, 0.42, 0.03), toon('#6e3a17'), x, 0.98, -0.3);
+      s.rotation.x = -0.25;
+      g.add(s);
+    });
     return g;
   },
   payung() {
@@ -353,7 +509,22 @@ const BUILDERS = {
     return g;
   }
 };
-const SLOT_OF = { peci: 'kepala', blangkon: 'kepala', udeng: 'kepala', kamboja: 'kepala', tanjak: 'kepala', siger: 'kepala', selendang: 'leher', melati: 'leher', manik: 'leher', ulos: 'leher', bakul: 'punggung', noken: 'punggung', payung: 'punggung', layangan: 'punggung' };
+const SLOT_OF = {
+  peci: 'kepala',
+  blangkon: 'kepala',
+  udeng: 'kepala',
+  kamboja: 'kepala',
+  tanjak: 'kepala',
+  siger: 'kepala',
+  selendang: 'leher',
+  melati: 'leher',
+  manik: 'leher',
+  ulos: 'leher',
+  bakul: 'punggung',
+  noken: 'punggung',
+  payung: 'punggung',
+  layangan: 'punggung'
+};
 const templates = new Map();
 function template(id) {
   if (!templates.has(id)) templates.set(id, BUILDERS[id]());
@@ -390,11 +561,22 @@ export function clothMaterial(id) { return VESTS[id] ? vestMaterial(id) : null; 
 
 /** Contoh warna/motif untuk kartu toko: { colors: [...] } atau { image: dataURL motif }. */
 const SWATCH = {
-  caping: ['#e3c27a', '#4caf6e'], peci: ['#1c1b22', '#3a3742'], blangkon: ['#6b3f1f', '#e8d2a2'], udeng: ['#f4efe6', '#c9a046'],
+  caping: [
+    '#e3c27a',
+    '#4caf6e'
+  ], peci: ['#1c1b22', '#3a3742'], blangkon: ['#6b3f1f', '#e8d2a2'], udeng: ['#f4efe6', '#c9a046'],
   kamboja: ['#fff8ef', '#f5c84a', '#3f8f4c'], tanjak: ['#951c2c', '#e7c45a'], siger: ['#e8b931', '#c0392b'],
   'syal-tumpal': ['#68dce7', '#ffd17c'], selendang: ['#d63a7b', '#f5c84a', '#2f7fd0'], melati: ['#fffdf4', '#4f9e5a'],
   manik: ['#e2553f', '#f5c84a', '#1d1d1d', '#2f9e6b'], ulos: ['#7a1420', '#1a1214', '#efe6d8'],
-  rantang: ['#ff9f91', '#68dce7', '#78f4bd'], bakul: ['#c99a5b', '#8d6334'], noken: ['#b5652a', '#7c4fa0'], payung: ['#1f9aa8', '#f472b6', '#f5c84a'], layangan: ['#e2553f', '#1fc3d3', '#f5b72b'],
+  rantang: [
+    '#ff9f91',
+    '#68dce7',
+    '#78f4bd'
+  ], bakul: ['#c99a5b', '#8d6334'], noken: ['#b5652a', '#7c4fa0'], payung: [
+    '#1f9aa8',
+    '#f472b6',
+    '#f5c84a'
+  ], layangan: ['#e2553f', '#1fc3d3', '#f5b72b'],
   rompi: ['#68dce7', '#f2fff8']
 };
 const swatchImages = new Map(); // dataURL motif disimpan: toDataURL mahal dan layar Toko dirender ulang sering

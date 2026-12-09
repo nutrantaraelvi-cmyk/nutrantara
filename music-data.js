@@ -14,7 +14,8 @@
  */
 window.NUTRANTARA_MUSIC = (() => {
   // Jarak nada (sen) dari nada dasar. Laras gamelan berbeda di tiap perangkat; slendro di sini memakai jarak tidak rata
-  // (±228/258 sen) seperti hasil pengukuran gamelan Jawa, pelog perkiraan umum 7 nada, selisir = 5 nada pelog gaya Bali.
+  // (±228/258 sen) seperti hasil pengukuran gamelan Jawa, pelog perkiraan umum 7 nada, selisir = 5 nada pelog gaya
+  // Bali.
   const SCALES = {
     slendro: { name: 'laras slendro', cents: [0, 228, 486, 714, 942] },
     pelog: { name: 'laras pelog', cents: [0, 120, 270, 540, 670, 785, 950] },

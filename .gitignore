@@ -6,3 +6,12 @@ anthropic-skills/
 blender-skills/
 ponytail/
 ui-ux-pro-max-skill/
+
+# Rahasia deploy VPS
+.env
+.playwright-mcp/
+
+# Hasil alat riset Firecrawl (tools/riset.js)
+riset/
+# Hasil graf pengetahuan graphify (alat pengembang, bukan bagian game)
+graphify-out/

@@ -11,13 +11,29 @@
  */
 import * as THREE from './vendor/three/three.module.min.js';
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
 const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const shuffle = (list) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const shuffle = (list) => {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 export function createAbsorption({ game, openPanel, closePanel, shake, say, nara, onDone }) {
-  const close = (el) => el.querySelectorAll('[data-act="close"]').forEach((b) => b.addEventListener('click', () => closePanel()));
+  const close = (el) => el.querySelectorAll('[data-act="close"]').forEach((b) => b.addEventListener(
+    'click',
+    () => closePanel()
+  ));
 
   // =====================================================================
   // 1. Gerbang Pilah (tumpukan kartu milik regu; kartu ke-k dipegang peran k mod 4)
@@ -29,7 +45,10 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
     const ps = () => game.activityState(it.pos).pilah || null;
     if (!ps() || !Array.isArray(ps().deck) || !ps().deck.length) {
       const half = Math.floor(S.deal / 2);
-      const pickIdx = (gate) => shuffle(S.cards.map((c, i) => [c, i]).filter(([c]) => c.gate === gate)).slice(0, half).map(([, i]) => i);
+      const pickIdx = (gate) => shuffle(S.cards.map((c, i) => [
+        c,
+        i
+      ]).filter(([c]) => c.gate === gate)).slice(0, half).map(([, i]) => i);
       const deck = shuffle([...pickIdx('cerna'), ...pickIdx('serap')]);
       game.updateActivity(it.pos, (a) => { a.pilah = { deck, done: [], wrong: 0, streak: 0 }; });
     }
@@ -63,9 +82,13 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
       const allDone = () => ps().done.length >= ps().deck.length;
       const hud = () => {
         el.querySelector('.sg-progress').innerHTML = `${TEAM() && TEAM().shared() ? 'Terpilah regu' : 'Terpilah'} <b>${ps().done.length}/${ps().deck.length}</b> · salah kirim ${ps().wrong || 0}`;
-        el.querySelector('.sg-streak').innerHTML = streak >= 2 ? `<b class="sg-combo">🔥 Combo ×${streak}</b>` : `Streak ${streak}`;
+        el.querySelector('.sg-streak').innerHTML = streak >= 2
+            ? `<b class="sg-combo">🔥 Combo ×${streak}</b>`
+            : `Streak ${streak}`;
         const w = waiting();
-        el.querySelector('.sg-wait').textContent = w.length ? `⏳ ${w.length} kartu dipegang anggota lain: ${[...new Set(w.map(ownerOf))].join(', ')}. Ajak mereka memilah!` : '';
+        el.querySelector('.sg-wait').textContent = w.length ? `⏳ ${w.length} kartu dipegang anggota lain: ${[
+          ...new Set(w.map(ownerOf))
+        ].join(', ')}. Ajak mereka memilah!` : '';
       };
       function showCard() {
         hud();
@@ -80,7 +103,9 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
         current = q[0];
         const c = S.cards[ps().deck[current]];
         card.className = 'sg-card enter';
-        card.innerHTML = `<span class="sg-tag">PERISTIWA ${current + 1}/${ps().deck.length}</span><p>${esc(c.text)}</p>${ownerOf(current) ? `<small class="sg-owner">${esc(ownerOf(current))}</small>` : ''}`;
+        card.innerHTML = `<span class="sg-tag">PERISTIWA ${current + 1}/${ps().deck.length}</span><p>${esc(c.text)}</p>${ownerOf(current)
+            ? `<small class="sg-owner">${esc(ownerOf(current))}</small>`
+            : ''}`;
       }
       function finish() {
         if (finished) return;
@@ -92,7 +117,10 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
         if (!already) {
           game.updateActivity(it.pos, (a) => {
             // Streak disimpan sebagai `streak`: `best` dibaca rpg-data.js sebagai jumlah bintang (maks. 3).
-            a.sort = { stars: Math.max(stars, (a.sort && a.sort.stars) || 0), streak: Math.max(s.streak || 0, (a.sort && a.sort.streak) || 0) };
+            a.sort = {
+              stars: Math.max(stars, (a.sort && a.sort.stars) || 0),
+              streak: Math.max(s.streak || 0, (a.sort && a.sort.streak) || 0)
+            };
             a.stations.sortir = true;
           }, 'menuntaskan Gerbang Pilah');
         }
@@ -100,10 +128,18 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
         el.querySelector('.sg-wait').textContent = '';
         fb.innerHTML = '<b class="ok">✓ Kunci gerbang:</b> pencernaan <b>memecah</b> molekul besar menjadi kecil; penyerapan <b>memindahkan</b> molekul kecil ke darah atau limfa. Enzim di mikrovili tetap termasuk pencernaan.';
         const solo = !(TEAM() && TEAM().shared());
-        fb.insertAdjacentHTML('afterend', `<div class="holo-duo"><button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut ↗</button>${solo ? '<button type="button" class="button button-secondary" data-act="again">Main lagi ↺</button>' : ''}</div>`);
+        fb.insertAdjacentHTML(
+          'afterend',
+          `<div class="holo-duo"><button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut ↗</button>${solo
+              ? '<button type="button" class="button button-secondary" data-act="again">Main lagi ↺</button>'
+              : ''}</div>`
+        );
         close(el);
         const again = el.querySelector('[data-act="again"]');
-        if (again) again.addEventListener('click', () => { game.updateActivity(it.pos, (a) => { a.pilah = null; }); openSorter(it); });
+        if (again) again.addEventListener('click', () => {
+          game.updateActivity(it.pos, (a) => { a.pilah = null; });
+          openSorter(it);
+        });
         el.querySelector('[data-act="close"]').focus();
         document.removeEventListener('keydown', onKey);
         if (!already) onDone(it, stars, 'sortir');
@@ -120,7 +156,10 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
           card.className = `sg-card fly-${gate}`;
           gateEl.classList.remove('hit'); void gateEl.offsetWidth; gateEl.classList.add('hit');
           fb.innerHTML = `<b class="ok">✓ ${esc(S.gates[gate].label)}.</b> ${esc(c.why)}`;
-          game.updateActivity(it.pos, (a) => { if (!a.pilah.done.includes(k)) a.pilah.done.push(k); a.pilah.streak = Math.max(a.pilah.streak || 0, streak); }, `memilah kartu ke ${S.gates[gate].label}${g.takeover ? ' (mengambil alih)' : ''}`);
+          game.updateActivity(it.pos, (a) => {
+            if (!a.pilah.done.includes(k)) a.pilah.done.push(k);
+            a.pilah.streak = Math.max(a.pilah.streak || 0, streak);
+          }, `memilah kartu ke ${S.gates[gate].label}${g.takeover ? ' (mengambil alih)' : ''}`);
           skip = skip.filter((x) => x !== k);
           setTimeout(() => { busy = false; showCard(); }, reduced() ? 50 : 520);
         } else {
@@ -165,7 +204,10 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
       if (!a.villi) a.villi = { mols: {}, ran: {}, mistakes: 0, done: false, stars: 0 };
       return a.villi;
     };
-    const save = (fn, note) => game.updateActivity(it.pos, (a) => { if (!a.villi) a.villi = { mols: {}, ran: {}, mistakes: 0, done: false, stars: 0 }; fn(a.villi, a); }, note);
+    const save = (fn, note) => game.updateActivity(it.pos, (a) => {
+      if (!a.villi) a.villi = { mols: {}, ran: {}, mistakes: 0, done: false, stars: 0 };
+      fn(a.villi, a);
+    }, note);
     // Regu: Pemecah mencerna, Pengantar mengantar, Peneliti P/Q menjalankan modelnya masing-masing.
     const TEAM = () => window.NutraTeam || null;
     const gate = (key) => (TEAM() ? TEAM().check(it.pos, 'villi', key) : { ok: true });
@@ -183,7 +225,9 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
       const s = molState(x.id);
       return `<button type="button" class="vl-mol${selected === x.id ? ' on' : ''}" data-mol="${x.id}" aria-pressed="${selected === x.id}"${s === 'diserap' ? ' disabled' : ''} style="--c:${x.color}">
         <span class="vl-dot ${s}" aria-hidden="true"></span><b>${esc(s === 'utuh' ? x.label : x.product)}</b>
-        <small>${s === 'utuh' ? 'molekul besar · belum dicerna' : s === 'dicerna' ? 'molekul kecil · siap diserap' : '✓ sudah diserap'}</small></button>`;
+        <small>${s === 'utuh'
+            ? 'molekul besar · belum dicerna'
+            : s === 'dicerna' ? 'molekul kecil · siap diserap' : '✓ sudah diserap'}</small></button>`;
     }).join('');
 
     function phaseHtml() {
@@ -192,8 +236,15 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
         return `<div class="vl-done"><p class="lab-stars">${starText(s.stars)}</p>
           <p><b>Gerbang penyerapan pulih!</b> ${esc(V.conclusion.explain)}</p>
           <table class="vl-table"><caption class="sr-only">Hasil eksperimen</caption><thead><tr><th>Model</th><th>Terbentuk (pencernaan)</th><th>Berpindah ke darah (penyerapan)</th></tr></thead>
-          <tbody>${['P', 'Q'].map((k) => `<tr><th>${esc(V.models[k].label)}</th><td>100 unit</td><td>${V.models[k].cross} unit</td></tr>`).join('')}</tbody></table>
-          <div class="holo-duo"><button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut ↗</button>${sharedTeam() ? '' : '<button type="button" class="button button-secondary" data-act="replay">Main lagi ↺</button>'}</div></div>`;
+          <tbody>${[
+            'P',
+            'Q'
+          ].map(
+            (k) => `<tr><th>${esc(V.models[k].label)}</th><td>100 unit</td><td>${V.models[k].cross} unit</td></tr>`
+          ).join('')}</tbody></table>
+          <div class="holo-duo"><button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut ↗</button>${sharedTeam()
+              ? ''
+              : '<button type="button" class="button button-secondary" data-act="replay">Main lagi ↺</button>'}</div></div>`;
       }
       if (!allAbsorbed()) {
         const cur = selected ? mols[selected] : null;
@@ -201,21 +252,45 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
         return `<p class="vl-step"><b>Tahap 1 · Cerna, lalu serap.</b> Pilih molekul (klik di layar 3D atau tombol), lalu pilih aksinya.</p>
           <div class="vl-mols" role="group" aria-label="Molekul di rongga usus">${molButtons()}</div>
           <div class="vl-actions"${cur ? '' : ' hidden'}>
-            <div class="vl-row"><span>✂ Cerna dengan${owner('digest') ? `<small class="vl-owner">${esc(owner('digest'))}</small>` : ''}</span>${V.enzymes.map((e) => `<button type="button" class="button button-secondary vl-enz" data-enz="${e.id}"${st !== 'utuh' ? ' disabled' : ''}>${esc(e.label)}</button>`).join('')}</div>
-            <div class="vl-row"><span>⇵ Serap ke${owner('route') ? `<small class="vl-owner">${esc(owner('route'))}</small>` : ''}</span>${Object.entries(V.routes).map(([id, r]) => `<button type="button" class="button button-secondary vl-route ${id}" data-route="${id}">${esc(r.label)}</button>`).join('')}</div>
+            <div class="vl-row"><span>✂ Cerna dengan${owner('digest')
+                ? `<small class="vl-owner">${esc(owner('digest'))}</small>`
+                : ''}</span>${V.enzymes.map(
+              (e) => `<button type="button" class="button button-secondary vl-enz" data-enz="${e.id}"${st !== 'utuh' ? ' disabled' : ''}>${esc(e.label)}</button>`
+            ).join('')}</div>
+            <div class="vl-row"><span>⇵ Serap ke${owner('route')
+                ? `<small class="vl-owner">${esc(owner('route'))}</small>`
+                : ''}</span>${Object.entries(V.routes).map(([
+              id,
+              r
+            ]) => `<button type="button" class="button button-secondary vl-route ${id}" data-route="${id}">${esc(r.label)}</button>`).join('')}</div>
           </div>`;
       }
       const ran = s.ran || {};
       return `<p class="vl-step"><b>Tahap 2 · Eksperimen luas permukaan.</b> Alirkan 100 unit asam amino hasil pencernaan melewati vili Model P dan Model Q.</p>
-        <div class="vl-models" role="radiogroup" aria-label="Pilih model usus">${['P', 'Q'].map((k) => `<label class="vl-model${model === k ? ' on' : ''}"><input type="radio" name="vl-model" value="${k}"${model === k ? ' checked' : ''} /><b>${esc(V.models[k].label)}</b><small>luas permukaan ${V.models[k].surface}%${ran[k] ? ' · ✓ sudah diuji' : ''}${owner(k) ? ` · ${esc(owner(k))}` : ''}</small></label>`).join('')}</div>
+        <div class="vl-models" role="radiogroup" aria-label="Pilih model usus">${[
+          'P',
+          'Q'
+        ].map(
+          (k) => `<label class="vl-model${model === k ? ' on' : ''}"><input type="radio" name="vl-model" value="${k}"${model === k ? ' checked' : ''} /><b>${esc(V.models[k].label)}</b><small>luas permukaan ${V.models[k].surface}%${ran[k] ? ' · ✓ sudah diuji' : ''}${owner(k) ? ` · ${esc(owner(k))}` : ''}</small></label>`
+        ).join('')}</div>
         <button type="button" class="button button-primary vl-run">▶ Alirkan 100 unit asam amino</button>
         <div class="vl-meters">
           <div><span>Terbentuk (hasil pencernaan)</span><i><em class="vl-bar formed" style="width:${last.formed}%"></em></i><b class="vl-formed">${last.formed}</b></div>
           <div><span>Berpindah ke darah (penyerapan)</span><i><em class="vl-bar crossed" style="width:${last.crossed}%"></em></i><b class="vl-crossed">${last.crossed}</b></div>
         </div>
-        <ul class="vl-log">${['P', 'Q'].filter((k) => ran[k]).map((k) => `<li>${esc(V.models[k].label)}: terbentuk 100 unit, berpindah ${V.models[k].cross} unit</li>`).join('')}</ul>
+        <ul class="vl-log">${[
+          'P',
+          'Q'
+        ].filter((k) => ran[k]).map(
+          (k) => `<li>${esc(V.models[k].label)}: terbentuk 100 unit, berpindah ${V.models[k].cross} unit</li>`
+        ).join('')}</ul>
         ${ran.P && ran.Q ? `<form class="holo-form vl-conclude" novalidate><fieldset class="holo-choices"><legend class="holo-label">${esc(V.conclusion.question)}</legend>
-          ${V.conclusion.options.map((o, k) => `<label class="holo-choice"><input type="radio" name="vl-c" value="${o.value}" /><span class="mark">${String.fromCharCode(65 + k)}</span><span>${esc(o.text)}</span></label>`).join('')}</fieldset>
+          ${V.conclusion.options.map(
+            (
+              o,
+              k
+            ) => `<label class="holo-choice"><input type="radio" name="vl-c" value="${o.value}" /><span class="mark">${String.fromCharCode(65 + k)}</span><span>${esc(o.text)}</span></label>`
+          ).join('')}</fieldset>
           <button type="submit" class="button button-primary">Simpulkan ↗</button></form>` : ''}`;
     }
 
@@ -231,7 +306,9 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
       <div class="vl-phase"></div>`, (el) => {
       el.classList.add('holo-wide');
       const readout = el.querySelector('.vl-readout');
-      sim = createVilliScene(el.querySelector('.vl-canvas'), V, (id) => { if (!busy && !allAbsorbed() && molState(id) !== 'diserap') { selected = id; render(); } });
+      sim = createVilliScene(el.querySelector('.vl-canvas'), V, (id) => {
+        if (!busy && !allAbsorbed() && molState(id) !== 'diserap') { selected = id; render(); }
+      });
       if (sim) V.molecules.forEach((x) => sim.setMolecule(x.id, molState(x.id), x));
       if (sim) sim.setModel(model, true);
 
@@ -252,10 +329,21 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
           readout.textContent = 'Simulasi diulang. Molekul makanan kembali ke rongga usus.';
           render();
         });
-        phase.querySelectorAll('.vl-mol').forEach((b) => b.addEventListener('click', () => { if (busy) return; selected = b.dataset.mol; const x = mols[selected]; readout.textContent = `${molState(x.id) === 'utuh' ? x.label : x.product} dipilih.`; render(); }));
+        phase.querySelectorAll('.vl-mol').forEach((b) => b.addEventListener('click', () => {
+          if (busy) return;
+          selected = b.dataset.mol;
+          const x = mols[selected];
+          readout.textContent = `${molState(x.id) === 'utuh' ? x.label : x.product} dipilih.`;
+          render();
+        }));
         phase.querySelectorAll('.vl-enz').forEach((b) => b.addEventListener('click', () => digest(b.dataset.enz)));
         phase.querySelectorAll('.vl-route').forEach((b) => b.addEventListener('click', () => absorb(b.dataset.route)));
-        phase.querySelectorAll('input[name="vl-model"]').forEach((r) => r.addEventListener('change', () => { if (busy) return; model = r.value; if (sim) sim.setModel(model); render(); }));
+        phase.querySelectorAll('input[name="vl-model"]').forEach((r) => r.addEventListener('change', () => {
+          if (busy) return;
+          model = r.value;
+          if (sim) sim.setModel(model);
+          render();
+        }));
         const run = phase.querySelector('.vl-run');
         if (run) run.addEventListener('click', runExperiment);
         const form = phase.querySelector('.vl-conclude');
@@ -310,7 +398,10 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
         readout.innerHTML = `<b class="ok">✓ Penyerapan:</b> ${esc(x.product)} masuk ${esc(V.routes[route].path)}.`;
         selected = V.molecules.find((y) => molState(y.id) !== 'diserap')?.id || null;
         busy = false;
-        if (allAbsorbed()) say('Semua hasil pencernaan terserap! Sekarang uji: apa yang terjadi jika permukaan vili menyempit?', 'celebrate');
+        if (allAbsorbed()) say(
+          'Semua hasil pencernaan terserap! Sekarang uji: apa yang terjadi jika permukaan vili menyempit?',
+          'celebrate'
+        );
         render();
       }
 
@@ -324,13 +415,22 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
         const formed = el.querySelector('.vl-formed'); const crossed = el.querySelector('.vl-crossed');
         const bars = { f: el.querySelector('.vl-bar.formed'), c: el.querySelector('.vl-bar.crossed') };
         readout.textContent = `Mengalirkan 100 unit asam amino melewati ${M.label}…`;
-        const onTick = (f, c) => { formed.textContent = f; crossed.textContent = c; bars.f.style.width = `${f}%`; bars.c.style.width = `${c}%`; };
+        const onTick = (f, c) => {
+          formed.textContent = f;
+          crossed.textContent = c;
+          bars.f.style.width = `${f}%`;
+          bars.c.style.width = `${c}%`;
+        };
         if (sim) await sim.flow(model, M.cross, onTick); else onTick(100, M.cross);
         onTick(100, M.cross);
         last = { formed: 100, crossed: M.cross };
-        save((s) => { s.ran = { ...(s.ran || {}), [model]: true }; }, `menjalankan eksperimen ${M.label.split(' ·')[0]}`);
+        save((s) => {
+          s.ran = { ...(s.ran || {}), [model]: true };
+        }, `menjalankan eksperimen ${M.label.split(' ·')[0]}`);
         const ran = vs().ran;
-        readout.innerHTML = `<b>${esc(M.label)}:</b> terbentuk 100 unit, berpindah ke darah <b>${M.cross} unit</b>. ${ran.P && ran.Q ? 'Bandingkan kedua model, lalu simpulkan.' : `Sekarang uji ${model === 'P' ? 'Model Q' : 'Model P'}.`}`;
+        readout.innerHTML = `<b>${esc(M.label)}:</b> terbentuk 100 unit, berpindah ke darah <b>${M.cross} unit</b>. ${ran.P && ran.Q
+            ? 'Bandingkan kedua model, lalu simpulkan.'
+            : `Sekarang uji ${model === 'P' ? 'Model Q' : 'Model P'}.`}`;
         busy = false;
         if (!(ran.P && ran.Q)) { model = model === 'P' ? 'Q' : 'P'; if (sim) sim.setModel(model); }
         render();
@@ -362,8 +462,11 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
       const onTeam = () => {
         if (!el.isConnected) { document.removeEventListener('nutra:team', onTeam); return; }
         if (busy) return;
-        if (sim) V.molecules.forEach((x) => { if (sim.stateOf(x.id) !== molState(x.id)) sim.setMolecule(x.id, molState(x.id), x); });
-        if (selected && molState(selected) === 'diserap') selected = V.molecules.find((y) => molState(y.id) !== 'diserap')?.id || null;
+        if (sim) V.molecules.forEach((x) => {
+          if (sim.stateOf(x.id) !== molState(x.id)) sim.setMolecule(x.id, molState(x.id), x);
+        });
+        if (selected && molState(selected) === 'diserap') selected = V.molecules.find((y) => molState(y.id) !== 'diserap')?.id
+            || null;
         render();
       };
       document.addEventListener('nutra:team', onTeam);
@@ -382,7 +485,10 @@ function createVilliScene(canvas, V, onPick) {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   } catch {
-    canvas.replaceWith(Object.assign(document.createElement('p'), { className: 'holo-note', textContent: 'Tampilan 3D tidak tersedia di perangkat ini. Simulasi tetap bisa dijalankan dengan tombol di bawah.' }));
+    canvas.replaceWith(Object.assign(document.createElement('p'), {
+      className: 'holo-note',
+      textContent: 'Tampilan 3D tidak tersedia di perangkat ini. Simulasi tetap bisa dijalankan dengan tombol di bawah.'
+    }));
     return null;
   }
   const slow = reduced() ? 0.15 : 1;
@@ -413,7 +519,11 @@ function createVilliScene(canvas, V, onPick) {
   X.forEach((x, i) => {
     const center = i === 2;
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 2.4, 6, 16), mat('#f6b7b0', center ? { transparent: true, opacity: 0.35, depthWrite: false } : {}));
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 2.4, 6, 16), mat('#f6b7b0', center ? {
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false
+    } : {}));
     body.position.y = 1.2;
     g.add(body);
     // Mikrovili: rumbai kecil di permukaan (brush border).
@@ -430,16 +540,30 @@ function createVilliScene(canvas, V, onPick) {
     }
     g.add(fuzz);
     if (center) {
-      const lacteal = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 2.2, 4, 10), mat('#f7e39a', { emissive: '#f7e39a', emissiveIntensity: 0.2 }));
+      const lacteal = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 2.2, 4, 10), mat('#f7e39a', {
+        emissive: '#f7e39a',
+        emissiveIntensity: 0.2
+      }));
       lacteal.position.y = 1.15;
       g.add(lacteal);
       g.userData.lacteal = lacteal;
     }
     const capCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.38, -0.2, 0.1), new THREE.Vector3(-0.4, 1.2, 0.25), new THREE.Vector3(-0.3, 2.4, 0.2),
-      new THREE.Vector3(0, 2.85, 0), new THREE.Vector3(0.3, 2.4, -0.2), new THREE.Vector3(0.4, 1.2, -0.25), new THREE.Vector3(0.38, -0.2, -0.1)
+      new THREE.Vector3(0, 2.85, 0), new THREE.Vector3(0.3, 2.4, -0.2), new THREE.Vector3(
+        0.4,
+        1.2,
+        -0.25
+      ), new THREE.Vector3(
+        0.38,
+        -0.2,
+        -0.1
+      )
     ]);
-    const cap = new THREE.Mesh(new THREE.TubeGeometry(capCurve, 40, center ? 0.07 : 0.05, 6), mat('#e0473f', { emissive: '#e0473f', emissiveIntensity: center ? 0.25 : 0 }));
+    const cap = new THREE.Mesh(new THREE.TubeGeometry(capCurve, 40, center ? 0.07 : 0.05, 6), mat('#e0473f', {
+      emissive: '#e0473f',
+      emissiveIntensity: center ? 0.25 : 0
+    }));
     cap.visible = center;
     g.add(cap);
     g.position.x = x;
@@ -448,18 +572,40 @@ function createVilliScene(canvas, V, onPick) {
     villi.push(g);
   });
   // Pembuluh keluar di bawah dinding: vena (merah) ke kanan menuju hati, pembuluh limfa (kuning) ke kiri.
-  const pipe = (pts, color, r) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))); const mesh = new THREE.Mesh(new THREE.TubeGeometry(c, 40, r, 6), mat(color)); world.add(mesh); return c; };
+  const pipe = (pts, color, r) => {
+    const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(c, 40, r, 6), mat(color));
+    world.add(mesh);
+    return c;
+  };
   const veinOut = pipe([[0.38, -0.2, -0.1], [0.9, -0.45, 1.75], [3.5, -0.55, 1.85], [6.2, -0.5, 1.85]], '#e0473f', 0.1);
   const lymphOut = pipe([[0, -0.05, 0], [-0.6, -0.45, 1.75], [-3.5, -0.55, 1.85], [-6.2, -0.5, 1.85]], '#f2d16b', 0.1);
 
   // Molekul makanan di rongga usus.
   const molecules = {};
   const homes = { amilum: [-3.3, 4.1, 0.6], protein: [0, 4.45, 0.8], lemak: [3.3, 4.05, 0.6] };
-  const bead = (color, r = 0.22) => new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat(color, { emissive: color, emissiveIntensity: 0.15 }));
+  const bead = (color, r = 0.22) => new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat(color, {
+    emissive: color,
+    emissiveIntensity: 0.15
+  }));
   function buildIntact(def) {
     const g = new THREE.Group();
-    if (def.shape === 'blob') { for (let i = 0; i < 6; i += 1) { const b = bead(def.color, 0.36); b.position.set(Math.cos(i) * 0.38, Math.sin(i * 2) * 0.28, Math.sin(i) * 0.3); g.add(b); } }
-    else for (let i = 0; i < 7; i += 1) { const b = bead(def.color); b.position.set((i - 3) * 0.36, def.shape === 'fold' ? Math.sin(i * 1.4) * 0.35 : Math.sin(i) * 0.1, def.shape === 'fold' ? Math.cos(i * 1.4) * 0.25 : 0); g.add(b); }
+    if (def.shape === 'blob') {
+      for (let i = 0; i < 6; i += 1) {
+        const b = bead(def.color, 0.36);
+        b.position.set(Math.cos(i) * 0.38, Math.sin(i * 2) * 0.28, Math.sin(i) * 0.3);
+        g.add(b);
+      }
+    }
+    else for (let i = 0; i < 7; i += 1) {
+      const b = bead(def.color);
+      b.position.set(
+        (i - 3) * 0.36,
+        def.shape === 'fold' ? Math.sin(i * 1.4) * 0.35 : Math.sin(i) * 0.1,
+        def.shape === 'fold' ? Math.cos(i * 1.4) * 0.25 : 0
+      );
+      g.add(b);
+    }
     return g;
   }
   function buildPieces(def) {
@@ -473,7 +619,11 @@ function createVilliScene(canvas, V, onPick) {
     }
     return g;
   }
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 8, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 }));
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 8, 40), new THREE.MeshBasicMaterial({
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0.85
+  }));
   halo.visible = false;
   world.add(halo);
 
@@ -496,7 +646,12 @@ function createVilliScene(canvas, V, onPick) {
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
   function along(obj, points, dur) {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => p.clone()));
-    return new Promise((done) => tweens.push({ dur: dur * slow, t: 0, step: (k) => obj.position.copy(curve.getPoint(ease(k))), done }));
+    return new Promise((done) => tweens.push({
+      dur: dur * slow,
+      t: 0,
+      step: (k) => obj.position.copy(curve.getPoint(ease(k))),
+      done
+    }));
   }
   const timed = (dur, step) => new Promise((done) => tweens.push({ dur: dur * slow, t: 0, step, done }));
   const villusTop = (i = 2) => new THREE.Vector3(villi[i].position.x, villi[i].scale.y * 2.9 + 0.3, 0.4);
@@ -517,7 +672,10 @@ function createVilliScene(canvas, V, onPick) {
     const g = m.group;
     await timed(0.35, (k) => { g.scale.setScalar(1 + k * 0.2); g.rotation.y = k * Math.PI; });
     // Gunting enzim: kilatan putih, lalu manik-manik memisah.
-    await timed(0.7, (k) => { g.children.forEach((b, i) => { b.position.multiplyScalar(1 + 0.03 * (1 - k)); b.rotation.y = i + k * 4; }); g.scale.setScalar(1.2 - k * 0.2); });
+    await timed(0.7, (k) => {
+      g.children.forEach((b, i) => { b.position.multiplyScalar(1 + 0.03 * (1 - k)); b.rotation.y = i + k * 4; });
+      g.scale.setScalar(1.2 - k * 0.2);
+    });
     setMolecule(id, 'dicerna', def);
     const pieces = molecules[id].group;
     await timed(0.5, (k) => { pieces.scale.setScalar(0.4 + 0.6 * k); });
@@ -535,7 +693,11 @@ function createVilliScene(canvas, V, onPick) {
       inside.push(...veinOut.getPoints(10));
       c.userData.cap.material.emissiveIntensity = 0.9;
     } else {
-      inside = [new THREE.Vector3(0, 2.5 * c.scale.y, 0), new THREE.Vector3(0, 1.2 * c.scale.y, 0), new THREE.Vector3(0, 0, 0)];
+      inside = [
+        new THREE.Vector3(0, 2.5 * c.scale.y, 0),
+        new THREE.Vector3(0, 1.2 * c.scale.y, 0),
+        new THREE.Vector3(0, 0, 0)
+      ];
       inside.push(...lymphOut.getPoints(10));
       if (c.userData.lacteal) c.userData.lacteal.material.emissiveIntensity = 0.9;
     }
@@ -550,7 +712,11 @@ function createVilliScene(canvas, V, onPick) {
   let modelKey = 'P';
   function setModel(key, instant) {
     modelKey = key;
-    villi.forEach((v) => { v.userData.target = key === 'P' ? 1 : 0.42; v.userData.fuzz.visible = key === 'P'; if (instant) v.scale.y = v.userData.target; });
+    villi.forEach((v) => {
+      v.userData.target = key === 'P' ? 1 : 0.42;
+      v.userData.fuzz.visible = key === 'P';
+      if (instant) v.scale.y = v.userData.target;
+    });
   }
 
   async function flow(key, crossPct, onTick) {
@@ -568,11 +734,24 @@ function createVilliScene(canvas, V, onPick) {
       const v = villi[vi];
       const over = new THREE.Vector3(v.position.x, v.scale.y * 2.9 + 0.5, z);
       if (cross) {
-        await along(b, [b.position.clone(), new THREE.Vector3((b.position.x + over.x) / 2, 4, z), over], 0.9 + Math.random() * 0.4);
-        await along(b, [over, new THREE.Vector3(v.position.x, 0.3, z * 0.3), new THREE.Vector3(v.position.x + 0.5, -0.7, 0.9)], 0.7);
+        await along(b, [
+          b.position.clone(),
+          new THREE.Vector3((b.position.x + over.x) / 2, 4, z),
+          over
+        ], 0.9 + Math.random() * 0.4);
+        await along(b, [
+          over,
+          new THREE.Vector3(v.position.x, 0.3, z * 0.3),
+          new THREE.Vector3(v.position.x + 0.5, -0.7, 0.9)
+        ], 0.7);
         crossed += 1; onTick(Math.round(formed * unit), Math.round(crossed * unit));
       } else {
-        await along(b, [b.position.clone(), over, new THREE.Vector3(over.x + 1.6, over.y + 0.2, z), new THREE.Vector3(6.4, 3.2, z)], 1.6 + Math.random() * 0.4);
+        await along(b, [
+          b.position.clone(),
+          over,
+          new THREE.Vector3(over.x + 1.6, over.y + 0.2, z),
+          new THREE.Vector3(6.4, 3.2, z)
+        ], 1.6 + Math.random() * 0.4);
       }
       world.remove(b);
     });
@@ -592,7 +771,10 @@ function createVilliScene(canvas, V, onPick) {
   // ---------- Interaksi: seret untuk memutar, klik untuk memilih ----------
   const ray = new THREE.Raycaster();
   let drag = null; let yaw = 0; let pitch = 0;
-  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false };
+    canvas.setPointerCapture(e.pointerId);
+  });
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return;
     const dx = e.clientX - drag.x; const dy = e.clientY - drag.y;
@@ -603,7 +785,10 @@ function createVilliScene(canvas, V, onPick) {
   canvas.addEventListener('pointerup', (e) => {
     if (drag && !drag.moved) {
       const r = canvas.getBoundingClientRect();
-      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      ray.setFromCamera(
+        new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1),
+        camera
+      );
       const hit = ray.intersectObjects(Object.values(molecules).map((m) => m.group), true)[0];
       if (hit && hit.object.userData.pick) onPick(hit.object.userData.pick);
     }
@@ -615,9 +800,13 @@ function createVilliScene(canvas, V, onPick) {
   function frame(now) {
     if (!canvas.isConnected) { dispose(); return; }
     const real = Math.max(0, (now - last) / 1000); last = now;
-    const dt = Math.min(0.05, real); // gerak idle dibatasi; tween memakai waktu nyata agar tidak melambat di perangkat lambat
+    const dt = Math.min(
+      0.05,
+      real
+    ); // gerak idle dibatasi; tween memakai waktu nyata agar tidak melambat di perangkat lambat
     const w = canvas.clientWidth; const h = canvas.clientHeight;
-    if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+    if (canvas.width !== Math.floor(w * renderer.getPixelRatio())
+        || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
       renderer.setSize(w, h, false);
       camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
@@ -656,5 +845,17 @@ function createVilliScene(canvas, V, onPick) {
   requestAnimationFrame(frame);
 
   const stateOf = (id) => (molecules[id] ? molecules[id].state : 'diserap');
-  return { setMolecule, stateOf, highlight, bounce, wobble, split, absorb, setModel, flow, celebrate, get model() { return modelKey; } };
+  return {
+    setMolecule,
+    stateOf,
+    highlight,
+    bounce,
+    wobble,
+    split,
+    absorb,
+    setModel,
+    flow,
+    celebrate,
+    get model() { return modelKey; }
+  };
 }

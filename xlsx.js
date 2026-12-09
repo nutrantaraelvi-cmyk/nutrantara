@@ -12,7 +12,11 @@ window.NutraXlsx = (() => {
   const enc = new TextEncoder();
   const CRC = (() => {
     const t = new Uint32Array(256);
-    for (let n = 0; n < 256; n += 1) { let c = n; for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    for (let n = 0; n < 256; n += 1) {
+      let c = n;
+      for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
     return t;
   })();
   function crc32(bytes) {
@@ -82,7 +86,10 @@ window.NutraXlsx = (() => {
     return s;
   }
   // Nama lembar: maks. 31 karakter, tanpa : \ / ? * [ ] dan tanpa petik tunggal (agar rujukan filter aman).
-  const sheetName = (name, i) => String(name || `Lembar ${i + 1}`).replace(/[:\\/?*[\]']/g, ' ').slice(0, 31).trim() || `Lembar ${i + 1}`;
+  const sheetName = (name, i) => String(name || `Lembar ${i + 1}`).replace(
+    /[:\\/?*[\]']/g,
+    ' '
+  ).slice(0, 31).trim() || `Lembar ${i + 1}`;
 
   function cell(ref, v, style) {
     if (v === null || v === undefined || v === '') return '';
@@ -107,8 +114,19 @@ window.NutraXlsx = (() => {
     const rows = sh.rows || [];
     const last = colName(Math.max(0, cols.length - 1));
     const head = `<row r="1">${cols.map((c, i) => cell(`${colName(i)}1`, c.h, 1)).join('')}</row>`;
-    const body = rows.map((r, ri) => `<row r="${ri + 2}">${cols.map((c, i) => cell(`${colName(i)}${ri + 2}`, r[i], c.wrap ? 2 : 0)).join('')}</row>`).join('');
-    const widths = cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(4, Math.min(90, Number(c.w) || 14))}" customWidth="1"/>`).join('');
+    const body = rows.map(
+      (r, ri) => `<row r="${ri + 2}">${cols.map((c, i) => cell(
+        `${colName(i)}${ri + 2}`,
+        r[i],
+        c.wrap ? 2 : 0
+      )).join('')}</row>`
+    ).join('');
+    const widths = cols.map(
+      (c, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(
+        4,
+        Math.min(90, Number(c.w) || 14)
+      )}" customWidth="1"/>`
+    ).join('');
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
       + `<dimension ref="A1:${last}${rows.length + 1}"/>`
       + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
@@ -129,11 +147,42 @@ window.NutraXlsx = (() => {
     const NS = 'http://schemas.openxmlformats.org';
     const files = [];
     const add = (name, text) => files.push({ name, data: enc.encode(text) });
-    add('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
-    add('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
-    const filters = sheets.map((sh, i) => (sh.filter !== false && (sh.cols || []).length ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${names[i]}'!$A$1:$${colName(sh.cols.length - 1)}$${(sh.rows || []).length + 1}</definedName>` : '')).join('');
-    add('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${names.map((n, i) => `<sheet name="${xml(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${filters ? `<definedNames>${filters}</definedNames>` : ''}</workbook>`);
-    add('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="${NS}/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+    add(
+      '[Content_Types].xml',
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map(
+        (
+          _,
+          i
+        ) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
+      ).join('')}</Types>`
+    );
+    add(
+      '_rels/.rels',
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`
+    );
+    const filters = sheets.map(
+      (
+        sh,
+        i
+      ) => (sh.filter !== false && (sh.cols || []).length
+          ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${names[i]}'!$A$1:$${colName(sh.cols.length - 1)}$${(sh.rows || []).length + 1}</definedName>`
+          : '')
+    ).join('');
+    add(
+      'xl/workbook.xml',
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${names.map(
+        (n, i) => `<sheet name="${xml(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`
+      ).join('')}</sheets>${filters ? `<definedNames>${filters}</definedNames>` : ''}</workbook>`
+    );
+    add(
+      'xl/_rels/workbook.xml.rels',
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="${NS}/package/2006/relationships">${sheets.map(
+        (
+          _,
+          i
+        ) => `<Relationship Id="rId${i + 1}" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`
+      ).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`
+    );
     add('xl/styles.xml', STYLES);
     sheets.forEach((sh, i) => add(`xl/worksheets/sheet${i + 1}.xml`, sheetXml(sh)));
     return zip(files);

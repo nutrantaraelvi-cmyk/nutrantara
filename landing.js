@@ -1,13 +1,29 @@
 /* Landing page NUTRANTARA: diorama 3D, putaran karakter, kartu pos, dan peta SVG. */
-import * as THREE from './vendor/three/three.module.min.js';
-import { createExplorer, createNara, toon, PALETTE } from './characters.js';
-import { createMeru, createPenjor, createKite, createCorn, createTempe, createPapaya, createStupa } from './culture.js';
-import { createFloatingMap } from './peta3d.js';
+// Three.js & adegan 3D dimuat dinamis setelah intro layar pembuka (lihat load3d): 136 KB + evaluasinya
+// tidak lagi berebut jaringan/CPU dengan gambar pembuka (LCP). Binding diisi sebelum adegan dibangun.
+let THREE, createExplorer, createNara, toon, PALETTE;
+let createMeru, createPenjor, createKite, createCorn, createTempe, createPapaya, createStupa;
+let createFloatingMap;
+async function load3d() {
+  const [three, chars, culture, peta] = await Promise.all([
+    import('./vendor/three/three.module.min.js'), import('./characters.js'), import('./culture.js'), import('./peta3d.js')
+  ]);
+  THREE = three;
+  ({ createExplorer, createNara, toon, PALETTE } = chars);
+  ({ createMeru, createPenjor, createKite, createCorn, createTempe, createPapaya, createStupa } = culture);
+  ({ createFloatingMap } = peta);
+}
 
 const MISSIONS = window.NUTRANTARA_MISSIONS || [];
 const W = window.NUTRANTARA_WORLD;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
 
 // ---------- Kartu enam pos ----------
 const POS_COLORS = ['#68dce7', '#ff9f91', '#f19a8c', '#ebfff6', '#68dce7', '#ffd17c'];
@@ -24,15 +40,28 @@ document.getElementById('pos-grid').innerHTML = MISSIONS.map((m, i) => `
 (function drawMap() {
   const COL = { 0: '#78f4bd', 1: '#ff9f91', 2: '#ffd17c', 3: '#f59e5b', 4: '#68dce7', 5: '#c58cf0', 6: '#ffd17c' };
   const K = W.width / 2400; // peta 0.9 jauh lebih luas: ikon, teks, dan awan ikut diskalakan
-  const clouds = Array.from({ length: 16 }, (_, k) => `<ellipse cx="${((k * 137 * K) % W.width).toFixed(0)}" cy="${((40 + ((k * 89) % 540)) * K).toFixed(0)}" rx="${(50 + (k % 4) * 14) * K}" ry="${16 * K}" fill="#fff" opacity=".7"/>`).join('');
-  const bridges = W.bridges.map((br) => `<line x1="${br.a[0]}" y1="${br.a[1]}" x2="${br.b[0]}" y2="${br.b[1]}" stroke="#68dce7" stroke-width="${Math.max(br.w * 0.8, 10 * K)}" stroke-linecap="round" opacity=".85"/><line x1="${br.a[0]}" y1="${br.a[1]}" x2="${br.b[0]}" y2="${br.b[1]}" stroke="#fff" stroke-width="${3 * K}" stroke-dasharray="${8 * K} ${10 * K}" class="m-route"/>`).join('');
+  const clouds = Array.from(
+    { length: 16 },
+    (
+      _,
+      k
+    ) => `<ellipse cx="${((k * 137 * K) % W.width).toFixed(0)}" cy="${((40 + ((k * 89) % 540)) * K).toFixed(0)}" rx="${(50 + (k % 4) * 14) * K}" ry="${16 * K}" fill="#fff" opacity=".7"/>`
+  ).join('');
+  const bridges = W.bridges.map(
+    (br) => `<line x1="${br.a[0]}" y1="${br.a[1]}" x2="${br.b[0]}" y2="${br.b[1]}" stroke="#68dce7" stroke-width="${Math.max(
+      br.w * 0.8,
+      10 * K
+    )}" stroke-linecap="round" opacity=".85"/><line x1="${br.a[0]}" y1="${br.a[1]}" x2="${br.b[0]}" y2="${br.b[1]}" stroke="#fff" stroke-width="${3 * K}" stroke-dasharray="${8 * K} ${10 * K}" class="m-route"/>`
+  ).join('');
   const islands = W.islands.map((isl) => {
     const m = MISSIONS.find((mm) => mm.id === isl.id);
     const isBig = isl.rx > 1000;
     const s = Math.max(isl.rx, 40 * K) / isl.rx; // pulau kecil tetap terlihat di samping wilayah pos yang luas
     const rx = isl.rx * s; const ry = isl.ry * s;
     return `<g><ellipse cx="${isl.cx}" cy="${isl.cy + 16 * K}" rx="${rx * 0.8}" ry="${ry * 0.9}" fill="#6f5a48"/><ellipse cx="${isl.cx}" cy="${isl.cy}" rx="${rx + 6 * K}" ry="${ry + 6 * K}" fill="#ecd8a0"/><ellipse cx="${isl.cx}" cy="${isl.cy}" rx="${rx}" ry="${ry}" fill="url(#g-grass)"/>
-      <g transform="translate(${isl.cx} ${isl.cy}) scale(${isBig ? K * 3 : K * 1.6})">${isl.id ? `<g transform="translate(0 -6)"><circle r="22" fill="#0e2426" stroke="${COL[isl.id]}" stroke-width="4"/><text y="7" text-anchor="middle" class="m-num" style="fill:${COL[isl.id]}">${isl.id}</text></g>` : ''}
+      <g transform="translate(${isl.cx} ${isl.cy}) scale(${isBig ? K * 3 : K * 1.6})">${isl.id
+          ? `<g transform="translate(0 -6)"><circle r="22" fill="#0e2426" stroke="${COL[isl.id]}" stroke-width="4"/><text y="7" text-anchor="middle" class="m-num" style="fill:${COL[isl.id]}">${isl.id}</text></g>`
+          : ''}
       <text y="${isl.id ? 34 : 6}" text-anchor="middle" class="m-lbl">${esc(m ? `${m.title} ${m.titleEm}` : isl.name).toUpperCase()}</text></g></g>`;
   }).join('');
   document.getElementById('map-svg').innerHTML = `
@@ -46,7 +75,11 @@ document.getElementById('pos-grid').innerHTML = MISSIONS.map((m, i) => `
 })();
 
 // ---------- 3D ----------
-function webgl() { try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } }
+// Cek murah saja: membuat konteks WebGL percobaan memakan ±3 s main thread di HP murah sebelum `load`.
+// Bila WebGL ada tetapi diblokir, WebGLRenderer melempar galat dan tiap adegan jatuh ke cadangannya.
+function webgl() {
+  return Boolean(window.WebGL2RenderingContext || window.WebGLRenderingContext);
+}
 
 function makeRenderer(canvas) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -67,14 +100,18 @@ function lights(scene) {
 
 function fit(renderer, camera, canvas) {
   const w = canvas.clientWidth; const h = canvas.clientHeight;
-  if (canvas.width !== Math.round(w * renderer.getPixelRatio()) || canvas.height !== Math.round(h * renderer.getPixelRatio())) {
+  if (canvas.width !== Math.round(w * renderer.getPixelRatio())
+      || canvas.height !== Math.round(h * renderer.getPixelRatio())) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
 }
 
-function shadowAll(obj) { obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return obj; }
+function shadowAll(obj) {
+  obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return obj;
+}
 
 function heroScene() {
   const canvas = document.getElementById('hero-canvas');
@@ -104,9 +141,17 @@ function heroScene() {
   // Portal
   const portal = new THREE.Group();
   portal.add(new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1, 0.16, 24), toon('#2c4f4b')));
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.11, 10, 32), toon(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 0.6 }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.11, 10, 32), toon(PALETTE.cyan, {
+    emissive: PALETTE.cyan,
+    emissiveIntensity: 0.6
+  }));
   ring.position.y = 1;
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.7, 32), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.7, 32), new THREE.MeshBasicMaterial({
+    color: PALETTE.cyan,
+    transparent: true,
+    opacity: 0.45,
+    side: THREE.DoubleSide
+  }));
   disc.position.y = 1;
   portal.add(ring, disc);
   portal.position.set(1.5, 0.1, -1.6);
@@ -133,15 +178,34 @@ function heroScene() {
   });
   // Budaya & pangan lokal
   const meru = shadowAll(createMeru(7, 0.55)); meru.position.set(-2.2, 0.1, -1.6); dio.add(meru);
-  const penjor = shadowAll(createPenjor(0.55)); penjor.position.set(2.6, 0.1, -0.4); penjor.scale.x *= -1; dio.add(penjor);
+  const penjor = shadowAll(createPenjor(0.55)); penjor.position.set(
+    2.6,
+    0.1,
+    -0.4
+  ); penjor.scale.x *= -1; dio.add(penjor);
   const stupa = shadowAll(createStupa(0.35)); stupa.position.set(2.4, 0.1, 1.8); dio.add(stupa);
-  [[createCorn(0.7), -1.2, 0.45, 2.3, 1.3], [createTempe(0.6), 0.1, 0.2, 2.6, 0], [createPapaya(0.7), 1.2, 0.22, 2.4, 0]].forEach(([o, x, y, z, rz]) => { shadowAll(o); o.position.set(x, y, z); o.rotation.z = rz; dio.add(o); });
-  const kite = createKite('#e2553f', '#f5b72b'); kite.scale.setScalar(0.45); kite.position.set(-2.8, 4.6, -1); scene.add(kite);
+  [
+    [createCorn(0.7), -1.2, 0.45, 2.3, 1.3],
+    [createTempe(0.6), 0.1, 0.2, 2.6, 0],
+    [createPapaya(0.7), 1.2, 0.22, 2.4, 0]
+  ].forEach(([o, x, y, z, rz]) => {
+    shadowAll(o);
+    o.position.set(x, y, z);
+    o.rotation.z = rz;
+    dio.add(o);
+  });
+  const kite = createKite(
+    '#e2553f',
+    '#f5b72b'
+  ); kite.scale.setScalar(0.45); kite.position.set(-2.8, 4.6, -1); scene.add(kite);
   // Blok tempe + kepingan arsip
   const tempe = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 0.9), toon('#e9d8a6'));
   tempe.position.set(-2.1, 1.4, 0.8);
   dio.add(shadowAll(tempe));
-  const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), toon(PALETTE.gold, { emissive: '#c98a1a', emissiveIntensity: 0.6 }));
+  const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), toon(PALETTE.gold, {
+    emissive: '#c98a1a',
+    emissiveIntensity: 0.6
+  }));
   shard.scale.set(0.7, 1.15, 0.35);
   shard.position.set(-2.1, 2, 0.8);
   dio.add(shard);
@@ -158,9 +222,14 @@ function heroScene() {
   const clock = new THREE.Clock();
   let visible = true;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
+  const root = document.documentElement;
+  let drawn = false;
   function loop() {
     requestAnimationFrame(loop);
-    if (!visible) return;
+    // Selama layar pembuka menutupi beranda cukup satu gambar (shader terkompilasi), lalu jeda:
+    // animasi layar pembuka tidak perlu berebut CPU/GPU dengan adegan yang tak terlihat.
+    if (!visible || (drawn && root.classList.contains('splash-open'))) return;
+    drawn = true;
     const dt = Math.min(0.05, clock.getDelta());
     const t = clock.elapsedTime;
     fit(renderer, camera, canvas);
@@ -168,7 +237,12 @@ function heroScene() {
     ring.rotation.z += dt;
     disc.material.opacity = 0.35 + Math.sin(t * 3) * 0.1;
     shard.rotation.y += dt * 2;
-    kite.position.y = 4.6 + Math.sin(t * 1.4) * 0.25; kite.rotation.z = Math.sin(t * 1.1) * 0.25; kite.userData.tail.forEach((b, j) => { b.position.x = Math.sin(t * 5 + j) * 0.1 * j; });
+    kite.position.y = 4.6 + Math.sin(t * 1.4) * 0.25; kite.rotation.z = Math.sin(t * 1.1) * 0.25; kite.userData.tail.forEach((
+      b,
+      j
+    ) => {
+      b.position.x = Math.sin(t * 5 + j) * 0.1 * j;
+    });
     shard.position.y = 2 + Math.sin(t * 2) * 0.1;
     // Penjelajah melompat kecil sesekali
     const hop = Math.max(0, Math.sin(t * 2.2)) ** 6 * 0.5;
@@ -202,7 +276,9 @@ function turntable(canvas) {
   let spin = 0;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
   canvas.addEventListener('pointerdown', (e) => { dragging = e.clientX; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', (e) => { if (dragging !== null) { spin += (e.clientX - dragging) * 0.01; dragging = e.clientX; } });
+  canvas.addEventListener('pointermove', (e) => {
+    if (dragging !== null) { spin += (e.clientX - dragging) * 0.01; dragging = e.clientX; }
+  });
   const release = () => { dragging = null; };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release); // gulir sentuh membatalkan pointer: putaran otomatis jangan macet
@@ -222,26 +298,75 @@ function turntable(canvas) {
   loop();
 }
 
-if (webgl()) {
-  try {
-    heroScene();
-    document.querySelectorAll('.char-canvas').forEach(turntable);
-  } catch (err) {
-    console.error(err);
-    document.getElementById('hero-fallback').hidden = false;
-  }
-  // Peta kepulauan melayang 3D; peta SVG tetap menjadi cadangan bila gagal.
-  try {
-    const host = document.getElementById('map-svg');
-    createFloatingMap(host, W, MISSIONS, { reduceMotion });
-    host.querySelector('svg').style.display = 'none';
-  } catch (err) {
-    console.error(err);
-    const host = document.getElementById('map-svg');
-    host.classList.remove('map3d');
-    host.querySelectorAll('.map3d-canvas, .map3d-pins, .map3d-hint').forEach((el) => el.remove());
-  }
-} else {
+// Membangun adegan 3D memakan detik-detik main thread di HP murah. Dulu semuanya dibangun sebelum
+// `load`, sehingga gambar layar pembuka (LCP) baru terlukis ±14 s (CPU 4×, 4G lambat). Kini: hero
+// dibangun setelah `load` saat peramban senggang; turntable & peta 3D baru dibangun saat mendekati layar.
+const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 50));
+function whenNear(el, fn) {
+  if (!el) return;
+  if (!('IntersectionObserver' in window)) { whenIdle(fn); return; }
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    whenIdle(fn);
+  }, { rootMargin: '600px 0px' });
+  io.observe(el);
+}
+// Tunggu `load` DAN intro layar pembuka selesai (bilah penuh / layar ditutup): kompilasi shader hero
+// (±2 s di HP murah) tidak lagi memotong animasi masuk dan lukisan gambar pembuka (LCP).
+function afterLoad(fn) {
+  const splash = document.getElementById('splash');
+  const introDone = () => !splash || !splash.isConnected || splash.hidden || splash.classList.contains('is-full');
+  let started = false;
+  const go = () => {
+    if (started || document.readyState !== 'complete' || !introDone()) return;
+    started = true;
+    mo.disconnect();
+    whenIdle(fn);
+  };
+  const mo = new MutationObserver(go);
+  if (splash) mo.observe(splash, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  window.addEventListener('load', go, { once: true });
+  setTimeout(() => { if (!started && document.readyState === 'complete') { started = true; mo.disconnect(); whenIdle(fn); } }, 8000);
+  go();
+}
+
+const fallback3d = () => {
   document.getElementById('hero-fallback').hidden = false;
   document.querySelectorAll('.char-canvas').forEach((c) => { c.hidden = true; });
+};
+
+if (webgl()) {
+  afterLoad(async () => {
+    try {
+      await load3d();
+    } catch (err) {
+      console.error(err); // modul gagal dimuat: hero & karakter memakai cadangan, peta SVG tetap tampil
+      fallback3d();
+      return;
+    }
+    try {
+      heroScene();
+    } catch (err) {
+      console.error(err);
+      document.getElementById('hero-fallback').hidden = false;
+    }
+    document.querySelectorAll('.char-canvas').forEach((c) => whenNear(c, () => {
+      try { turntable(c); } catch (err) { console.error(err); c.hidden = true; }
+    }));
+    // Peta kepulauan melayang 3D; peta SVG tetap menjadi cadangan sampai/bila 3D gagal.
+    const host = document.getElementById('map-svg');
+    whenNear(host, () => {
+      try {
+        createFloatingMap(host, W, MISSIONS, { reduceMotion });
+        host.querySelector('svg').style.display = 'none';
+      } catch (err) {
+        console.error(err);
+        host.classList.remove('map3d');
+        host.querySelectorAll('.map3d-canvas, .map3d-pins, .map3d-hint').forEach((el) => el.remove());
+      }
+    });
+  });
+} else {
+  fallback3d();
 }

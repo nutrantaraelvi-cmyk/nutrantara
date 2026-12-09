@@ -178,7 +178,10 @@ window.NUTRANTARA_MISSIONS = [
         question: 'Apa yang paling tepat menjelaskan perbedaan Model P dan Model Q?',
         options: [
           { value: 'less-breakdown', text: 'Model Q memecah protein lebih sedikit daripada Model P.' },
-          { value: 'absorption', text: 'Pemecahan protein pada P dan Q sama, tetapi perpindahan asam amino ke darah pada Q lebih rendah.' },
+          {
+            value: 'absorption',
+            text: 'Pemecahan protein pada P dan Q sama, tetapi perpindahan asam amino ke darah pada Q lebih rendah.'
+          },
           { value: 'no-enzyme', text: 'Model Q tidak memiliki enzim pencerna protein.' }
         ],
         correct: 'absorption',
@@ -244,7 +247,10 @@ window.NUTRANTARA_MISSIONS = [
         question: 'Kesimpulan mana yang layak disiarkan berdasarkan catatan ini?',
         options: [
           { value: 'fiber-only', text: 'Serat adalah satu-satunya penyebab keluhan berkurang.' },
-          { value: 'together', text: 'Keluhan berkurang ketika serat, air minum, dan aktivitas sama-sama meningkat. Data ini belum menunjukkan faktor mana yang berperan.' },
+          {
+            value: 'together',
+            text: 'Keluhan berkurang ketika serat, air minum, dan aktivitas sama-sama meningkat. Data ini belum menunjukkan faktor mana yang berperan.'
+          },
           { value: 'water-none', text: 'Air minum tidak berpengaruh karena serat juga berubah.' }
         ],
         correct: 'together',
@@ -259,8 +265,14 @@ window.NUTRANTARA_MISSIONS = [
         label: 'DATA TAMBAHAN',
         question: 'Data tambahan apa yang paling membantu menguji dugaan tentang serat?',
         options: [
-          { value: 'controlled', text: 'Catatan minggu lain ketika serat berubah, sementara air minum dan aktivitas dibuat setara.' },
-          { value: 'all-change', text: 'Catatan minggu lain ketika serat, air minum, dan aktivitas kembali berubah bersamaan.' },
+          {
+            value: 'controlled',
+            text: 'Catatan minggu lain ketika serat berubah, sementara air minum dan aktivitas dibuat setara.'
+          },
+          {
+            value: 'all-change',
+            text: 'Catatan minggu lain ketika serat, air minum, dan aktivitas kembali berubah bersamaan.'
+          },
           { value: 'opinion', text: 'Pendapat teman tentang menu berserat yang paling enak.' }
         ],
         correct: 'controlled',
@@ -388,7 +400,11 @@ window.NUTRANTARA_MISSIONS = [
       type: 'classify',
       title: 'Pilah bukti yang relevan',
       intro: 'Arsip kantin tercampur. Pindai keempat terminal, lalu putuskan mana yang benar-benar bisa menguji komposisi gizi dan mana yang hanya informasi pengalih.',
-      distractor: { label: 'Harga & Kemasan', values: [['Rp10.000', 'kotak kertas'], ['Rp12.000', 'daun pisang']], at: [0.86, 0.1] },
+      distractor: {
+        label: 'Harga & Kemasan',
+        values: [['Rp10.000', 'kotak kertas'], ['Rp12.000', 'daun pisang']],
+        at: [0.86, 0.1]
+      },
       explain: 'Harga dan kemasan tidak menunjukkan kandungan zat gizi, jadi tidak bisa dipakai untuk menguji komposisi menu.'
     },
     2: {
@@ -396,14 +412,47 @@ window.NUTRANTARA_MISSIONS = [
       title: 'Rakit jalur & selidiki Ruang Y',
       intro: 'Tiga meja lab menunggu: karbohidrat, protein, dan lemak. Rakit jalur normalnya, lalu bawa sampel Ruang X dan Y ke Meja Uji Reagen. Uji, bandingkan, dan tunjuk bagian jalur yang macet. Tuduhan tanpa bukti ditolak!',
       stations: [
-        { id: 'karbo', kind: 'bench', at: [-0.86, 0.12], label: 'Meja Karbohidrat', color: '#ffd17c', chain: ['Amilum', 'Maltosa', 'Glukosa'],
-          blanks: [{ label: 'Amilum → Maltosa dipecah oleh', options: ['Amilase', 'Pepsin', 'Lipase'], answer: 'Amilase' }, { label: 'Maltosa → Glukosa dipecah oleh', options: ['Tripsin', 'Maltase', 'Empedu'], answer: 'Maltase' }],
+        { id: 'karbo', kind: 'bench', at: [-0.86, 0.12], label: 'Meja Karbohidrat', color: '#ffd17c', chain: [
+          'Amilum',
+          'Maltosa',
+          'Glukosa'
+        ],
+          blanks: [
+            { label: 'Amilum → Maltosa dipecah oleh', options: ['Amilase', 'Pepsin', 'Lipase'], answer: 'Amilase' },
+            { label: 'Maltosa → Glukosa dipecah oleh', options: ['Tripsin', 'Maltase', 'Empedu'], answer: 'Maltase' }
+          ],
           explain: 'Amilase (dari ludah dan pankreas) memecah amilum menjadi maltosa. Maltase di usus halus memecah maltosa menjadi glukosa.' },
-        { id: 'protein', kind: 'bench', at: [0.86, 0.12], label: 'Meja Protein', color: '#ff9f91', chain: ['Protein', 'Pepton/peptida', 'Asam amino'],
-          blanks: [{ label: 'Protein → Pepton di lambung oleh', options: ['Amilase', 'Pepsin', 'Lipase'], answer: 'Pepsin' }, { label: 'Pepton → Asam amino oleh', options: ['Tripsin dan peptidase', 'Maltase', 'Empedu'], answer: 'Tripsin dan peptidase' }],
+        { id: 'protein', kind: 'bench', at: [0.86, 0.12], label: 'Meja Protein', color: '#ff9f91', chain: [
+          'Protein',
+          'Pepton/peptida',
+          'Asam amino'
+        ],
+          blanks: [
+            { label: 'Protein → Pepton di lambung oleh', options: ['Amilase', 'Pepsin', 'Lipase'], answer: 'Pepsin' },
+            {
+              label: 'Pepton → Asam amino oleh',
+              options: ['Tripsin dan peptidase', 'Maltase', 'Empedu'],
+              answer: 'Tripsin dan peptidase'
+            }
+          ],
           explain: 'Pepsin di lambung memecah protein menjadi pepton. Tripsin dari pankreas dan peptidase di usus halus melanjutkannya menjadi asam amino.' },
-        { id: 'lemak', kind: 'bench', at: [0, 0.84], label: 'Meja Lemak', color: '#68dce7', chain: ['Lemak', 'Butiran lemak kecil', 'Asam lemak + gliserol'],
-          blanks: [{ label: 'Lemak → butiran kecil (emulsifikasi) oleh', options: ['Pepsin', 'Empedu', 'Maltase'], answer: 'Empedu' }, { label: 'Butiran lemak → asam lemak + gliserol oleh', options: ['Lipase', 'Amilase', 'Tripsin'], answer: 'Lipase' }],
+        { id: 'lemak', kind: 'bench', at: [0, 0.84], label: 'Meja Lemak', color: '#68dce7', chain: [
+          'Lemak',
+          'Butiran lemak kecil',
+          'Asam lemak + gliserol'
+        ],
+          blanks: [
+            {
+              label: 'Lemak → butiran kecil (emulsifikasi) oleh',
+              options: ['Pepsin', 'Empedu', 'Maltase'],
+              answer: 'Empedu'
+            },
+            {
+              label: 'Butiran lemak → asam lemak + gliserol oleh',
+              options: ['Lipase', 'Amilase', 'Tripsin'],
+              answer: 'Lipase'
+            }
+          ],
           explain: 'Empedu bukan enzim; ia mengemulsikan lemak menjadi butiran kecil. Lipase pankreas lalu memecahnya menjadi asam lemak dan gliserol.' },
         { id: 'lab', kind: 'lab', at: [0, 0.4], label: 'Meja Uji Reagen', color: '#c58cf0' }
       ],
@@ -416,31 +465,103 @@ window.NUTRANTARA_MISSIONS = [
         sample: '#f1e4c6',
         tools: [
           { id: 'lugol', label: 'Lugol', tests: 'amilum (pati)', color: '#b9782a', kind: 'drop' },
-          { id: 'benedict', label: 'Benedict', tests: 'gula hasil cerna (glukosa, maltosa)', color: '#3b7fd1', kind: 'heat' },
+          {
+            id: 'benedict',
+            label: 'Benedict',
+            tests: 'gula hasil cerna (glukosa, maltosa)',
+            color: '#3b7fd1',
+            kind: 'heat'
+          },
           { id: 'biuret', label: 'Biuret', tests: 'protein utuh', color: '#5b9de3', kind: 'drop' },
           { id: 'sudan', label: 'Sudan III', tests: 'lemak', color: '#e2553f', kind: 'drop' },
           { id: 'micro', label: 'Mikroskop', tests: 'ukuran butiran lemak', color: '#11a3b5', kind: 'look' }
         ],
         normal: { lugol: 'neg', benedict: 'pos', biuret: 'neg', sudan: 'neg', micro: 'few' },
         results: {
-          lugol: { neg: { color: '#d9a441', word: 'Negatif', text: 'kuning kecokelatan: amilum sudah terurai.' }, pos: { color: '#1f2a5c', word: 'Positif', text: 'biru kehitaman: masih banyak amilum.' } },
-          benedict: { pos: { color: '#c4532b', word: 'Positif', text: 'merah bata: banyak gula hasil pencernaan.' }, neg: { color: '#3b7fd1', word: 'Negatif', text: 'tetap biru: hampir tidak ada gula hasil pencernaan.' } },
-          biuret: { neg: { color: '#7fb2e5', word: 'Negatif', text: 'tetap biru: protein sudah terurai.' }, pos: { color: '#7b3fa0', word: 'Positif', text: 'ungu: masih banyak protein utuh.' } },
-          sudan: { neg: { color: '#f3dcb8', word: 'Negatif', text: 'tidak ada lapisan merah: lemak sudah terurai.' }, pos: { color: '#f3dcb8', layer: '#e0472f', word: 'Positif', text: 'lapisan merah jingga mengapung di atas: masih banyak lemak.' } },
-          micro: { few: { dots: [5, 'small'], word: 'Normal', text: 'butiran lemak sangat kecil dan sedikit.' }, many: { dots: [26, 'small'], word: 'Janggal', text: 'banyak butiran lemak kecil: lemak sudah teremulsi, tetapi belum dipecah.' }, big: { dots: [6, 'big'], word: 'Janggal', text: 'butiran lemak besar dan menggumpal: lemak tidak teremulsi.' } }
+          lugol: {
+            neg: { color: '#d9a441', word: 'Negatif', text: 'kuning kecokelatan: amilum sudah terurai.' },
+            pos: { color: '#1f2a5c', word: 'Positif', text: 'biru kehitaman: masih banyak amilum.' }
+          },
+          benedict: {
+            pos: { color: '#c4532b', word: 'Positif', text: 'merah bata: banyak gula hasil pencernaan.' },
+            neg: { color: '#3b7fd1', word: 'Negatif', text: 'tetap biru: hampir tidak ada gula hasil pencernaan.' }
+          },
+          biuret: {
+            neg: { color: '#7fb2e5', word: 'Negatif', text: 'tetap biru: protein sudah terurai.' },
+            pos: { color: '#7b3fa0', word: 'Positif', text: 'ungu: masih banyak protein utuh.' }
+          },
+          sudan: {
+            neg: { color: '#f3dcb8', word: 'Negatif', text: 'tidak ada lapisan merah: lemak sudah terurai.' },
+            pos: {
+              color: '#f3dcb8',
+              layer: '#e0472f',
+              word: 'Positif',
+              text: 'lapisan merah jingga mengapung di atas: masih banyak lemak.'
+            }
+          },
+          micro: {
+            few: { dots: [5, 'small'], word: 'Normal', text: 'butiran lemak sangat kecil dan sedikit.' },
+            many: {
+              dots: [26, 'small'],
+              word: 'Janggal',
+              text: 'banyak butiran lemak kecil: lemak sudah teremulsi, tetapi belum dipecah.'
+            },
+            big: {
+              dots: [6, 'big'],
+              word: 'Janggal',
+              text: 'butiran lemak besar dan menggumpal: lemak tidak teremulsi.'
+            }
+          }
         },
         cases: {
-          amilase: { label: 'Amilase (pemecah amilum)', y: { lugol: 'pos', benedict: 'neg' }, need: [['lugol', 'benedict']], needHint: 'Uji Ruang Y dengan reagen yang memeriksa pati atau gula hasil pencernaan.',
-            predict: 'Jika amilase yang macet, Lugol di Ruang Y akan positif (biru kehitaman) dan Benedict negatif.', path: { from: 'Amilum', mid: 'Maltosa', to: 'Glukosa', agent: 'Amilase + maltase' },
+          amilase: { label: 'Amilase (pemecah amilum)', y: {
+            lugol: 'pos',
+            benedict: 'neg'
+          }, need: [
+            ['lugol', 'benedict']
+          ], needHint: 'Uji Ruang Y dengan reagen yang memeriksa pati atau gula hasil pencernaan.',
+            predict: 'Jika amilase yang macet, Lugol di Ruang Y akan positif (biru kehitaman) dan Benedict negatif.', path: {
+              from: 'Amilum',
+              mid: 'Maltosa',
+              to: 'Glukosa',
+              agent: 'Amilase + maltase'
+            },
             explain: 'Tanpa amilase, amilum tidak dipecah menjadi maltosa. Lugol Ruang Y positif dan Benedict negatif, sedangkan uji protein dan lemak sama dengan kontrol.' },
           protease: { label: 'Protease — pepsin & tripsin (pemecah protein)', y: { biuret: 'pos' }, need: [['biuret']], needHint: 'Uji Ruang Y dengan reagen yang memeriksa protein utuh.',
-            predict: 'Jika protease yang macet, Biuret di Ruang Y akan positif (ungu) karena protein tetap utuh.', path: { from: 'Protein', mid: 'Peptida', to: 'Asam amino', agent: 'Protease + peptidase' },
+            predict: 'Jika protease yang macet, Biuret di Ruang Y akan positif (ungu) karena protein tetap utuh.', path: {
+              from: 'Protein',
+              mid: 'Peptida',
+              to: 'Asam amino',
+              agent: 'Protease + peptidase'
+            },
             explain: 'Tanpa protease, protein tidak dipecah menjadi peptida. Biuret Ruang Y positif ungu, sedangkan uji pati, gula, dan lemak sama dengan kontrol.' },
-          lipase: { label: 'Lipase (pemecah lemak)', y: { sudan: 'pos', micro: 'many' }, need: [['sudan'], ['micro']], needHint: 'Sudan III saja belum cukup: lemak juga tertinggal bila empedu macet. Periksa ukuran butiran lemak Ruang Y.',
-            predict: 'Jika lipase yang macet, Sudan III Ruang Y positif, tetapi butiran lemaknya kecil-kecil karena empedu tetap mengemulsikannya.', path: { from: 'Butiran lemak', mid: 'Digliserida', to: 'Asam lemak + gliserol', agent: 'Lipase' },
+          lipase: { label: 'Lipase (pemecah lemak)', y: {
+            sudan: 'pos',
+            micro: 'many'
+          }, need: [
+            ['sudan'],
+            ['micro']
+          ], needHint: 'Sudan III saja belum cukup: lemak juga tertinggal bila empedu macet. Periksa ukuran butiran lemak Ruang Y.',
+            predict: 'Jika lipase yang macet, Sudan III Ruang Y positif, tetapi butiran lemaknya kecil-kecil karena empedu tetap mengemulsikannya.', path: {
+              from: 'Butiran lemak',
+              mid: 'Digliserida',
+              to: 'Asam lemak + gliserol',
+              agent: 'Lipase'
+            },
             explain: 'Lemak Ruang Y tertinggal (Sudan III positif), padahal butirannya sudah kecil. Emulsifikasi berjalan, jadi yang macet adalah lipase pemecahnya.' },
-          empedu: { label: 'Empedu (pengemulsi lemak)', y: { sudan: 'pos', micro: 'big' }, need: [['sudan'], ['micro']], needHint: 'Sudan III saja belum cukup: lemak juga tertinggal bila lipase macet. Periksa ukuran butiran lemak Ruang Y.',
-            predict: 'Jika empedu yang macet, Sudan III Ruang Y positif dan butiran lemaknya besar menggumpal karena tidak teremulsi.', path: { from: 'Gumpalan lemak', mid: 'Butiran kecil', to: 'Asam lemak + gliserol', agent: 'Empedu → lipase' },
+          empedu: { label: 'Empedu (pengemulsi lemak)', y: {
+            sudan: 'pos',
+            micro: 'big'
+          }, need: [
+            ['sudan'],
+            ['micro']
+          ], needHint: 'Sudan III saja belum cukup: lemak juga tertinggal bila lipase macet. Periksa ukuran butiran lemak Ruang Y.',
+            predict: 'Jika empedu yang macet, Sudan III Ruang Y positif dan butiran lemaknya besar menggumpal karena tidak teremulsi.', path: {
+              from: 'Gumpalan lemak',
+              mid: 'Butiran kecil',
+              to: 'Asam lemak + gliserol',
+              agent: 'Empedu → lipase'
+            },
             explain: 'Lemak Ruang Y tertinggal dan butirannya besar menggumpal. Tanpa empedu, lemak tidak teremulsi sehingga lipase sulit bekerja. Ingat: empedu bukan enzim.' }
         }
       }
@@ -453,7 +574,18 @@ window.NUTRANTARA_MISSIONS = [
         { id: 'sortir', kind: 'twingate', at: [-0.86, 0.1], label: 'Gerbang Pilah', color: '#ff9f43' },
         { id: 'vili', kind: 'villi', at: [0, 0.78], label: 'Simulator Vili 3D', color: '#ff6f91' },
         { id: 'gerbang', kind: 'gate', at: [0.86, 0.1], label: 'Komponen Gerbang', color: '#78f4bd',
-          blanks: [{ label: 'Struktur yang memperluas permukaan penyerapan', options: ['Epiglotis', 'Vili dan mikrovili', 'Gigi geraham'], answer: 'Vili dan mikrovili' }, { label: 'Enzim pada mikrovili yang menuntaskan pemecahan', options: ['Pepsin dan ptialin', 'Maltase, sukrase, laktase, peptidase', 'Empedu'], answer: 'Maltase, sukrase, laktase, peptidase' }],
+          blanks: [
+            {
+              label: 'Struktur yang memperluas permukaan penyerapan',
+              options: ['Epiglotis', 'Vili dan mikrovili', 'Gigi geraham'],
+              answer: 'Vili dan mikrovili'
+            },
+            {
+              label: 'Enzim pada mikrovili yang menuntaskan pemecahan',
+              options: ['Pepsin dan ptialin', 'Maltase, sukrase, laktase, peptidase', 'Empedu'],
+              answer: 'Maltase, sukrase, laktase, peptidase'
+            }
+          ],
           explain: 'Vili dan mikrovili memperluas permukaan penyerapan. Enzim di permukaan mikrovili menuntaskan pemecahan menjadi molekul siap serap: monosakarida dan asam amino.' }
       ],
       // Gerbang Pilah: kartu peristiwa dipilah ke PENCERNAAN (memecah) atau PENYERAPAN (memindahkan).
@@ -464,23 +596,80 @@ window.NUTRANTARA_MISSIONS = [
           serap: { label: 'PENYERAPAN', hint: 'memindahkan molekul kecil menembus dinding saluran ke darah atau limfa' }
         },
         cards: [
-          { gate: 'cerna', text: 'Gigi mengunyah nasi menjadi potongan kecil.', why: 'Mengunyah memecah makanan secara mekanik. Belum ada zat yang masuk ke darah.' },
-          { gate: 'cerna', text: 'Amilase ludah memecah amilum menjadi maltosa.', why: 'Enzim memecah molekul besar menjadi lebih kecil: itu pencernaan kimiawi.' },
-          { gate: 'cerna', text: 'Pepsin di lambung memecah protein menjadi pepton.', why: 'Pepsin memecah protein. Hasilnya masih di dalam lambung, belum diserap.' },
-          { gate: 'cerna', text: 'Empedu mengemulsikan lemak menjadi butiran kecil.', why: 'Emulsifikasi memperkecil butiran lemak agar mudah dipecah lipase. Belum ada yang diserap.' },
-          { gate: 'cerna', text: 'Lipase pankreas memecah lemak menjadi asam lemak dan gliserol.', why: 'Lipase memecah lemak: pencernaan kimiawi di usus halus.' },
-          { gate: 'cerna', text: 'Dinding lambung meremas makanan hingga menjadi kimus.', why: 'Gerak meremas lambung adalah pencernaan mekanik.' },
-          { gate: 'cerna', text: 'Maltase di permukaan mikrovili memecah maltosa menjadi glukosa.', why: 'Jebakan! Walau terjadi di mikrovili, maltase memecah molekul. Itu pencernaan; glukosanya baru diserap sesudahnya.' },
-          { gate: 'cerna', text: 'Tripsin memecah pepton menjadi peptida yang lebih pendek.', why: 'Tripsin memecah rantai protein menjadi lebih pendek: pencernaan kimiawi.' },
-          { gate: 'serap', text: 'Glukosa masuk ke kapiler darah di vili.', why: 'Glukosa berpindah menembus dinding vili ke darah: itu penyerapan.' },
-          { gate: 'serap', text: 'Asam amino dibawa vena porta hepatika menuju hati.', why: 'Asam amino yang sudah diserap diangkut darah ke hati.' },
-          { gate: 'serap', text: 'Asam lemak dan gliserol masuk ke pembuluh kil (lakteal).', why: 'Hasil pencernaan lemak berpindah ke pembuluh kil: penyerapan lewat jalur limfa.' },
-          { gate: 'serap', text: 'Vitamin A, D, E, dan K ikut masuk ke pembuluh limfa bersama lemak.', why: 'Vitamin larut lemak diserap bersama lemak ke pembuluh limfa.' },
-          { gate: 'serap', text: 'Air dan mineral diserap di usus besar.', why: 'Usus besar memindahkan air dan mineral ke tubuh: penyerapan, bukan pemecahan.' },
-          { gate: 'serap', text: 'Sel epitel vili menarik asam amino dari rongga usus.', why: 'Molekul kecil dipindahkan dari rongga usus ke dalam sel: penyerapan.' }
+          {
+            gate: 'cerna',
+            text: 'Gigi mengunyah nasi menjadi potongan kecil.',
+            why: 'Mengunyah memecah makanan secara mekanik. Belum ada zat yang masuk ke darah.'
+          },
+          {
+            gate: 'cerna',
+            text: 'Amilase ludah memecah amilum menjadi maltosa.',
+            why: 'Enzim memecah molekul besar menjadi lebih kecil: itu pencernaan kimiawi.'
+          },
+          {
+            gate: 'cerna',
+            text: 'Pepsin di lambung memecah protein menjadi pepton.',
+            why: 'Pepsin memecah protein. Hasilnya masih di dalam lambung, belum diserap.'
+          },
+          {
+            gate: 'cerna',
+            text: 'Empedu mengemulsikan lemak menjadi butiran kecil.',
+            why: 'Emulsifikasi memperkecil butiran lemak agar mudah dipecah lipase. Belum ada yang diserap.'
+          },
+          {
+            gate: 'cerna',
+            text: 'Lipase pankreas memecah lemak menjadi asam lemak dan gliserol.',
+            why: 'Lipase memecah lemak: pencernaan kimiawi di usus halus.'
+          },
+          {
+            gate: 'cerna',
+            text: 'Dinding lambung meremas makanan hingga menjadi kimus.',
+            why: 'Gerak meremas lambung adalah pencernaan mekanik.'
+          },
+          {
+            gate: 'cerna',
+            text: 'Maltase di permukaan mikrovili memecah maltosa menjadi glukosa.',
+            why: 'Jebakan! Walau terjadi di mikrovili, maltase memecah molekul. Itu pencernaan; glukosanya baru diserap sesudahnya.'
+          },
+          {
+            gate: 'cerna',
+            text: 'Tripsin memecah pepton menjadi peptida yang lebih pendek.',
+            why: 'Tripsin memecah rantai protein menjadi lebih pendek: pencernaan kimiawi.'
+          },
+          {
+            gate: 'serap',
+            text: 'Glukosa masuk ke kapiler darah di vili.',
+            why: 'Glukosa berpindah menembus dinding vili ke darah: itu penyerapan.'
+          },
+          {
+            gate: 'serap',
+            text: 'Asam amino dibawa vena porta hepatika menuju hati.',
+            why: 'Asam amino yang sudah diserap diangkut darah ke hati.'
+          },
+          {
+            gate: 'serap',
+            text: 'Asam lemak dan gliserol masuk ke pembuluh kil (lakteal).',
+            why: 'Hasil pencernaan lemak berpindah ke pembuluh kil: penyerapan lewat jalur limfa.'
+          },
+          {
+            gate: 'serap',
+            text: 'Vitamin A, D, E, dan K ikut masuk ke pembuluh limfa bersama lemak.',
+            why: 'Vitamin larut lemak diserap bersama lemak ke pembuluh limfa.'
+          },
+          {
+            gate: 'serap',
+            text: 'Air dan mineral diserap di usus besar.',
+            why: 'Usus besar memindahkan air dan mineral ke tubuh: penyerapan, bukan pemecahan.'
+          },
+          {
+            gate: 'serap',
+            text: 'Sel epitel vili menarik asam amino dari rongga usus.',
+            why: 'Molekul kecil dipindahkan dari rongga usus ke dalam sel: penyerapan.'
+          }
         ]
       },
-      // Simulator Vili 3D: cerna molekul besar, antar hasilnya ke jalur yang tepat, lalu uji luas permukaan (Model P vs Q).
+      // Simulator Vili 3D: cerna molekul besar, antar hasilnya ke jalur yang tepat, lalu uji luas permukaan (Model P vs
+      // Q).
       villi: {
         enzymes: [
           { id: 'karbo', label: 'Amilase → maltase' },
@@ -511,7 +700,10 @@ window.NUTRANTARA_MISSIONS = [
           question: 'Kedua model sama-sama membentuk 100 unit asam amino. Apa yang sebenarnya berbeda?',
           options: [
             { value: 'cerna', text: 'Pencernaannya: Model Q memecah protein lebih sedikit.' },
-            { value: 'serap', text: 'Penyerapannya: pemecahan sama, tetapi Model Q memindahkan lebih sedikit asam amino ke darah karena permukaannya sempit.' },
+            {
+              value: 'serap',
+              text: 'Penyerapannya: pemecahan sama, tetapi Model Q memindahkan lebih sedikit asam amino ke darah karena permukaannya sempit.'
+            },
             { value: 'enzim', text: 'Model Q tidak punya enzim pencerna protein.' }
           ],
           correct: 'serap',
@@ -544,25 +736,73 @@ window.NUTRANTARA_MISSIONS = [
           { id: 'massa', kind: 'mech', text: 'Massa feses bertambah dan mengikat air', at: [30, 15] },
           { id: 'cairan', kind: 'mech', text: 'Cairan di usus besar tercukupi', at: [30, 50] },
           { id: 'peristaltik', kind: 'mech', text: 'Gerak peristaltik usus besar lebih aktif', at: [30, 85] },
-          { id: 'cerna', kind: 'mech', trap: true, text: 'Serat dicerna enzim menjadi glukosa lalu masuk darah', at: [51, 15],
+          { id: 'cerna', kind: 'mech', trap: true, text: 'Serat dicerna enzim menjadi glukosa lalu masuk darah', at: [
+            51,
+            15
+          ],
             why: 'Serat tidak dapat dicerna enzim pencernaan manusia, jadi tidak menjadi glukosa. Justru karena tidak dicerna, serat sampai di usus besar dan menambah massa feses.' },
           { id: 'lama', kind: 'mech', trap: true, text: 'Isi usus besar tertahan lebih lama', at: [51, 62],
             why: 'Arahnya terbalik. Peristaltik yang lebih aktif mendorong isi usus besar lebih cepat, bukan menahannya lebih lama.' },
-          { id: 'transit', kind: 'mech', text: 'Transit lebih singkat, air yang diserap kembali berkurang', at: [51, 86] },
+          {
+            id: 'transit',
+            kind: 'mech',
+            text: 'Transit lebih singkat, air yang diserap kembali berkurang',
+            at: [51, 86]
+          },
           { id: 'lunak', kind: 'effect', text: 'Feses lebih lunak dan mudah didorong', at: [71, 50] },
           { id: 'keras', kind: 'mech', trap: true, text: 'Feses lebih keras dan kering', at: [71, 85],
             why: 'Arahnya terbalik. Feses yang bermassa, cukup cairan, dan tidak lama tertahan justru menjadi lebih lunak, bukan lebih keras.' },
           { id: 'keluhan', kind: 'outcome', text: 'Hari keluhan sulit BAB berkurang', at: [90, 50] }
         ],
         links: [
-          { from: 'serat', to: 'massa', lane: 'serat', why: 'Serat tidak dicerna, jadi menambah massa feses dan mengikat air.' },
-          { from: 'massa', to: 'lunak', lane: 'serat', why: 'Feses yang bermassa dan menahan air menjadi lebih lunak dan mudah didorong.' },
-          { from: 'air', to: 'cairan', lane: 'air', why: 'Air minum menambah cairan tubuh, termasuk cairan yang sampai di usus besar.' },
-          { from: 'cairan', to: 'lunak', lane: 'air', why: 'Usus besar menyerap air dari sisa makanan. Bila cairannya cukup, feses tidak terlalu kering.' },
-          { from: 'aktivitas', to: 'peristaltik', lane: 'aktivitas', why: 'Gerak tubuh diduga membantu merangsang gerak peristaltik usus.' },
-          { from: 'peristaltik', to: 'transit', lane: 'aktivitas', why: 'Peristaltik yang aktif mendorong isi usus besar lebih cepat sehingga waktu transitnya singkat.' },
-          { from: 'transit', to: 'lunak', lane: 'aktivitas', why: 'Makin singkat isi usus besar tertahan, makin sedikit air yang diserap kembali, sehingga feses tidak mengeras.' },
-          { from: 'lunak', to: 'keluhan', lane: 'akibat', why: 'Feses yang lunak lebih mudah dikeluarkan, sehingga hari keluhan berkurang.' }
+          {
+            from: 'serat',
+            to: 'massa',
+            lane: 'serat',
+            why: 'Serat tidak dicerna, jadi menambah massa feses dan mengikat air.'
+          },
+          {
+            from: 'massa',
+            to: 'lunak',
+            lane: 'serat',
+            why: 'Feses yang bermassa dan menahan air menjadi lebih lunak dan mudah didorong.'
+          },
+          {
+            from: 'air',
+            to: 'cairan',
+            lane: 'air',
+            why: 'Air minum menambah cairan tubuh, termasuk cairan yang sampai di usus besar.'
+          },
+          {
+            from: 'cairan',
+            to: 'lunak',
+            lane: 'air',
+            why: 'Usus besar menyerap air dari sisa makanan. Bila cairannya cukup, feses tidak terlalu kering.'
+          },
+          {
+            from: 'aktivitas',
+            to: 'peristaltik',
+            lane: 'aktivitas',
+            why: 'Gerak tubuh diduga membantu merangsang gerak peristaltik usus.'
+          },
+          {
+            from: 'peristaltik',
+            to: 'transit',
+            lane: 'aktivitas',
+            why: 'Peristaltik yang aktif mendorong isi usus besar lebih cepat sehingga waktu transitnya singkat.'
+          },
+          {
+            from: 'transit',
+            to: 'lunak',
+            lane: 'aktivitas',
+            why: 'Makin singkat isi usus besar tertahan, makin sedikit air yang diserap kembali, sehingga feses tidak mengeras.'
+          },
+          {
+            from: 'lunak',
+            to: 'keluhan',
+            lane: 'akibat',
+            why: 'Feses yang lunak lebih mudah dikeluarkan, sehingga hari keluhan berkurang.'
+          }
         ],
         skip: 'Benang terlalu panjang: kamu melompati langkah mekanismenya. Jejak sebab-akibat yang kuat menjelaskan bagaimana sebab menghasilkan akibat, langkah demi langkah.',
         reverse: 'Arah benang terbalik. Tarik benang dari sebab menuju akibatnya.',
@@ -583,12 +823,24 @@ window.NUTRANTARA_MISSIONS = [
         conclusion: {
           question: 'Buku Uji mencatat hasil uji adil dibanding minggu dasar: serat −2 hari keluhan, air −1 hari, aktivitas −1 hari (simulasi). Kesimpulan mana yang paling tepat?',
           options: [
-            { value: 'serat-saja', text: 'Hanya serat yang berpengaruh, jadi air minum dan aktivitas tidak perlu diperhatikan.' },
-            { value: 'model', text: 'Di dalam model ini, setiap faktor ikut mengurangi hari keluhan dan serat paling besar. Karena ini simulasi, kesimpulannya perlu diuji lagi pada data nyata.' },
-            { value: 'empat', text: 'Setiap faktor mengurangi 4 hari keluhan, sama dengan selisih Minggu 1 dan Minggu 2.' }
+            {
+              value: 'serat-saja',
+              text: 'Hanya serat yang berpengaruh, jadi air minum dan aktivitas tidak perlu diperhatikan.'
+            },
+            {
+              value: 'model',
+              text: 'Di dalam model ini, setiap faktor ikut mengurangi hari keluhan dan serat paling besar. Karena ini simulasi, kesimpulannya perlu diuji lagi pada data nyata.'
+            },
+            {
+              value: 'empat',
+              text: 'Setiap faktor mengurangi 4 hari keluhan, sama dengan selisih Minggu 1 dan Minggu 2.'
+            }
           ],
           correct: 'model',
-          wrong: { 'serat-saja': 'Lihat Buku Uji: uji adil air dan aktivitas juga mengurangi hari keluhan, walau lebih sedikit.', empat: 'Selisih 4 hari terjadi saat ketiga faktor naik bersamaan. Uji adil menunjukkan bagian tiap faktor jauh lebih kecil.' },
+          wrong: {
+            'serat-saja': 'Lihat Buku Uji: uji adil air dan aktivitas juga mengurangi hari keluhan, walau lebih sedikit.',
+            empat: 'Selisih 4 hari terjadi saat ketiga faktor naik bersamaan. Uji adil menunjukkan bagian tiap faktor jauh lebih kecil.'
+          },
           explain: 'Uji adil memisahkan faktor yang terpaut: ubah satu, setarakan sisanya. Tetap kenali batasnya: simulator ini model sederhana yang hasilnya selalu sama. Pada manusia nyata, bukti terkuat ada pada serat; manfaat menambah air terutama terlihat pada orang yang kurang minum, dan peran aktivitas fisik masih terus diteliti.'
         }
       },
@@ -655,88 +907,218 @@ window.NUTRANTARA_MISSIONS = [
         hits: 3,
         claims: [
           { product: 'Minuman Jeruk Cerah', claim: 'Minuman Jeruk Cerah paling menyehatkan karena vitamin C-nya 200% AKG!', trick: 'Sorotan satu zat gizi',
-            pieces: [{ text: 'Vitamin C 200% AKG per botol', kind: 'data' }, { text: 'Minuman Jeruk Cerah paling menyehatkan', kind: 'kesimpulan' }],
+            pieces: [
+              { text: 'Vitamin C 200% AKG per botol', kind: 'data' },
+              { text: 'Minuman Jeruk Cerah paling menyehatkan', kind: 'kesimpulan' }
+            ],
             options: [
               { text: 'Satu zat gizi yang tinggi membuat minuman sehat secara keseluruhan.', ok: true },
-              { text: 'Vitamin C larut dalam air.', why: 'Benar, tetapi fakta ini tidak menghubungkan angka vitamin C dengan klaim "paling menyehatkan".' },
-              { text: 'Botol minumannya berwarna jingga cerah.', why: 'Itu fakta kemasan, bukan penghubung antara data dan klaim.' }
+              {
+                text: 'Vitamin C larut dalam air.',
+                why: 'Benar, tetapi fakta ini tidak menghubungkan angka vitamin C dengan klaim "paling menyehatkan".'
+              },
+              {
+                text: 'Botol minumannya berwarna jingga cerah.',
+                why: 'Itu fakta kemasan, bukan penghubung antara data dan klaim.'
+              }
             ],
             ignored: 'Gula 28 g per botol tidak disebut.',
             crack: 'Satu zat gizi yang tinggi tidak menjamin minuman sehat secara keseluruhan, apalagi bila gulanya tinggi.' },
           { product: 'Sereal Kriuk Pagi', claim: 'Sereal Kriuk Pagi bebas lemak, jadi pasti tidak membuat gemuk!', trick: 'Label "bebas …"',
-            pieces: [{ text: 'Lemak 0 g per sajian', kind: 'data' }, { text: 'Sereal ini pasti tidak membuat gemuk', kind: 'kesimpulan' }],
+            pieces: [
+              { text: 'Lemak 0 g per sajian', kind: 'data' },
+              { text: 'Sereal ini pasti tidak membuat gemuk', kind: 'kesimpulan' }
+            ],
             options: [
               { text: 'Berat badan hanya dipengaruhi lemak dalam makanan.', ok: true },
-              { text: 'Sereal biasa dimakan saat sarapan.', why: 'Itu kebiasaan makan, bukan penghubung antara "bebas lemak" dan "tidak membuat gemuk".' },
-              { text: 'Lemak termasuk zat gizi makro.', why: 'Benar, tetapi tidak menjelaskan lompatan dari "0 g lemak" ke "pasti tidak membuat gemuk".' }
+              {
+                text: 'Sereal biasa dimakan saat sarapan.',
+                why: 'Itu kebiasaan makan, bukan penghubung antara "bebas lemak" dan "tidak membuat gemuk".'
+              },
+              {
+                text: 'Lemak termasuk zat gizi makro.',
+                why: 'Benar, tetapi tidak menjelaskan lompatan dari "0 g lemak" ke "pasti tidak membuat gemuk".'
+              }
             ],
             ignored: 'Gula 12 g dan energi 120 kkal per sajian tidak disebut.',
             crack: 'Energi juga datang dari gula dan karbohidrat lain. "Bebas lemak" tidak berarti bebas energi.' },
           { product: 'Camilan Batang Kuat', claim: 'Camilan Batang Kuat tinggi protein, jadi cocok untuk semua anak!', trick: 'Generalisasi berlebihan',
-            pieces: [{ text: 'Protein 12 g per batang', kind: 'data' }, { text: 'Camilan ini cocok untuk semua anak', kind: 'kesimpulan' }],
+            pieces: [
+              { text: 'Protein 12 g per batang', kind: 'data' },
+              { text: 'Camilan ini cocok untuk semua anak', kind: 'kesimpulan' }
+            ],
             options: [
               { text: 'Makanan tinggi protein pasti cocok untuk semua orang, apa pun kebutuhannya.', ok: true },
-              { text: 'Protein tersusun atas asam amino.', why: 'Benar, tetapi tidak menjelaskan mengapa camilan ini cocok untuk semua anak.' },
-              { text: 'Camilan ini dijual di kantin sekolah.', why: 'Tempat penjualan tidak menunjukkan kecocokan gizi.' }
+              {
+                text: 'Protein tersusun atas asam amino.',
+                why: 'Benar, tetapi tidak menjelaskan mengapa camilan ini cocok untuk semua anak.'
+              },
+              {
+                text: 'Camilan ini dijual di kantin sekolah.',
+                why: 'Tempat penjualan tidak menunjukkan kecocokan gizi.'
+              }
             ],
             ignored: 'Natrium 380 mg per batang dan perbedaan kebutuhan tiap anak tidak disebut.',
             crack: 'Kebutuhan gizi berbeda menurut usia, aktivitas, dan kondisi tubuh. Satu produk tidak otomatis cocok untuk semua.' },
           { product: 'Keripik Sayur Renyah', claim: 'Keripik Sayur Renyah terbuat dari sayur asli, jadi sehatnya sama dengan makan sayur!', trick: 'Efek "alami/asli"',
-            pieces: [{ text: 'Bahannya bayam dan wortel asli', kind: 'data' }, { text: 'Sehatnya sama dengan makan sayur', kind: 'kesimpulan' }],
+            pieces: [
+              { text: 'Bahannya bayam dan wortel asli', kind: 'data' },
+              { text: 'Sehatnya sama dengan makan sayur', kind: 'kesimpulan' }
+            ],
             options: [
               { text: 'Bahan asal menentukan gizi produk akhir, bagaimana pun cara mengolahnya.', ok: true },
-              { text: 'Bayam berwarna hijau karena klorofil.', why: 'Benar, tetapi warna bayam tidak menghubungkan bahan asli dengan klaim kesehatan.' },
-              { text: 'Keripik dikemas dalam bungkus kedap udara.', why: 'Itu fakta kemasan, bukan penghubung antara data dan klaim.' }
+              {
+                text: 'Bayam berwarna hijau karena klorofil.',
+                why: 'Benar, tetapi warna bayam tidak menghubungkan bahan asli dengan klaim kesehatan.'
+              },
+              {
+                text: 'Keripik dikemas dalam bungkus kedap udara.',
+                why: 'Itu fakta kemasan, bukan penghubung antara data dan klaim.'
+              }
             ],
             ignored: 'Keripik digoreng: lemak 8 g dan natrium 210 mg per sajian, padahal sebungkus berisi 3 sajian.',
             crack: 'Cara mengolah mengubah gizi. Sayur yang digoreng menjadi keripik menyerap minyak dan diberi garam.' }
         ]
       },
-      // Kemasan Berputar: depan kemasan = klaim iklan; belakang = informasi nilai gizi; samping = komposisi dan takaran saji.
+      // Kemasan Berputar: depan kemasan = klaim iklan; belakang = informasi nilai gizi; samping = komposisi dan takaran
+      // saji.
       // Sebuah fakta baru bisa ditandai setelah sisi kemasannya dilihat. Semua produk dan angka fiktif.
       pack: {
         products: [
           { id: 'sereal', name: 'Sereal Kriuk Pagi', color: '#f5b72b', ink: '#7a3b12', claim: 'TINGGI SERAT!', sub: 'Sarapan sehat setiap hari', icon: '🥣',
             serving: 'Takaran saji 30 g · 4 sajian per kotak',
-            label: [['Energi', '120 kkal'], ['Lemak total', '1 g'], ['Protein', '2 g'], ['Karbohidrat', '26 g'], ['Gula', '12 g'], ['Serat pangan', '3 g'], ['Natrium', '150 mg']],
+            label: [
+              ['Energi', '120 kkal'],
+              ['Lemak total', '1 g'],
+              ['Protein', '2 g'],
+              ['Karbohidrat', '26 g'],
+              ['Gula', '12 g'],
+              ['Serat pangan', '3 g'],
+              ['Natrium', '150 mg']
+            ],
             ingredients: 'Komposisi: tepung jagung, gula, dedak gandum, garam, perisa.',
             facts: [
-              { text: 'Gula 12 g per sajian, hampir separuh berat sajiannya.', face: 'back', ignored: true, why: 'Iklan hanya menonjolkan serat, padahal gulanya tinggi.' },
-              { text: 'Gula ada di urutan kedua komposisi.', face: 'side', ignored: true, why: 'Komposisi ditulis dari bahan terbanyak. Gula termasuk bahan utama sereal ini.' },
-              { text: 'Serat pangan 3 g per sajian.', face: 'back', ignored: false, why: 'Ini justru yang disebut iklan ("tinggi serat"), bukan yang diabaikan.' },
-              { text: 'Kotaknya berwarna kuning cerah.', face: 'front', ignored: false, why: 'Warna kemasan bukan informasi gizi.' }
+              {
+                text: 'Gula 12 g per sajian, hampir separuh berat sajiannya.',
+                face: 'back',
+                ignored: true,
+                why: 'Iklan hanya menonjolkan serat, padahal gulanya tinggi.'
+              },
+              {
+                text: 'Gula ada di urutan kedua komposisi.',
+                face: 'side',
+                ignored: true,
+                why: 'Komposisi ditulis dari bahan terbanyak. Gula termasuk bahan utama sereal ini.'
+              },
+              {
+                text: 'Serat pangan 3 g per sajian.',
+                face: 'back',
+                ignored: false,
+                why: 'Ini justru yang disebut iklan ("tinggi serat"), bukan yang diabaikan.'
+              },
+              {
+                text: 'Kotaknya berwarna kuning cerah.',
+                face: 'front',
+                ignored: false,
+                why: 'Warna kemasan bukan informasi gizi.'
+              }
             ] },
           { id: 'susu', name: 'Susu Cokelat Tulang Kuat', color: '#8a5a3a', ink: '#fff4dc', claim: 'KAYA KALSIUM!', sub: 'Untuk tulang kuat', icon: '🥛',
             serving: 'Takaran saji 200 ml · 1 kotak',
-            label: [['Energi', '160 kkal'], ['Lemak total', '5 g'], ['Protein', '6 g'], ['Gula', '20 g'], ['Kalsium', '30% AKG']],
+            label: [
+              ['Energi', '160 kkal'],
+              ['Lemak total', '5 g'],
+              ['Protein', '6 g'],
+              ['Gula', '20 g'],
+              ['Kalsium', '30% AKG']
+            ],
             ingredients: 'Komposisi: susu sapi, gula, bubuk kakao, penstabil.',
             facts: [
-              { text: 'Gula 20 g per kotak.', face: 'back', ignored: true, why: 'Iklan hanya membahas kalsium; gula sebanyak ini tidak disebut.' },
-              { text: 'Gula ada di urutan kedua komposisi, tepat setelah susu.', face: 'side', ignored: true, why: 'Urutan komposisi menunjukkan gula termasuk bahan terbanyak.' },
-              { text: 'Kalsium 30% AKG per kotak.', face: 'back', ignored: false, why: 'Ini yang ditonjolkan iklan ("kaya kalsium"), bukan yang diabaikan.' },
-              { text: 'Ada gambar sapi tersenyum di depan kotak.', face: 'front', ignored: false, why: 'Gambar kemasan bukan informasi gizi.' }
+              {
+                text: 'Gula 20 g per kotak.',
+                face: 'back',
+                ignored: true,
+                why: 'Iklan hanya membahas kalsium; gula sebanyak ini tidak disebut.'
+              },
+              {
+                text: 'Gula ada di urutan kedua komposisi, tepat setelah susu.',
+                face: 'side',
+                ignored: true,
+                why: 'Urutan komposisi menunjukkan gula termasuk bahan terbanyak.'
+              },
+              {
+                text: 'Kalsium 30% AKG per kotak.',
+                face: 'back',
+                ignored: false,
+                why: 'Ini yang ditonjolkan iklan ("kaya kalsium"), bukan yang diabaikan.'
+              },
+              {
+                text: 'Ada gambar sapi tersenyum di depan kotak.',
+                face: 'front',
+                ignored: false,
+                why: 'Gambar kemasan bukan informasi gizi.'
+              }
             ] },
           { id: 'keripik', name: 'Keripik Sayur Renyah', color: '#3fa95c', ink: '#ffffff', claim: '100% SAYUR ASLI', sub: 'Camilan sehat', icon: '🥬',
             serving: 'Takaran saji 25 g · 3 sajian per bungkus',
-            label: [['Energi', '130 kkal'], ['Lemak total', '8 g'], ['Karbohidrat', '14 g'], ['Serat pangan', '1 g'], ['Natrium', '210 mg']],
+            label: [
+              ['Energi', '130 kkal'],
+              ['Lemak total', '8 g'],
+              ['Karbohidrat', '14 g'],
+              ['Serat pangan', '1 g'],
+              ['Natrium', '210 mg']
+            ],
             ingredients: 'Komposisi: bayam, wortel, minyak sawit, garam, penyedap.',
             facts: [
-              { text: 'Lemak 8 g dan natrium 210 mg per sajian.', face: 'back', ignored: true, why: 'Keripik digoreng dan diberi garam; iklan tidak menyebutnya.' },
-              { text: 'Satu bungkus berisi 3 sajian, jadi natrium sebungkus 630 mg.', face: 'side', ignored: true, why: 'Angka per sajian tampak kecil, padahal sebungkus biasanya dihabiskan sekaligus.' },
-              { text: 'Bahan utamanya bayam dan wortel.', face: 'side', ignored: false, why: 'Ini yang ditonjolkan iklan ("sayur asli"), bukan yang diabaikan.' },
-              { text: 'Bungkusnya bisa ditutup kembali.', face: 'front', ignored: false, why: 'Fitur kemasan bukan informasi gizi.' }
+              {
+                text: 'Lemak 8 g dan natrium 210 mg per sajian.',
+                face: 'back',
+                ignored: true,
+                why: 'Keripik digoreng dan diberi garam; iklan tidak menyebutnya.'
+              },
+              {
+                text: 'Satu bungkus berisi 3 sajian, jadi natrium sebungkus 630 mg.',
+                face: 'side',
+                ignored: true,
+                why: 'Angka per sajian tampak kecil, padahal sebungkus biasanya dihabiskan sekaligus.'
+              },
+              {
+                text: 'Bahan utamanya bayam dan wortel.',
+                face: 'side',
+                ignored: false,
+                why: 'Ini yang ditonjolkan iklan ("sayur asli"), bukan yang diabaikan.'
+              },
+              {
+                text: 'Bungkusnya bisa ditutup kembali.',
+                face: 'front',
+                ignored: false,
+                why: 'Fitur kemasan bukan informasi gizi.'
+              }
             ] }
         ]
       },
-      // Studio Naskah Jujur: "sehat" selalu bergantung pada sasaran, lalu naskah iklan disusun dari kepingan yang jujur.
+      // Studio Naskah Jujur: "sehat" selalu bergantung pada sasaran, lalu naskah iklan disusun dari kepingan yang
+      // jujur.
       studio: {
         personas: [
           { id: 'raka', icon: '🚣', name: 'Raka, 16 tahun', text: 'Atlet dayung pelajar, latihan 2 jam setiap sore.',
-            options: ['Kecukupan energi dan protein untuk latihan dan pemulihan', 'Warna dan bentuk kotak makannya', 'Jumlah penonton iklan menu itu'], answer: 0 },
+            options: [
+              'Kecukupan energi dan protein untuk latihan dan pemulihan',
+              'Warna dan bentuk kotak makannya',
+              'Jumlah penonton iklan menu itu'
+            ], answer: 0 },
           { id: 'sinta', icon: '📚', name: 'Sinta, 17 tahun', text: 'Belajar di kelas seharian, jarang bergerak, sering sulit BAB.',
-            options: ['Nama artis yang mengiklankan menu', 'Kandungan serat dan besar porsi yang dimakan', 'Harga kemasan termurah'], answer: 1 },
+            options: [
+              'Nama artis yang mengiklankan menu',
+              'Kandungan serat dan besar porsi yang dimakan',
+              'Harga kemasan termurah'
+            ], answer: 1 },
           { id: 'dimas', icon: '🎒', name: 'Dimas, 8 tahun', text: 'Adik kelas SD yang ikut makan siang di kantin keluarga.',
-            options: ['Porsi dan kebutuhan gizi sesuai usianya', 'Menu paling berenergi pasti paling baik untuknya', 'Iklan mana yang paling sering diputar'], answer: 0 }
+            options: [
+              'Porsi dan kebutuhan gizi sesuai usianya',
+              'Menu paling berenergi pasti paling baik untuknya',
+              'Iklan mana yang paling sering diputar'
+            ], answer: 0 }
         ],
         personaNote: 'Menu yang sama bisa cukup untuk satu orang dan kurang atau berlebih untuk orang lain. Klaim "sehat" tanpa sasaran belum bisa dinilai.',
         slots: [
@@ -746,7 +1128,10 @@ window.NUTRANTARA_MISSIONS = [
             { text: 'Menu C, cocok untuk semua orang!', trick: 'Generalisasi berlebihan' }] },
           { id: 'data', label: 'Data', options: [
             { text: 'Pada data simulasi, Menu C berisi 600 kkal.', ok: true },
-            { text: 'Energi Menu C tertinggi, berarti gizinya terbaik.', trick: 'Asumsi tersembunyi: energi tinggi = lebih sehat' },
+            {
+              text: 'Energi Menu C tertinggi, berarti gizinya terbaik.',
+              trick: 'Asumsi tersembunyi: energi tinggi = lebih sehat'
+            },
             { text: 'Menu C pasti membuatmu juara.', trick: 'Klaim tanpa data' }] },
           { id: 'banding', label: 'Pembanding', options: [
             { text: 'Menu B lebih tinggi protein (24 g) dan serat (8 g).', ok: true },
@@ -765,12 +1150,36 @@ window.NUTRANTARA_MISSIONS = [
       intro: 'Kumpulkan bahan pangan lokal di sekitar Dapur Juara ke dalam rantangmu (minimal 4). Bahan yang terkumpul otomatis masuk ke rancangan menu.',
       need: 4,
       items: [
-        { id: 'jagung', label: 'Jagung', kind: 'corn', group: 'Makanan pokok · sumber karbohidrat', at: [-0.76, -0.12] },
+        {
+          id: 'jagung',
+          label: 'Jagung',
+          kind: 'corn',
+          group: 'Makanan pokok · sumber karbohidrat',
+          at: [-0.76, -0.12]
+        },
         { id: 'tempe', label: 'Tempe', kind: 'tempe', group: 'Lauk nabati · sumber protein', at: [0.76, -0.12] },
         { id: 'telur', label: 'Telur ayam', kind: 'egg', group: 'Lauk hewani · sumber protein', at: [-0.84, 0.3] },
-        { id: 'kelor', label: 'Daun kelor', kind: 'leaf', group: 'Sayur · sumber serat, vitamin, mineral', at: [0.84, 0.3] },
-        { id: 'ubi', label: 'Ubi jalar', kind: 'ubi', group: 'Makanan pokok · sumber karbohidrat dan serat', at: [-0.5, 0.64] },
-        { id: 'pisang', label: 'Pisang', kind: 'banana', group: 'Buah · sumber karbohidrat dan vitamin', at: [0.5, 0.64] }
+        {
+          id: 'kelor',
+          label: 'Daun kelor',
+          kind: 'leaf',
+          group: 'Sayur · sumber serat, vitamin, mineral',
+          at: [0.84, 0.3]
+        },
+        {
+          id: 'ubi',
+          label: 'Ubi jalar',
+          kind: 'ubi',
+          group: 'Makanan pokok · sumber karbohidrat dan serat',
+          at: [-0.5, 0.64]
+        },
+        {
+          id: 'pisang',
+          label: 'Pisang',
+          kind: 'banana',
+          group: 'Buah · sumber karbohidrat dan vitamin',
+          at: [0.5, 0.64]
+        }
       ],
       stage: { at: [0, 0.86], label: 'Panggung Presentasi' },
       // Ruang Arsip Nusantara (Pemulihan Arsip): telaah sejawat atas penjelasan Paspor Pos 1–5 dengan rubrik
@@ -782,10 +1191,24 @@ window.NUTRANTARA_MISSIONS = [
         rubric: [
           { id: 'k', label: 'Klaim', ask: 'Klaimnya jelas dan menjawab pertanyaan pos.' },
           { id: 'b', label: 'Bukti', ask: 'Ada angka atau data dari pos sebagai bukti.' },
-          { id: 'p', label: 'Penalaran', ask: 'Dijelaskan mengapa bukti itu mendukung klaim, memakai konsep yang tepat.' }
+          {
+            id: 'p',
+            label: 'Penalaran',
+            ask: 'Dijelaskan mengapa bukti itu mendukung klaim, memakai konsep yang tepat.'
+          }
         ],
-        plus: ['Klaimnya jelas dan langsung menjawab pertanyaan.', 'Buktinya memakai angka atau data dari pos.', 'Penalarannya menghubungkan bukti dengan konsep.', 'Jujur menyebut batas buktinya.'],
-        tips: ['Tambahkan angka atau data dari pos sebagai bukti.', 'Jelaskan mengapa bukti itu mendukung klaimmu.', 'Tulis klaimmu dalam satu kalimat yang tegas.', 'Sebutkan batas bukti atau data yang masih kurang.']
+        plus: [
+          'Klaimnya jelas dan langsung menjawab pertanyaan.',
+          'Buktinya memakai angka atau data dari pos.',
+          'Penalarannya menghubungkan bukti dengan konsep.',
+          'Jujur menyebut batas buktinya.'
+        ],
+        tips: [
+          'Tambahkan angka atau data dari pos sebagai bukti.',
+          'Jelaskan mengapa bukti itu mendukung klaimmu.',
+          'Tulis klaimmu dalam satu kalimat yang tegas.',
+          'Sebutkan batas bukti atau data yang masih kurang.'
+        ]
       },
       explain: 'Cari nilai gizi per 100 g setiap bahan di Tabel Komposisi Pangan Indonesia (TKPI) atau label pangan, lalu hitung kontribusinya sesuai berat porsi.'
     }
@@ -821,7 +1244,10 @@ window.NUTRANTARA_MISSIONS = [
     return a;
   };
   const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
-  const joinAnd = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} dan ${list[list.length - 1]}` : list[0]);
+  const joinAnd = (list) => (list.length > 1 ? `${list.slice(
+    0,
+    -1
+  ).join(', ')} dan ${list[list.length - 1]}` : list[0]);
   // Format rupiah manual (tidak bergantung pada data lokal Intl di server).
   const rupiah = (n) => `Rp${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
 
@@ -919,7 +1345,10 @@ window.NUTRANTARA_MISSIONS = [
       { question: `Petugas kantin berkata, “${a} dan ${b} sama saja, energinya kan sama-sama ${E} kkal.” Bagaimana tanggapanmu berdasarkan arsip?`,
         options: [
           { value: 'same', text: 'Setuju. Energi yang sama berarti kandungan gizinya juga sama.' },
-          { value: 'different', text: 'Belum tentu. Energinya sama, tetapi zat gizi lain di arsip perlu dibandingkan dan bisa berbeda.' },
+          {
+            value: 'different',
+            text: 'Belum tentu. Energinya sama, tetapi zat gizi lain di arsip perlu dibandingkan dan bisa berbeda.'
+          },
           { value: 'healthy', text: 'Setuju. Karena energinya sama, keduanya pasti sama sehatnya.' }
         ] },
       { question: `Kesimpulan mana yang paling didukung arsip ${a} dan ${b}?`,
@@ -943,8 +1372,14 @@ window.NUTRANTARA_MISSIONS = [
     };
 
     const claim = pick([
-      { text: `${top} pasti paling sehat untuk semua siswa.`, why: 'tabel tidak cukup untuk menyatakan menu mana yang paling sehat bagi semua siswa' },
-      { text: `${cheaper} lebih murah, jadi gizinya pasti lebih rendah.`, why: 'harga tidak menunjukkan kandungan zat gizi' },
+      {
+        text: `${top} pasti paling sehat untuk semua siswa.`,
+        why: 'tabel tidak cukup untuk menyatakan menu mana yang paling sehat bagi semua siswa'
+      },
+      {
+        text: `${cheaper} lebih murah, jadi gizinya pasti lebih rendah.`,
+        why: 'harga tidak menunjukkan kandungan zat gizi'
+      },
       { text: `Menu yang dibungkus ${packA} pasti lebih bergizi.`, why: 'kemasan tidak menunjukkan kandungan zat gizi' }
     ]);
     const challenge2 = {
@@ -953,7 +1388,10 @@ window.NUTRANTARA_MISSIONS = [
       question: `Data mana yang membuktikan komposisi ${a} dan ${b} berbeda? Pilih semua yang mendukung.`,
       options: shuffle([
         { value: 'energy', text: `Energi kedua menu sama-sama ${E} kkal.` },
-        ...rows.map((r) => ({ value: r.ind.key, text: `${r.ind.label}: ${a} ${r.va} ${r.ind.unit}, ${b} ${r.vb} ${r.ind.unit}.` })),
+        ...rows.map((r) => ({
+          value: r.ind.key,
+          text: `${r.ind.label}: ${a} ${r.va} ${r.ind.unit}, ${b} ${r.vb} ${r.ind.unit}.`
+        })),
         { value: 'claim', text: claim.text }
       ]),
       correct: diffRows.map((r) => r.ind.key),
@@ -961,7 +1399,12 @@ window.NUTRANTARA_MISSIONS = [
         'Belum tepat. Cari indikator yang nilainya berbeda, dan hindari klaim yang tidak dibuktikan oleh tabel.',
         'Pilih hanya data yang nilainya berbeda antara kedua menu. Nilai yang sama bukan bukti perbedaan.'
       ],
-      success: `Tepat. ${joinAnd(diffNames.map((x, i) => (i ? lower(x) : x)))} berbeda, jadi komposisinya berbeda.${sameRow ? ` ${sameRow.ind.label} bernilai sama (${sameRow.va} ${sameRow.ind.unit}), jadi bukan bukti perbedaan.` : ''} Energi yang sama juga bukan bukti, dan ${claim.why}.`
+      success: `Tepat. ${joinAnd(diffNames.map((
+        x,
+        i
+      ) => (i ? lower(x) : x)))} berbeda, jadi komposisinya berbeda.${sameRow
+          ? ` ${sameRow.ind.label} bernilai sama (${sameRow.va} ${sameRow.ind.unit}), jadi bukan bukti perbedaan.`
+          : ''} Energi yang sama juga bukan bukti, dan ${claim.why}.`
     };
 
     return {
@@ -980,13 +1423,21 @@ window.NUTRANTARA_MISSIONS = [
         }
       },
       name: `${a} vs ${b}`,
-      activity: { distractor: { ...m1.activity.distractor, values: [[rupiah(priceA), packA], [rupiah(priceB), packB]] } }
+      activity: {
+        distractor: { ...m1.activity.distractor, values: [[rupiah(priceA), packA], [rupiah(priceB), packB]] }
+      }
     };
   }
 
   m1.stimulus.ref = 'REF. 01–001';
   const variants = [{
-    mission: { description: m1.description, nara: m1.nara, stimulus: m1.stimulus, challenges: m1.challenges, passport: m1.passport },
+    mission: {
+      description: m1.description,
+      nara: m1.nara,
+      stimulus: m1.stimulus,
+      challenges: m1.challenges,
+      passport: m1.passport
+    },
     name: 'Menu A vs Menu B',
     activity: { distractor: m1.activity.distractor }
   }];
@@ -1010,13 +1461,28 @@ window.NUTRANTARA_MISSIONS = [
 
   const variants = [
     { name: 'Gangguan protease', activity: { caseId: 'protease' },
-      mission: { description: m2.description, nara: m2.nara, stimulus: m2.stimulus, challenges: m2.challenges, passport: m2.passport } },
+      mission: {
+        description: m2.description,
+        nara: m2.nara,
+        stimulus: m2.stimulus,
+        challenges: m2.challenges,
+        passport: m2.passport
+      } },
     { name: 'Gangguan amilase', activity: { caseId: 'amilase' },
       mission: {
         description: 'Dua ruang uji, satu jalur yang macet. Protein terurai di kedua ruang, tetapi ada yang janggal di Ruang Y.',
-        nara: { intro: 'Protein berkurang di kedua ruang. Jalur mana yang tetap bermasalah di Ruang Y? Rakit dulu jalur yang normal, lalu uji sampelnya.', afterOne, afterTwo },
+        nara: {
+          intro: 'Protein berkurang di kedua ruang. Jalur mana yang tetap bermasalah di Ruang Y? Rakit dulu jalur yang normal, lalu uji sampelnya.',
+          afterOne,
+          afterTwo
+        },
         stimulus: { title: 'HASIL UJI RUANG', ref: 'REF. 02–B', columns: cols, insight,
-          rows: [row('Protein', 'Berkurang', 'Berkurang', false), row('Pati', 'Berkurang', 'Hampir tidak berubah'), row('Maltosa & glukosa', 'Banyak', 'Sedikit'), row('Amilase', 'Terdeteksi', 'Tidak terdeteksi')] },
+          rows: [
+            row('Protein', 'Berkurang', 'Berkurang', false),
+            row('Pati', 'Berkurang', 'Hampir tidak berubah'),
+            row('Maltosa & glukosa', 'Banyak', 'Sedikit'),
+            row('Amilase', 'Terdeteksi', 'Tidak terdeteksi')
+          ] },
         challenges: [
           { type: 'order', label: 'RAKIT JALUR', question: 'Susun jalur perombakan pati (amilum) di Ruang X dari awal sampai akhir.',
             items: [
@@ -1027,7 +1493,10 @@ window.NUTRANTARA_MISSIONS = [
               { value: 'amylase', text: 'Amilase memecah amilum' }
             ],
             correct: ['starch', 'amylase', 'maltose', 'maltase', 'glucose'],
-            hints: ['Belum tepat. Mulailah dari molekul terbesar. Setiap enzim berada di antara molekul yang dipecahnya dan hasil pemecahannya.', 'Periksa lagi: amilase bekerja pada amilum dan menghasilkan maltosa. Maltosa masih dipecah lagi sebelum diserap.'],
+            hints: [
+              'Belum tepat. Mulailah dari molekul terbesar. Setiap enzim berada di antara molekul yang dipecahnya dan hasil pemecahannya.',
+              'Periksa lagi: amilase bekerja pada amilum dan menghasilkan maltosa. Maltosa masih dipecah lagi sebelum diserap.'
+            ],
             success: 'Tepat. Amilase (dari ludah dan pankreas) memecah amilum menjadi maltosa, lalu maltase di usus halus memecah maltosa menjadi glukosa.' },
           { type: 'multi', label: 'TEMUKAN GANGGUAN', question: 'Ruang Y bermasalah. Data mana yang menunjukkan bahwa jalur pati, bukan jalur protein, yang terganggu? Pilih semua yang mendukung.',
             options: [
@@ -1037,17 +1506,32 @@ window.NUTRANTARA_MISSIONS = [
               { value: 'amylase', text: 'Amilase di Ruang Y tidak terdeteksi.' }
             ],
             correct: ['starch', 'sugar', 'amylase'],
-            hints: ['Belum tepat. Protein berkurang di kedua ruang, jadi data protein tidak menunjukkan gangguan. Fokus pada data jalur pati.', 'Ada tiga baris jalur pati yang berbeda antara Ruang X dan Ruang Y. Data protein bukan salah satunya.'],
+            hints: [
+              'Belum tepat. Protein berkurang di kedua ruang, jadi data protein tidak menunjukkan gangguan. Fokus pada data jalur pati.',
+              'Ada tiga baris jalur pati yang berbeda antara Ruang X dan Ruang Y. Data protein bukan salah satunya.'
+            ],
             success: 'Tepat. Tanpa amilase, amilum tidak dipecah menjadi maltosa. Karena itu pati hampir tidak berubah dan gula hasil pencernaan sedikit, sementara protein tetap berkurang.' }
         ],
-        passport: { prompt: 'Jelaskan gangguan di Ruang Y menggunakan data pati, gula, dan amilase.', placeholder: 'Contoh: Di Ruang Y amilase tidak terdeteksi, sehingga…' }
+        passport: {
+          prompt: 'Jelaskan gangguan di Ruang Y menggunakan data pati, gula, dan amilase.',
+          placeholder: 'Contoh: Di Ruang Y amilase tidak terdeteksi, sehingga…'
+        }
       } },
     { name: 'Gangguan lipase', activity: { caseId: 'lipase' },
       mission: {
         description: 'Dua ruang uji, satu jalur yang macet. Protein terurai di kedua ruang, tetapi sesuatu tertinggal di Ruang Y.',
-        nara: { intro: 'Protein berkurang di kedua ruang. Apa yang tertinggal di Ruang Y? Rakit dulu jalur yang normal, lalu uji sampelnya.', afterOne, afterTwo },
+        nara: {
+          intro: 'Protein berkurang di kedua ruang. Apa yang tertinggal di Ruang Y? Rakit dulu jalur yang normal, lalu uji sampelnya.',
+          afterOne,
+          afterTwo
+        },
         stimulus: { title: 'HASIL UJI RUANG', ref: 'REF. 02–C', columns: cols, insight,
-          rows: [row('Protein', 'Berkurang', 'Berkurang', false), row('Lemak', 'Berkurang', 'Hampir tidak berubah'), row('Asam lemak & gliserol', 'Banyak', 'Sedikit'), row('Lipase', 'Terdeteksi', 'Tidak terdeteksi')] },
+          rows: [
+            row('Protein', 'Berkurang', 'Berkurang', false),
+            row('Lemak', 'Berkurang', 'Hampir tidak berubah'),
+            row('Asam lemak & gliserol', 'Banyak', 'Sedikit'),
+            row('Lipase', 'Terdeteksi', 'Tidak terdeteksi')
+          ] },
         challenges: [
           { type: 'order', label: 'RAKIT JALUR', question: 'Susun jalur perombakan lemak di Ruang X dari awal sampai akhir.',
             items: [
@@ -1058,7 +1542,10 @@ window.NUTRANTARA_MISSIONS = [
               { value: 'bile', text: 'Empedu mengemulsikan lemak' }
             ],
             correct: ['fat', 'bile', 'droplet', 'lipase', 'fatty'],
-            hints: ['Belum tepat. Mulailah dari lemak utuh. Ingat: empedu bukan enzim; ia memperkecil butiran lemak sebelum enzim bekerja.', 'Periksa lagi: empedu menghasilkan butiran lemak kecil, lalu lipase memecah butiran itu menjadi molekul siap serap.'],
+            hints: [
+              'Belum tepat. Mulailah dari lemak utuh. Ingat: empedu bukan enzim; ia memperkecil butiran lemak sebelum enzim bekerja.',
+              'Periksa lagi: empedu menghasilkan butiran lemak kecil, lalu lipase memecah butiran itu menjadi molekul siap serap.'
+            ],
             success: 'Tepat. Empedu mengemulsikan lemak menjadi butiran kecil, lalu lipase pankreas memecahnya menjadi asam lemak dan gliserol.' },
           { type: 'multi', label: 'TEMUKAN GANGGUAN', question: 'Ruang Y bermasalah. Data mana yang menunjukkan bahwa jalur lemak, bukan jalur protein, yang terganggu? Pilih semua yang mendukung.',
             options: [
@@ -1068,17 +1555,32 @@ window.NUTRANTARA_MISSIONS = [
               { value: 'lipase', text: 'Lipase di Ruang Y tidak terdeteksi.' }
             ],
             correct: ['fat', 'fatty', 'lipase'],
-            hints: ['Belum tepat. Protein berkurang di kedua ruang, jadi data protein tidak menunjukkan gangguan. Fokus pada data jalur lemak.', 'Ada tiga baris jalur lemak yang berbeda antara Ruang X dan Ruang Y. Data protein bukan salah satunya.'],
+            hints: [
+              'Belum tepat. Protein berkurang di kedua ruang, jadi data protein tidak menunjukkan gangguan. Fokus pada data jalur lemak.',
+              'Ada tiga baris jalur lemak yang berbeda antara Ruang X dan Ruang Y. Data protein bukan salah satunya.'
+            ],
             success: 'Tepat. Tanpa lipase, lemak tidak dipecah menjadi asam lemak dan gliserol. Karena itu lemak hampir tidak berubah dan hasil pemecahannya sedikit, sementara protein tetap berkurang.' }
         ],
-        passport: { prompt: 'Jelaskan gangguan di Ruang Y menggunakan data lemak, asam lemak, dan lipase.', placeholder: 'Contoh: Di Ruang Y lipase tidak terdeteksi, sehingga…' }
+        passport: {
+          prompt: 'Jelaskan gangguan di Ruang Y menggunakan data lemak, asam lemak, dan lipase.',
+          placeholder: 'Contoh: Di Ruang Y lipase tidak terdeteksi, sehingga…'
+        }
       } },
     { name: 'Gangguan empedu', activity: { caseId: 'empedu' },
       mission: {
         description: 'Dua ruang uji, satu jalur yang macet. Enzimnya lengkap, tetapi lemak di Ruang Y tetap menggumpal.',
-        nara: { intro: 'Enzim terdeteksi di kedua ruang, tetapi lemak di Ruang Y menggumpal. Apa yang hilang? Rakit dulu jalur yang normal, lalu uji sampelnya.', afterOne: 'Rute empedu sudah tersusun. Sekarang bandingkan Ruang X dan Ruang Y untuk menemukan bagian jalur yang terganggu.', afterTwo },
+        nara: {
+          intro: 'Enzim terdeteksi di kedua ruang, tetapi lemak di Ruang Y menggumpal. Apa yang hilang? Rakit dulu jalur yang normal, lalu uji sampelnya.',
+          afterOne: 'Rute empedu sudah tersusun. Sekarang bandingkan Ruang X dan Ruang Y untuk menemukan bagian jalur yang terganggu.',
+          afterTwo
+        },
         stimulus: { title: 'HASIL UJI RUANG', ref: 'REF. 02–D', columns: cols, insight: 'Empedu bukan enzim, tetapi tanpa empedu lipase sulit memecah lemak.',
-          rows: [row('Lemak', 'Berkurang', 'Hampir tidak berubah'), row('Ukuran butiran lemak', 'Kecil (teremulsi)', 'Besar (menggumpal)'), row('Empedu', 'Terdeteksi', 'Tidak terdeteksi'), row('Lipase', 'Terdeteksi', 'Terdeteksi', false)] },
+          rows: [
+            row('Lemak', 'Berkurang', 'Hampir tidak berubah'),
+            row('Ukuran butiran lemak', 'Kecil (teremulsi)', 'Besar (menggumpal)'),
+            row('Empedu', 'Terdeteksi', 'Tidak terdeteksi'),
+            row('Lipase', 'Terdeteksi', 'Terdeteksi', false)
+          ] },
         challenges: [
           { type: 'order', label: 'RUTE EMPEDU', question: 'Susun perjalanan empedu di Ruang X sampai lemak siap dipecah lipase.',
             items: [
@@ -1089,7 +1591,10 @@ window.NUTRANTARA_MISSIONS = [
               { value: 'duodenum', text: 'Empedu dialirkan ke usus dua belas jari (duodenum)' }
             ],
             correct: ['liver', 'store', 'duodenum', 'emulsify', 'lipase'],
-            hints: ['Belum tepat. Mulailah dari organ yang membentuk empedu, lalu ikuti ke mana empedu disimpan dan dialirkan.', 'Periksa lagi: empedu dibentuk hati, disimpan, lalu dialirkan ke duodenum. Baru di sana empedu bertemu lemak.'],
+            hints: [
+              'Belum tepat. Mulailah dari organ yang membentuk empedu, lalu ikuti ke mana empedu disimpan dan dialirkan.',
+              'Periksa lagi: empedu dibentuk hati, disimpan, lalu dialirkan ke duodenum. Baru di sana empedu bertemu lemak.'
+            ],
             success: 'Tepat. Empedu dibentuk hati, disimpan di kantong empedu, dialirkan ke duodenum, lalu mengemulsikan lemak sehingga permukaan kerja lipase lebih luas.' },
           { type: 'multi', label: 'TEMUKAN GANGGUAN', question: 'Data mana yang berbeda antara Ruang X dan Ruang Y dan menunjukkan gangguan pada jalur lemak? Pilih semua yang mendukung.',
             options: [
@@ -1099,10 +1604,16 @@ window.NUTRANTARA_MISSIONS = [
               { value: 'bile', text: 'Empedu di Ruang Y tidak terdeteksi.' }
             ],
             correct: ['fat', 'droplet', 'bile'],
-            hints: ['Belum tepat. Baris yang nilainya sama di kedua ruang bukan tanda gangguan.', 'Ada tiga baris yang berbeda antara Ruang X dan Ruang Y. Lipase terdeteksi di kedua ruang.'],
+            hints: [
+              'Belum tepat. Baris yang nilainya sama di kedua ruang bukan tanda gangguan.',
+              'Ada tiga baris yang berbeda antara Ruang X dan Ruang Y. Lipase terdeteksi di kedua ruang.'
+            ],
             success: 'Tepat. Tanpa empedu, lemak tidak teremulsi sehingga butirannya besar dan lipase sulit bekerja. Lipase sama-sama terdeteksi, jadi baris itu bukan tanda gangguan.' }
         ],
-        passport: { prompt: 'Jelaskan gangguan di Ruang Y menggunakan data lemak, ukuran butiran, dan empedu.', placeholder: 'Contoh: Di Ruang Y empedu tidak terdeteksi, sehingga…' }
+        passport: {
+          prompt: 'Jelaskan gangguan di Ruang Y menggunakan data lemak, ukuran butiran, dan empedu.',
+          placeholder: 'Contoh: Di Ruang Y empedu tidak terdeteksi, sehingga…'
+        }
       } }
   ];
   m2.stimulus.ref = 'REF. 02–A';
@@ -1121,10 +1632,22 @@ window.NUTRANTARA_MISSIONS = [
 window.NUTRANTARA_TEAM = {
   max: 4,
   scenarios: {
-    1: { name: 'Mode Solo', text: 'Kamu memegang keempat peran. Kerjakan semua tugas sendiri — tetap seru, tetap tuntas.' },
-    2: { name: 'Mode Duo', text: 'Masing-masing memegang 2 peran. Bagi tugas, lalu cocokkan temuan sebelum mengunci jawaban.' },
-    3: { name: 'Mode Trio', text: 'Satu anggota memegang 2 peran (bergiliran tiap pos). Jawaban regu butuh 2 suara yang sama.' },
-    4: { name: 'Mode Regu Penuh', text: 'Satu peran per orang. Setiap anggota memegang potongan bukti yang tidak dimiliki yang lain.' }
+    1: {
+      name: 'Mode Solo',
+      text: 'Kamu memegang keempat peran. Kerjakan semua tugas sendiri — tetap seru, tetap tuntas.'
+    },
+    2: {
+      name: 'Mode Duo',
+      text: 'Masing-masing memegang 2 peran. Bagi tugas, lalu cocokkan temuan sebelum mengunci jawaban.'
+    },
+    3: {
+      name: 'Mode Trio',
+      text: 'Satu anggota memegang 2 peran (bergiliran tiap pos). Jawaban regu butuh 2 suara yang sama.'
+    },
+    4: {
+      name: 'Mode Regu Penuh',
+      text: 'Satu peran per orang. Setiap anggota memegang potongan bukti yang tidak dimiliki yang lain.'
+    }
   },
   roles: {
     1: [
@@ -1134,41 +1657,122 @@ window.NUTRANTARA_TEAM = {
       { icon: '🕵', name: 'Pemburu Pengalih', task: 'Periksa terminal Harga & Kemasan: bukti relevan atau pengalih?' }
     ],
     2: [
-      { icon: '🍚', name: 'Ahli Karbohidrat', task: 'Rakit Meja Karbohidrat; di Meja Uji Reagen pegang Lugol dan Benedict.' },
+      {
+        icon: '🍚',
+        name: 'Ahli Karbohidrat',
+        task: 'Rakit Meja Karbohidrat; di Meja Uji Reagen pegang Lugol dan Benedict.'
+      },
       { icon: '🥚', name: 'Ahli Protein', task: 'Rakit Meja Protein; di Meja Uji Reagen pegang Biuret.' },
       { icon: '🧈', name: 'Ahli Lemak', task: 'Rakit Meja Lemak; di Meja Uji Reagen pegang Sudan III dan mikroskop.' },
-      { icon: '⚖', name: 'Kepala Lab', task: 'Pindai Terminal Arsip dan ajukan tuduhan jalur yang macet setelah bukti regu lengkap.' }
+      {
+        icon: '⚖',
+        name: 'Kepala Lab',
+        task: 'Pindai Terminal Arsip dan ajukan tuduhan jalur yang macet setelah bukti regu lengkap.'
+      }
     ],
     3: [
-      { icon: '✂', name: 'Pemecah Molekul', task: 'Pilah kartu Gerbang Pilah milikmu; cerna molekul besar di Simulator Vili.' },
-      { icon: '🚚', name: 'Pengantar Molekul', task: 'Pilah kartu Gerbang Pilah milikmu; antar hasil cerna ke kapiler darah atau pembuluh kil.' },
-      { icon: '🔬', name: 'Peneliti Model P', task: 'Pilah kartumu; jalankan eksperimen Model P; pulihkan Komponen Gerbang.' },
-      { icon: '📊', name: 'Peneliti Model Q', task: 'Pilah kartumu; jalankan eksperimen Model Q; pindai Terminal Arsip.' }
+      {
+        icon: '✂',
+        name: 'Pemecah Molekul',
+        task: 'Pilah kartu Gerbang Pilah milikmu; cerna molekul besar di Simulator Vili.'
+      },
+      {
+        icon: '🚚',
+        name: 'Pengantar Molekul',
+        task: 'Pilah kartu Gerbang Pilah milikmu; antar hasil cerna ke kapiler darah atau pembuluh kil.'
+      },
+      {
+        icon: '🔬',
+        name: 'Peneliti Model P',
+        task: 'Pilah kartumu; jalankan eksperimen Model P; pulihkan Komponen Gerbang.'
+      },
+      {
+        icon: '📊',
+        name: 'Peneliti Model Q',
+        task: 'Pilah kartumu; jalankan eksperimen Model Q; pindai Terminal Arsip.'
+      }
     ],
     4: [
-      { icon: '🥬', name: 'Penjaga Jalur Serat', task: 'Rentangkan benang jalur serat, uji serat secara adil di Simulator Usus Besar, dan periksa berita bagianmu di Menara Siaran.' },
-      { icon: '💧', name: 'Penjaga Jalur Air', task: 'Rentangkan benang jalur air, uji air minum secara adil di Simulator Usus Besar, dan periksa berita bagianmu di Menara Siaran.' },
-      { icon: '🏃', name: 'Penjaga Jalur Aktivitas', task: 'Rentangkan benang jalur aktivitas, uji aktivitas secara adil di Simulator Usus Besar, dan periksa berita bagianmu di Menara Siaran.' },
-      { icon: '📈', name: 'Analis Data', task: 'Pindai Terminal Arsip, ikat simpul akibat di Papan Benang Merah, ulangi catatan harian di simulator, lalu tarik kesimpulan regu.' }
+      {
+        icon: '🥬',
+        name: 'Penjaga Jalur Serat',
+        task: 'Rentangkan benang jalur serat, uji serat secara adil di Simulator Usus Besar, dan periksa berita bagianmu di Menara Siaran.'
+      },
+      {
+        icon: '💧',
+        name: 'Penjaga Jalur Air',
+        task: 'Rentangkan benang jalur air, uji air minum secara adil di Simulator Usus Besar, dan periksa berita bagianmu di Menara Siaran.'
+      },
+      {
+        icon: '🏃',
+        name: 'Penjaga Jalur Aktivitas',
+        task: 'Rentangkan benang jalur aktivitas, uji aktivitas secara adil di Simulator Usus Besar, dan periksa berita bagianmu di Menara Siaran.'
+      },
+      {
+        icon: '📈',
+        name: 'Analis Data',
+        task: 'Pindai Terminal Arsip, ikat simpul akibat di Papan Benang Merah, ulangi catatan harian di simulator, lalu tarik kesimpulan regu.'
+      }
     ],
     5: [
-      { icon: '🔍', name: 'Pemeriksa Data', task: 'Pindai Terminal Arsip dan bongkar klaim bagianmu di Mesin Pemecah Klaim.' },
-      { icon: '🔦', name: 'Penyorot Label', task: 'Putar kemasan di Kemasan Berputar, sorot informasi yang diabaikan iklan, dan bongkar klaim bagianmu.' },
-      { icon: '🎯', name: 'Peneliti Sasaran', task: 'Pasangkan sasaran dengan data kebutuhannya di Studio Naskah Jujur, dan bongkar klaim bagianmu.' },
-      { icon: '✍', name: 'Penulis Naskah', task: 'Susun dan rekam naskah iklan yang jujur di Studio Naskah Jujur, dan bongkar klaim bagianmu.' }
+      {
+        icon: '🔍',
+        name: 'Pemeriksa Data',
+        task: 'Pindai Terminal Arsip dan bongkar klaim bagianmu di Mesin Pemecah Klaim.'
+      },
+      {
+        icon: '🔦',
+        name: 'Penyorot Label',
+        task: 'Putar kemasan di Kemasan Berputar, sorot informasi yang diabaikan iklan, dan bongkar klaim bagianmu.'
+      },
+      {
+        icon: '🎯',
+        name: 'Peneliti Sasaran',
+        task: 'Pasangkan sasaran dengan data kebutuhannya di Studio Naskah Jujur, dan bongkar klaim bagianmu.'
+      },
+      {
+        icon: '✍',
+        name: 'Penulis Naskah',
+        task: 'Susun dan rekam naskah iklan yang jujur di Studio Naskah Jujur, dan bongkar klaim bagianmu.'
+      }
     ],
     6: [
-      { icon: '🧑‍🍳', name: 'Perancang Menu', task: 'Telaah penjelasan teman di Ruang Arsip, kumpulkan bahan bagianmu, dan susun rancangan awal menu regu.' },
-      { icon: '🧐', name: 'Penelaah', task: 'Telaah penjelasan teman di Ruang Arsip, kumpulkan bahan bagianmu, dan telaah rancangan awal dengan daftar periksa.' },
-      { icon: '✏', name: 'Perevisi', task: 'Telaah penjelasan teman di Ruang Arsip, kumpulkan bahan bagianmu, dan revisi rancangan berdasarkan telaah.' },
-      { icon: '📣', name: 'Juru Bicara', task: 'Telaah penjelasan teman di Ruang Arsip, kumpulkan bahan bagianmu, dan presentasikan kartu menu regu di Panggung.' }
+      {
+        icon: '🧑‍🍳',
+        name: 'Perancang Menu',
+        task: 'Telaah penjelasan teman di Ruang Arsip, kumpulkan bahan bagianmu, dan susun rancangan awal menu regu.'
+      },
+      {
+        icon: '🧐',
+        name: 'Penelaah',
+        task: 'Telaah penjelasan teman di Ruang Arsip, kumpulkan bahan bagianmu, dan telaah rancangan awal dengan daftar periksa.'
+      },
+      {
+        icon: '✏',
+        name: 'Perevisi',
+        task: 'Telaah penjelasan teman di Ruang Arsip, kumpulkan bahan bagianmu, dan revisi rancangan berdasarkan telaah.'
+      },
+      {
+        icon: '📣',
+        name: 'Juru Bicara',
+        task: 'Telaah penjelasan teman di Ruang Arsip, kumpulkan bahan bagianmu, dan presentasikan kartu menu regu di Panggung.'
+      }
     ]
   },
   tasks: {
     1: { terminal: [0, 1, 2], distractor: 3 },
-    2: { station: { karbo: 0, protein: 1, lemak: 2 }, terminal: 3, lab: { lugol: 0, benedict: 0, biuret: 1, sudan: 2, micro: 2, accuse: 3 } },
+    2: {
+      station: { karbo: 0, protein: 1, lemak: 2 },
+      terminal: 3,
+      lab: { lugol: 0, benedict: 0, biuret: 1, sudan: 2, micro: 2, accuse: 3 }
+    },
     3: { station: { gerbang: 2 }, terminal: 3, sorterCard: true, villi: { digest: 0, route: 1, P: 2, Q: 3 } },
-    4: { terminal: 3, threads: { serat: 0, massa: 0, air: 1, cairan: 1, aktivitas: 2, peristaltik: 2, transit: 2, lunak: 3 }, colon: { serat: 0, air: 1, aktivitas: 2, ulang: 3, simpul: 3 }, sorterCard: true },
+    4: {
+      terminal: 3,
+      threads: { serat: 0, massa: 0, air: 1, cairan: 1, aktivitas: 2, peristaltik: 2, transit: 2, lunak: 3 },
+      colon: { serat: 0, air: 1, aktivitas: 2, ulang: 3, simpul: 3 },
+      sorterCard: true
+    },
     5: { terminal: 0, sorterCard: true, pack: { sorot: 1 }, studio: { sasaran: 2, naskah: 3 } },
     6: { ingredient: true, kitchen: { initial: 0, review: 1, revision: 2 }, stage: 3 }
   }

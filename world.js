@@ -21,7 +21,13 @@
   const chatInput = document.getElementById('chat-input');
   const chatState = document.getElementById('chat-state');
   const modeEl = document.getElementById('world-mode');
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
 
   const keys = new Set();
   let running = false;
@@ -45,7 +51,11 @@
     return { x: W.spawn.x, y: W.spawn.y, dir: 1 };
   }
 
-  function saveSelf() { try { localStorage.setItem(POS_KEY, JSON.stringify({ x: Math.round(self.x), y: Math.round(self.y), v: W.version })); } catch { /* abaikan */ } }
+  function saveSelf() {
+    try {
+      localStorage.setItem(POS_KEY, JSON.stringify({ x: Math.round(self.x), y: Math.round(self.y), v: W.version }));
+    } catch { /* abaikan */ }
+  }
 
   function allowed() {
     const sealed = (window.NUTRANTARA_MISSIONS || []).filter((m) => game.state.posts[m.id] && game.state.posts[m.id].sealed).map((m) => m.id);
@@ -56,8 +66,18 @@
 
   // ---------- Masukan ----------
 
-  const typing = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
-  const MOVE_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+  const typing = (el) => el
+      && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+  const MOVE_KEYS = {
+    ArrowUp: 'up',
+    KeyW: 'up',
+    ArrowDown: 'down',
+    KeyS: 'down',
+    ArrowLeft: 'left',
+    KeyA: 'left',
+    ArrowRight: 'right',
+    KeyD: 'right'
+  };
 
   window.addEventListener('keydown', (e) => {
     if (!running || typing(document.activeElement)) return;
@@ -66,7 +86,10 @@
       target = null;
       if (document.activeElement === canvas || document.activeElement === document.body) e.preventDefault();
     }
-    if ((e.code === 'KeyE' || (e.code === 'Enter' && document.activeElement === canvas)) && nearby) { e.preventDefault(); interact(); }
+    if ((e.code === 'KeyE' || (e.code === 'Enter' && document.activeElement === canvas)) && nearby) {
+      e.preventDefault();
+      interact();
+    }
   });
   window.addEventListener('keyup', (e) => { if (MOVE_KEYS[e.code]) keys.delete(MOVE_KEYS[e.code]); });
   window.addEventListener('blur', () => keys.clear());
@@ -81,7 +104,10 @@
 
   function toWorld(event) {
     const r = canvas.getBoundingClientRect();
-    return { x: view.x + ((event.clientX - r.left) / r.width) * VIEW.w, y: view.y + ((event.clientY - r.top) / r.height) * VIEW.h };
+    return {
+      x: view.x + ((event.clientX - r.left) / r.width) * VIEW.w,
+      y: view.y + ((event.clientY - r.top) / r.height) * VIEW.h
+    };
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -163,7 +189,11 @@
     let found = null;
     if (Math.hypot(W.nara.x - self.x, W.nara.y - self.y) < W.interactRadius) found = { kind: 'nara' };
     W.stations.forEach((s) => {
-      if (Math.hypot(s.x - self.x, s.y - self.y) < W.interactRadius) found = { kind: 'station', id: s.id, name: s.name };
+      if (Math.hypot(s.x - self.x, s.y - self.y) < W.interactRadius) found = {
+        kind: 'station',
+        id: s.id,
+        name: s.name
+      };
     });
     const key = found ? `${found.kind}${found.id || ''}` : '';
     const prevKey = nearby ? `${nearby.kind}${nearby.id || ''}` : '';
@@ -179,7 +209,9 @@
       actionBtn.textContent = 'Bicara dengan Nara';
     } else {
       const status = game.posStatus(found.id);
-      promptEl.textContent = `Portal Pos ${found.id} — ${found.name} (${status === 'done' ? 'selesai' : status === 'ready' ? 'siap dimasuki' : 'terkunci'}). Tekan E untuk masuk.`;
+      promptEl.textContent = `Portal Pos ${found.id} — ${found.name} (${status === 'done'
+          ? 'selesai'
+          : status === 'ready' ? 'siap dimasuki' : 'terkunci'}). Tekan E untuk masuk.`;
       actionBtn.textContent = status === 'locked' ? `Pos ${found.id} terkunci` : `Masuk Pos ${found.id}`;
     }
     actionBtn.hidden = false;
@@ -246,7 +278,13 @@
       ctx.font = '700 11px "DM Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(7,21,22,.8)';
-      ctx.fillText(W.isPost(isl.id) ? `POS ${isl.id} · ${isl.name.toUpperCase()}` : isl.kind === 'wild' ? `◆ ${isl.name.toUpperCase()}` : isl.name.toUpperCase(), isl.cx, W.isPost(isl.id) ? isl.cy + Math.min(isl.ry * 0.25, 300) - 150 : isl.cy - isl.ry + 18);
+      ctx.fillText(
+        W.isPost(isl.id)
+            ? `POS ${isl.id} · ${isl.name.toUpperCase()}`
+            : isl.kind === 'wild' ? `◆ ${isl.name.toUpperCase()}` : isl.name.toUpperCase(),
+        isl.cx,
+        W.isPost(isl.id) ? isl.cy + Math.min(isl.ry * 0.25, 300) - 150 : isl.cy - isl.ry + 18
+      );
     });
 
     // Pohon
@@ -312,21 +350,42 @@
     const people = [];
     if (net) net.players.forEach((p) => people.push({ ...p, self: false }));
     const me = net && net.me;
-    people.push({ id: me ? me.id : 'me', x: self.x, y: self.y, dir: self.dir, moving: self.moving, alias: game.state.alias || 'Kamu', color: me ? me.color : '#ffd17c', seals: game.sealCount(), self: true });
+    people.push({
+      id: me ? me.id : 'me',
+      x: self.x,
+      y: self.y,
+      dir: self.dir,
+      moving: self.moving,
+      alias: game.state.alias || 'Kamu',
+      color: me ? me.color : '#ffd17c',
+      seals: game.sealCount(),
+      self: true
+    });
     people.sort((a, b) => a.y - b.y).forEach(drawAvatar);
 
     // Gelembung percakapan
     const nowMs = performance.now();
     bubbles.forEach((b, id) => {
       if (b.until < nowMs) { bubbles.delete(id); return; }
-      const who = id === 'nara' ? { x: W.nara.x, y: W.nara.y - 40 } : id === (me && me.id) ? { x: self.x, y: self.y - 44 } : net && net.players.get(id) ? { x: net.players.get(id).x, y: net.players.get(id).y - 44 } : null;
+      const who = id === 'nara' ? {
+        x: W.nara.x,
+        y: W.nara.y - 40
+      } : id === (me && me.id) ? { x: self.x, y: self.y - 44 } : net && net.players.get(id) ? {
+        x: net.players.get(id).x,
+        y: net.players.get(id).y - 44
+      } : null;
       if (who) bubble(who.x, who.y, b.text);
     });
 
     if (net && net.online && (net.settings.paused || net.settings.movementLocked)) {
       ctx.fillStyle = 'rgba(4,22,26,.55)';
       ctx.fillRect(view.x, view.y, VIEW.w, 30);
-      label(view.x + VIEW.w / 2, view.y + 20, net.settings.paused ? 'PERMAINAN DIJEDA GURU' : 'GERAK DIBEKUKAN GURU', '#ffd17c');
+      label(
+        view.x + VIEW.w / 2,
+        view.y + 20,
+        net.settings.paused ? 'PERMAINAN DIJEDA GURU' : 'GERAK DIBEKUKAN GURU',
+        '#ffd17c'
+      );
     }
   }
 
@@ -347,7 +406,9 @@
     // Ransel penjelajah
     ctx.fillStyle = 'rgba(7,21,22,.6)';
     ctx.fillRect(p.x - (p.dir || 1) * 9 - 2, p.y - 3 + bob, 4, 9);
-    const name = `${!p.self && net && net.isTeammate && net.isTeammate(p.id) ? '🤝 ' : ''}${p.alias}${p.seals ? ` ✦${p.seals}` : ''}`;
+    const name = `${!p.self && net && net.isTeammate && net.isTeammate(p.id)
+        ? '🤝 '
+        : ''}${p.alias}${p.seals ? ` ✦${p.seals}` : ''}`;
     label(p.x, p.y - 26, name, p.self ? '#ffd17c' : '#ebfff6');
   }
 
@@ -366,7 +427,10 @@
     const words = text.split(' ');
     const lines = [];
     let line = '';
-    words.forEach((w) => { const test = line ? `${line} ${w}` : w; if (ctx.measureText(test).width > 170 && line) { lines.push(line); line = w; } else line = test; });
+    words.forEach((w) => {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > 170 && line) { lines.push(line); line = w; } else line = test;
+    });
     if (line) lines.push(line);
     const shown = lines.slice(0, 4);
     const w = Math.max(...shown.map((l) => ctx.measureText(l).width)) + 14;
@@ -410,11 +474,21 @@
     rafId = requestAnimationFrame(frame);
   }
 
-  function stop() { running = false; if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } keys.clear(); target = null; nearby = null; }
+  function stop() {
+    running = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    keys.clear();
+    target = null;
+    nearby = null;
+  }
 
   function placeAt(x, y) { self.x = x; self.y = y; target = null; saveSelf(); }
 
-  window.NutraWorld2D = { start, stop, placeAt, get running() { return running; }, get pos() { return { x: self.x, y: self.y }; }, get island() { return W.islandAt(self.x, self.y); } };
+  window.NutraWorld2D = { start, stop, placeAt, get running() { return running; }, get pos() {
+    return { x: self.x, y: self.y };
+  }, get island() {
+    return W.islandAt(self.x, self.y);
+  } };
 
   document.addEventListener('nutra:screen', (e) => { if (e.detail === 'world') start(); else stop(); });
 
@@ -423,16 +497,27 @@
   function renderMode() {
     if (!net) { modeEl.textContent = 'MODE SATU PEMAIN'; return; }
     const s = net.status();
-    modeEl.textContent = s.joined ? '● TERSAMBUNG KE SERVER KELAS' : s.canConnect && s.connected ? '◌ MENYAMBUNG…' : 'MODE SATU PEMAIN · TANPA SERVER KELAS';
+    modeEl.textContent = s.joined
+        ? '● TERSAMBUNG KE SERVER KELAS'
+        : s.canConnect && s.connected ? '◌ MENYAMBUNG…' : 'MODE SATU PEMAIN · TANPA SERVER KELAS';
     modeEl.dataset.online = String(Boolean(s.joined));
   }
 
   function renderRoster() {
     renderMode();
-    const list = [{ alias: game.state.alias || 'Kamu', color: net && net.me ? net.me.color : '#ffd17c', seals: game.sealCount(), self: true }];
+    const list = [
+      {
+        alias: game.state.alias || 'Kamu',
+        color: net && net.me ? net.me.color : '#ffd17c',
+        seals: game.sealCount(),
+        self: true
+      }
+    ];
     if (net) net.players.forEach((p) => list.push(p));
     rosterCount.textContent = String(list.length);
-    rosterEl.innerHTML = list.map((p) => `<li><span class="roster-dot" style="background:${esc(p.color)}"></span><span>${esc(p.alias)}${p.self ? ' <em>(kamu)</em>' : ''}</span><b>✦ ${Number(p.seals) || 0}</b></li>`).join('');
+    rosterEl.innerHTML = list.map(
+      (p) => `<li><span class="roster-dot" style="background:${esc(p.color)}"></span><span>${esc(p.alias)}${p.self ? ' <em>(kamu)</em>' : ''}</span><b>✦ ${Number(p.seals) || 0}</b></li>`
+    ).join('');
   }
 
   function chatLine(entry) {
@@ -471,7 +556,13 @@
     net.on('status', () => { renderRoster(); renderChatState(); });
     net.on('settings', () => { renderChatState(); nearby = undefined; });
     net.on('welcome', ({ you }) => { self.x = you.x; self.y = you.y; renderRoster(); renderChatState(); });
-    net.on('teleport', ({ x, y }) => { self.x = x; self.y = y; target = null; saveSelf(); if (use2D()) game.showToast('Guru memindahkan posisimu.'); });
+    net.on('teleport', ({ x, y }) => {
+      self.x = x;
+      self.y = y;
+      target = null;
+      saveSelf();
+      if (use2D()) game.showToast('Guru memindahkan posisimu.');
+    });
     net.on('chat', (entry) => {
       chatLog.append(chatLine(entry));
       while (chatLog.children.length > 100) chatLog.firstChild.remove();

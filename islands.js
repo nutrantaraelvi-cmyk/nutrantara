@@ -9,7 +9,13 @@
   'use strict';
   const DATA = window.NUTRANTARA_ISLANDS || {};
   const PREF = 'nutrantara-latar-v1';
-  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
   const GY = 345; // garis tanah
 
   // ---------- Lapisan belakang: siluet medan per tipe ----------
@@ -23,37 +29,146 @@
   };
 
   // ---------- Objek alam (glyph) — x = pusat, digambar di atas garis tanah ----------
-  const tree = (c1, c2) => `<rect x="-6" y="-70" width="12" height="70" fill="#6b4a2b"/><g class="isl-sway"><ellipse cx="0" cy="-90" rx="52" ry="32" fill="${c1}"/><ellipse cx="-26" cy="-74" rx="30" ry="20" fill="${c2}"/><ellipse cx="28" cy="-76" rx="32" ry="20" fill="${c2}"/></g>`;
+  const tree = (
+    c1,
+    c2
+  ) => `<rect x="-6" y="-70" width="12" height="70" fill="#6b4a2b"/><g class="isl-sway"><ellipse cx="0" cy="-90" rx="52" ry="32" fill="${c1}"/><ellipse cx="-26" cy="-74" rx="30" ry="20" fill="${c2}"/><ellipse cx="28" cy="-76" rx="32" ry="20" fill="${c2}"/></g>`;
   const GLYPH = {
     tree: (p) => tree(p.mid, p.ground),
     mossy: (p) => `<rect x="-7" y="-80" width="14" height="80" fill="#5c5a3a"/><path d="M-7 -60 h14 M-7 -35 h14" stroke="#9bc27a" stroke-width="6"/><g class="isl-sway"><ellipse cx="0" cy="-98" rx="40" ry="26" fill="#4f7d5c"/><ellipse cx="0" cy="-104" rx="26" ry="14" fill="#9bc27a" opacity=".7"/></g>`,
-    palm: () => `<path d="M0 0 Q4 -50 0 -110" stroke="#7b5a3a" stroke-width="8" fill="none"/><g class="isl-sway"><circle cx="0" cy="-112" r="10" fill="#5e7a2e"/>${[0, 40, 80, 120, 160, 200, 250, 300].map((a) => `<path d="M0 -112 l${Math.round(Math.cos(a / 57.3) * 40)} ${Math.round(Math.sin(a / 57.3) * 20)}" stroke="#6f9a3a" stroke-width="5" stroke-linecap="round"/>`).join('')}</g>`,
-    bamboo: () => `<g class="isl-sway">${[-14, 0, 14].map((dx, i) => `<path d="M${dx} 0 V${-110 - i * 15}" stroke="#7fae4a" stroke-width="6"/><path d="M${dx - 4} -40 h8 M${dx - 4} -80 h8" stroke="#4f7a2a" stroke-width="2"/><path d="M${dx} ${-100 - i * 15} l18 -10 M${dx} ${-90 - i * 15} l-18 -8" stroke="#8cc05a" stroke-width="4" stroke-linecap="round"/>`).join('')}</g>`,
-    fern: () => `<g class="isl-sway">${[-60, -30, 0, 30, 60].map((a) => `<path d="M0 0 Q${a * 0.6} -30 ${a} -38" stroke="#4f9a4a" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('')}</g>`,
-    rafflesia: () => `<g>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="${Math.round(Math.cos(a / 57.3) * 16)}" cy="${-10 + Math.round(Math.sin(a / 57.3) * 7)}" rx="13" ry="8" fill="#b8342a"/>`).join('')}<circle cx="0" cy="-10" r="8" fill="#5a1a14"/><circle cx="-8" cy="-14" r="2" fill="#f3d6c8"/><circle cx="9" cy="-7" r="2" fill="#f3d6c8"/></g>`,
+    palm: () => `<path d="M0 0 Q4 -50 0 -110" stroke="#7b5a3a" stroke-width="8" fill="none"/><g class="isl-sway"><circle cx="0" cy="-112" r="10" fill="#5e7a2e"/>${[
+      0,
+      40,
+      80,
+      120,
+      160,
+      200,
+      250,
+      300
+    ].map(
+      (a) => `<path d="M0 -112 l${Math.round(Math.cos(a / 57.3) * 40)} ${Math.round(Math.sin(a / 57.3) * 20)}" stroke="#6f9a3a" stroke-width="5" stroke-linecap="round"/>`
+    ).join('')}</g>`,
+    bamboo: () => `<g class="isl-sway">${[
+      -14,
+      0,
+      14
+    ].map(
+      (
+        dx,
+        i
+      ) => `<path d="M${dx} 0 V${-110 - i * 15}" stroke="#7fae4a" stroke-width="6"/><path d="M${dx - 4} -40 h8 M${dx - 4} -80 h8" stroke="#4f7a2a" stroke-width="2"/><path d="M${dx} ${-100 - i * 15} l18 -10 M${dx} ${-90 - i * 15} l-18 -8" stroke="#8cc05a" stroke-width="4" stroke-linecap="round"/>`
+    ).join('')}</g>`,
+    fern: () => `<g class="isl-sway">${[
+      -60,
+      -30,
+      0,
+      30,
+      60
+    ].map(
+      (a) => `<path d="M0 0 Q${a * 0.6} -30 ${a} -38" stroke="#4f9a4a" stroke-width="5" fill="none" stroke-linecap="round"/>`
+    ).join('')}</g>`,
+    rafflesia: () => `<g>${[
+      0,
+      72,
+      144,
+      216,
+      288
+    ].map(
+      (a) => `<ellipse cx="${Math.round(Math.cos(a / 57.3) * 16)}" cy="${-10 + Math.round(Math.sin(a / 57.3) * 7)}" rx="13" ry="8" fill="#b8342a"/>`
+    ).join('')}<circle cx="0" cy="-10" r="8" fill="#5a1a14"/><circle cx="-8" cy="-14" r="2" fill="#f3d6c8"/><circle cx="9" cy="-7" r="2" fill="#f3d6c8"/></g>`,
     vine: () => `<path class="isl-sway" d="M0 -150 C-20 -120 20 -100 0 -70 C-20 -40 15 -20 0 0" stroke="#5e8a3a" stroke-width="4" fill="none"/><circle cx="-8" cy="-110" r="5" fill="#7fb04a"/><circle cx="8" cy="-50" r="5" fill="#7fb04a"/>`,
     rock: () => `<path d="M-30 0 L-22 -22 L-4 -30 L20 -24 L32 0Z" fill="#6a6c70"/><path d="M-22 -22 L-4 -30 L2 -14Z" fill="#8a8d92"/>`,
-    crops: () => `${[-36, -18, 0, 18, 36].map((dx) => `<path d="M${dx} 0 V-26" stroke="#5f8f2e" stroke-width="3"/><ellipse cx="${dx}" cy="-28" rx="6" ry="9" fill="#e5b93a"/>`).join('')}<rect x="-44" y="-2" width="88" height="6" fill="#8a5a30"/>`,
-    bridge: () => `<path d="M-60 -10 Q0 10 60 -10" stroke="#8a5a30" stroke-width="7" fill="none"/><path d="M-60 -30 Q0 -12 60 -30" stroke="#a67a4a" stroke-width="2" fill="none"/>${[-40, -20, 0, 20, 40].map((dx) => `<path d="M${dx} ${-22 + Math.abs(dx) / 5} V${-2 + Math.abs(dx) / 8}" stroke="#a67a4a" stroke-width="2"/>`).join('')}`,
-    terrace: (p) => `${[0, 1, 2, 3].map((i) => `<path d="M${-80 + i * 10} ${-i * 16} h${160 - i * 20} l-6 -16 h${-148 + i * 20}Z" fill="${i % 2 ? '#8fc05a' : '#a7cf6a'}" stroke="${p.water}" stroke-width="2"/>`).join('')}`,
-    tea: () => `${[0, 1, 2].map((i) => `<ellipse cx="0" cy="${-8 - i * 16}" rx="${70 - i * 14}" ry="9" fill="${i % 2 ? '#4f8f3a' : '#5fa045'}"/>`).join('')}`,
+    crops: () => `${[
+      -36,
+      -18,
+      0,
+      18,
+      36
+    ].map(
+      (dx) => `<path d="M${dx} 0 V-26" stroke="#5f8f2e" stroke-width="3"/><ellipse cx="${dx}" cy="-28" rx="6" ry="9" fill="#e5b93a"/>`
+    ).join('')}<rect x="-44" y="-2" width="88" height="6" fill="#8a5a30"/>`,
+    bridge: () => `<path d="M-60 -10 Q0 10 60 -10" stroke="#8a5a30" stroke-width="7" fill="none"/><path d="M-60 -30 Q0 -12 60 -30" stroke="#a67a4a" stroke-width="2" fill="none"/>${[
+      -40,
+      -20,
+      0,
+      20,
+      40
+    ].map(
+      (dx) => `<path d="M${dx} ${-22 + Math.abs(dx) / 5} V${-2 + Math.abs(dx) / 8}" stroke="#a67a4a" stroke-width="2"/>`
+    ).join('')}`,
+    terrace: (p) => `${[
+      0,
+      1,
+      2,
+      3
+    ].map(
+      (i) => `<path d="M${-80 + i * 10} ${-i * 16} h${160 - i * 20} l-6 -16 h${-148 + i * 20}Z" fill="${i % 2 ? '#8fc05a' : '#a7cf6a'}" stroke="${p.water}" stroke-width="2"/>`
+    ).join('')}`,
+    tea: () => `${[
+      0,
+      1,
+      2
+    ].map(
+      (i) => `<ellipse cx="0" cy="${-8 - i * 16}" rx="${70 - i * 14}" ry="9" fill="${i % 2 ? '#4f8f3a' : '#5fa045'}"/>`
+    ).join('')}`,
     stream: (p) => `<path class="isl-flow" d="M-80 0 C-40 -14 0 10 40 -6 S80 -4 100 -2" stroke="${p.water}" stroke-width="10" fill="none" stroke-linecap="round"/>`,
     cave: () => `<path d="M-60 0 C-60 -70 60 -70 60 0Z" fill="#cbbfa8"/><path d="M-26 0 C-26 -36 26 -36 26 0Z" fill="#2f2a24"/>`,
     mist: () => '',
     roots: () => `<rect x="-10" y="-90" width="20" height="90" fill="#6b4a2b"/><path d="M-10 -20 L-40 0 M10 -20 L40 0 M-6 -30 L-24 0 M6 -30 L24 0" stroke="#6b4a2b" stroke-width="7" stroke-linecap="round"/>`,
     mangrove: () => `<g class="isl-sway"><ellipse cx="0" cy="-70" rx="38" ry="24" fill="#3f7a4a"/></g><path d="M0 -50 V-22 M0 -22 Q-20 -14 -26 6 M0 -22 Q0 -6 0 6 M0 -22 Q20 -14 26 6" stroke="#5a4030" stroke-width="5" fill="none"/>`,
     peat: () => `<ellipse cx="0" cy="2" rx="70" ry="10" fill="#7a5a34" opacity=".8"/><path d="M-50 2 V-20 M-30 2 V-14 M40 2 V-18" stroke="#6f8f3a" stroke-width="3"/>`,
-    flower: (p) => `${[-14, 0, 14].map((dx, i) => `<path d="M${dx} 0 V${-18 - i * 4}" stroke="#4f8a3a" stroke-width="2"/><circle cx="${dx}" cy="${-20 - i * 4}" r="6" fill="${p.accent}"/><circle cx="${dx}" cy="${-20 - i * 4}" r="2" fill="#fff3c4"/>`).join('')}`,
+    flower: (p) => `${[
+      -14,
+      0,
+      14
+    ].map(
+      (
+        dx,
+        i
+      ) => `<path d="M${dx} 0 V${-18 - i * 4}" stroke="#4f8a3a" stroke-width="2"/><circle cx="${dx}" cy="${-20 - i * 4}" r="6" fill="${p.accent}"/><circle cx="${dx}" cy="${-20 - i * 4}" r="2" fill="#fff3c4"/>`
+    ).join('')}`,
     boat: () => `<path d="M-50 -6 Q0 14 50 -6 L44 -12 L-44 -12Z" fill="#7a4a24"/><path d="M-10 -12 V-34 M-10 -34 L14 -14" stroke="#4a2e18" stroke-width="2"/>`,
     karst: (p) => `<path d="M-40 0 L-34 -110 C-28 -150 22 -150 28 -100 L40 0Z" fill="#d8d6cb"/><path d="M-30 -120 C-20 -140 10 -142 20 -118" stroke="${p.mid}" stroke-width="10" fill="none"/>`,
     coral: () => `<path d="M-20 0 V-16 M-20 -10 l-8 -8 M-20 -12 l8 -8 M10 0 V-20 M10 -14 l-9 -6 M10 -16 l8 -10" stroke="#ef7f6a" stroke-width="5" stroke-linecap="round"/><circle cx="-4" cy="-6" r="6" fill="#f5b72b"/>`,
-    grass: () => `${[-40, -26, -12, 2, 16, 30, 44].map((dx) => `<path class="isl-sway" d="M${dx} 0 q2 -14 -4 -24 M${dx} 0 q2 -12 8 -20" stroke="#b08a3a" stroke-width="3" fill="none"/>`).join('')}`,
-    pandan: () => `${[-50, -25, 0, 25, 50].map((a) => `<path d="M0 0 L${a} -46" stroke="#4f8f4a" stroke-width="5" stroke-linecap="round"/>`).join('')}<path d="M-4 0 L-10 20 M4 0 L10 20" stroke="#7a5a34" stroke-width="3"/>`,
+    grass: () => `${[
+      -40,
+      -26,
+      -12,
+      2,
+      16,
+      30,
+      44
+    ].map(
+      (dx) => `<path class="isl-sway" d="M${dx} 0 q2 -14 -4 -24 M${dx} 0 q2 -12 8 -20" stroke="#b08a3a" stroke-width="3" fill="none"/>`
+    ).join('')}`,
+    pandan: () => `${[
+      -50,
+      -25,
+      0,
+      25,
+      50
+    ].map(
+      (a) => `<path d="M0 0 L${a} -46" stroke="#4f8f4a" stroke-width="5" stroke-linecap="round"/>`
+    ).join('')}<path d="M-4 0 L-10 20 M4 0 L10 20" stroke="#7a5a34" stroke-width="3"/>`,
     sea: () => '',
     peaks: () => '',
     lake: (p) => `<ellipse cx="0" cy="4" rx="90" ry="14" fill="${p.water}"/><path class="isl-flow" d="M-60 4 h40 M10 0 h40" stroke="#fff" stroke-width="2" opacity=".7"/>`,
-    sago: () => `<path d="M0 0 V-90" stroke="#6b5a3a" stroke-width="10"/><g class="isl-sway">${[-70, -40, -10, 20, 50].map((a) => `<path d="M0 -90 Q${a / 2} -120 ${a} -100" stroke="#5f9a3a" stroke-width="6" fill="none" stroke-linecap="round"/>`).join('')}</g>`,
-    boardwalk: () => `<path d="M-120 0 L120 -10" stroke="#8a5a30" stroke-width="10"/>${[-100, -50, 0, 50, 100].map((dx) => `<path d="M${dx} ${-dx / 24} V${16 - dx / 24}" stroke="#5a3a1e" stroke-width="4"/>`).join('')}`,
+    sago: () => `<path d="M0 0 V-90" stroke="#6b5a3a" stroke-width="10"/><g class="isl-sway">${[
+      -70,
+      -40,
+      -10,
+      20,
+      50
+    ].map(
+      (a) => `<path d="M0 -90 Q${a / 2} -120 ${a} -100" stroke="#5f9a3a" stroke-width="6" fill="none" stroke-linecap="round"/>`
+    ).join('')}</g>`,
+    boardwalk: () => `<path d="M-120 0 L120 -10" stroke="#8a5a30" stroke-width="10"/>${[
+      -100,
+      -50,
+      0,
+      50,
+      100
+    ].map((dx) => `<path d="M${dx} ${-dx / 24} V${16 - dx / 24}" stroke="#5a3a1e" stroke-width="4"/>`).join('')}`,
     waterfall: (p) => `<path d="M-50 0 L-40 -190 L40 -190 L50 0Z" fill="#7a7c72"/><path class="isl-fall" d="M-14 -190 V0 M0 -190 V0 M14 -190 V0" stroke="${p.water}" stroke-width="9" stroke-dasharray="18 10"/><ellipse cx="0" cy="4" rx="40" ry="8" fill="#e8f6fa" opacity=".8"/>`
   };
   const NO_GLYPH = { sea: 1, peaks: 1, mist: 1 };
@@ -77,7 +192,12 @@
     cenderawasih: '<ellipse cx="0" cy="-14" rx="9" ry="7" fill="#7a3a1a"/><circle cx="8" cy="-20" r="5" fill="#f2c94c"/><path d="M-6 -12 Q-30 -30 -40 -8 M-6 -10 Q-28 -16 -38 4 M-6 -10 Q-24 -4 -30 14" stroke="#f2a93a" stroke-width="3" fill="none"/>',
     kanguru: '<ellipse cx="0" cy="-20" rx="12" ry="16" fill="#9a5a2a"/><circle cx="4" cy="-40" r="7" fill="#9a5a2a"/><path d="M0 -6 Q-6 18 -2 34" stroke="#c09060" stroke-width="5" fill="none"/>',
     kasuari: '<path d="M-22 -40 Q0 -60 22 -40 Q20 -20 0 -18 Q-20 -20 -22 -40Z" fill="#1a1a1a"/><path d="M14 -46 L22 -78" stroke="#2a6fd0" stroke-width="5"/><circle cx="23" cy="-82" r="5" fill="#2a6fd0"/><path d="M20 -86 l4 -8 l2 8" fill="#c8a24a"/><path d="M20 -70 l-4 8" stroke="#e2553f" stroke-width="3"/><path d="M-6 -18 V0 M6 -18 V0" stroke="#5a5a4a" stroke-width="4"/>',
-    ekidna: '<ellipse cx="0" cy="-8" rx="20" ry="9" fill="#3a2e26"/><path d="M20 -8 Q34 -6 40 2" stroke="#3a2e26" stroke-width="3" fill="none"/>' + [-14, -6, 2, 10].map((dx) => `<path d="M${dx} -14 l-2 -6" stroke="#c8b49a" stroke-width="1.5"/>`).join(''),
+    ekidna: '<ellipse cx="0" cy="-8" rx="20" ry="9" fill="#3a2e26"/><path d="M20 -8 Q34 -6 40 2" stroke="#3a2e26" stroke-width="3" fill="none"/>' + [
+      -14,
+      -6,
+      2,
+      10
+    ].map((dx) => `<path d="M${dx} -14 l-2 -6" stroke="#c8b49a" stroke-width="1.5"/>`).join(''),
     kuskus: '<ellipse cx="0" cy="-14" rx="13" ry="11" fill="#e8dcc8"/><circle cx="10" cy="-22" r="7" fill="#e8dcc8"/><circle cx="12" cy="-23" r="2" fill="#2a1a10"/><path d="M-12 -10 Q-26 0 -16 10" stroke="#e8dcc8" stroke-width="4" fill="none"/>',
     jalak: '<ellipse cx="0" cy="-10" rx="11" ry="7" fill="#f6f6f2"/><circle cx="9" cy="-16" r="5" fill="#f6f6f2"/><circle cx="10" cy="-16" r="2.2" fill="#2a7fd0"/><path d="M-10 -8 l-8 6 M2 -10 l-6 0" stroke="#222" stroke-width="2"/><path d="M6 -20 l2 -6 l2 6" fill="#f6f6f2"/>',
     celepuk: '<ellipse cx="0" cy="-14" rx="9" ry="12" fill="#8a6a4a"/><path d="M-7 -24 l-2 -6 l5 3 M7 -24 l2 -6 l-5 3" fill="#8a6a4a"/><circle cx="-3" cy="-18" r="2.5" fill="#f2c94c"/><circle cx="3" cy="-18" r="2.5" fill="#f2c94c"/>',
@@ -91,49 +211,144 @@
     const step = (x1 - x0) / (n - 1); let d = `M${x0 - 20} ${y + 10}`;
     for (let i = 0; i < n; i++) {
       const cx = x0 + i * step; const top = y - 90 + Math.abs(i - (n - 1) / 2) * 18;
-      d += ` Q${cx - step / 2.2} ${y - 10} ${cx - 4} ${top + 8} L${cx} ${top}` + ` L${cx + 4} ${top + 8}` + (i < n - 1 ? ` Q${cx + step / 2.2} ${y - 10} ${cx + step / 2} ${y - 22}` : ` Q${cx + step / 2.2} ${y - 10} ${x1 + 20} ${y + 10}`);
+      d += ` Q${cx - step / 2.2} ${y - 10} ${cx - 4} ${top + 8} L${cx} ${top}` + ` L${cx + 4} ${top + 8}` + (i < n - 1
+          ? ` Q${cx + step / 2.2} ${y - 10} ${cx + step / 2} ${y - 22}`
+          : ` Q${cx + step / 2.2} ${y - 10} ${x1 + 20} ${y + 10}`);
     }
     return `<path d="${d}Z" fill="${fill}" stroke="#3a2412" stroke-width="2"/>`;
   }
-  const lamp = (x, y) => `<path d="M${x} ${y - 14} V${y}" stroke="#3a2412"/><circle class="isl-glow" cx="${x}" cy="${y + 5}" r="6" fill="#ffd27a"/>`;
+  const lamp = (
+    x,
+    y
+  ) => `<path d="M${x} ${y - 14} V${y}" stroke="#3a2412"/><circle class="isl-glow" cx="${x}" cy="${y + 5}" r="6" fill="#ffd27a"/>`;
   const BUILD = {
     gadang: (p) => `<g>
       <path d="M260 ${GY + 8} H760" stroke="${p.water}" stroke-width="22" class="isl-flow" stroke-dasharray="30 14"/>
-      ${[330, 380, 430, 480, 530, 580, 630, 680].map((x) => `<rect x="${x - 4}" y="292" width="8" height="${GY - 290}" fill="#5a3a1e"/>`).join('')}
+      ${[
+        330,
+        380,
+        430,
+        480,
+        530,
+        580,
+        630,
+        680
+      ].map((x) => `<rect x="${x - 4}" y="292" width="8" height="${GY - 290}" fill="#5a3a1e"/>`).join('')}
       <rect x="300" y="${GY - 18}" width="440" height="10" fill="#8a5a30"/>
       <path d="M320 210 H700 L690 295 H330Z" fill="#9a5b2e" stroke="#3a2412" stroke-width="2"/>
       ${gonjong(330, 690, 210, 5, '#4a2e1c')}
-      <g>${[0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4].map((c) => `<rect x="${360 + c * 26}" y="${228 + r * 15}" width="22" height="11" rx="2" fill="#e8c48a" stroke="#6b3e1e"/><circle cx="${371 + c * 26}" cy="${234 + r * 15}" r="1.6" fill="#6b3e1e"/>`).join('')).join('')}</g>
+      <g>${[0, 1, 2, 3].map((r) => [
+        0,
+        1,
+        2,
+        3,
+        4
+      ].map(
+        (c) => `<rect x="${360 + c * 26}" y="${228 + r * 15}" width="22" height="11" rx="2" fill="#e8c48a" stroke="#6b3e1e"/><circle cx="${371 + c * 26}" cy="${234 + r * 15}" r="1.6" fill="#6b3e1e"/>`
+      ).join('')).join('')}</g>
       <rect x="480" y="226" width="80" height="62" rx="4" fill="#fdf3e4" stroke="#3a2412" stroke-width="2"/>
       <text x="520" y="242" text-anchor="middle" font-size="10" font-weight="700" fill="#123a2c">KOMPOSISI</text>
-      ${[['ENERGI', 46], ['PROTEIN', 30], ['SERAT', 18]].map(([t, w], i) => `<text x="486" y="${258 + i * 11}" font-size="7" fill="#123a2c">${t}</text><rect x="520" y="${252 + i * 11}" width="${w * 0.8}" height="6" fill="${['#e8a23a', '#3e8a5f', '#5fb3c4'][i]}"/>`).join('')}
-      <g>${[590, 620, 650].map((x) => `<rect x="${x}" y="230" width="22" height="56" fill="#c98a4b" stroke="#3a2412"/><path d="M${x} 248 h22 M${x} 266 h22" stroke="#3a2412"/>`).join('')}</g>
+      ${[
+        ['ENERGI', 46],
+        ['PROTEIN', 30],
+        ['SERAT', 18]
+      ].map(([
+        t,
+        w
+      ], i) => `<text x="486" y="${258 + i * 11}" font-size="7" fill="#123a2c">${t}</text><rect x="520" y="${252 + i * 11}" width="${w * 0.8}" height="6" fill="${[
+        '#e8a23a',
+        '#3e8a5f',
+        '#5fb3c4'
+      ][i]}"/>`).join('')}
+      <g>${[
+        590,
+        620,
+        650
+      ].map(
+        (x) => `<rect x="${x}" y="230" width="22" height="56" fill="#c98a4b" stroke="#3a2412"/><path d="M${x} 248 h22 M${x} 266 h22" stroke="#3a2412"/>`
+      ).join('')}</g>
       ${[400, 520, 640].map((x) => lamp(x, 205)).join('')}
-      <g>${[240, 760].map((x, i) => `<path d="M${x - 40} ${GY - 52} L${x} ${GY - 72} L${x + 40} ${GY - 52}Z" fill="${i ? '#e2553f' : '#e8a23a'}"/><rect x="${x - 34}" y="${GY - 52}" width="68" height="34" fill="#c98a4b" opacity=".9"/><path d="M${x - 30} ${GY - 22} h60" stroke="#5a3a1e" stroke-width="4"/>${[0, 1, 2].map((k) => `<circle cx="${x - 18 + k * 18}" cy="${GY - 28}" r="6" fill="${['#e5b93a', '#7fb04a', '#d9622b'][k]}"/>`).join('')}`).join('')}</g>
+      <g>${[
+        240,
+        760
+      ].map((
+        x,
+        i
+      ) => `<path d="M${x - 40} ${GY - 52} L${x} ${GY - 72} L${x + 40} ${GY - 52}Z" fill="${i ? '#e2553f' : '#e8a23a'}"/><rect x="${x - 34}" y="${GY - 52}" width="68" height="34" fill="#c98a4b" opacity=".9"/><path d="M${x - 30} ${GY - 22} h60" stroke="#5a3a1e" stroke-width="4"/>${[
+        0,
+        1,
+        2
+      ].map((k) => `<circle cx="${x - 18 + k * 18}" cy="${GY - 28}" r="6" fill="${[
+        '#e5b93a',
+        '#7fb04a',
+        '#d9622b'
+      ][k]}"/>`).join('')}`).join('')}</g>
       <text x="240" y="${GY - 76}" text-anchor="middle" font-size="10" font-weight="700" fill="${p.ink}">PASAR PANGAN</text>
     </g>`,
     joglo: (p) => `<g>
-      <path d="M260 ${GY} L290 300 H730 L760 ${GY}Z" fill="#6a6c70"/>${[300, 360, 420, 480, 540, 600, 660].map((x) => `<path d="M${x} 300 V${GY}" stroke="#55575a"/>`).join('')}
-      ${[320, 380, 440, 580, 640, 700].map((x) => `<rect x="${x - 5}" y="200" width="10" height="100" fill="#6b3e1e"/>`).join('')}
+      <path d="M260 ${GY} L290 300 H730 L760 ${GY}Z" fill="#6a6c70"/>${[
+        300,
+        360,
+        420,
+        480,
+        540,
+        600,
+        660
+      ].map((x) => `<path d="M${x} 300 V${GY}" stroke="#55575a"/>`).join('')}
+      ${[
+        320,
+        380,
+        440,
+        580,
+        640,
+        700
+      ].map((x) => `<rect x="${x - 5}" y="200" width="10" height="100" fill="#6b3e1e"/>`).join('')}
       <path d="M280 205 L360 160 H660 L740 205Z" fill="#7a4a2a" stroke="#3a2412" stroke-width="2"/>
       <path d="M380 162 L450 92 H570 L640 162Z" fill="#5a3420" stroke="#3a2412" stroke-width="2"/>
       <path d="M470 94 L500 60 H520 L550 94Z" fill="#4a2a18"/>
-      <g class="isl-tubes">${[0, 1, 2, 3].map((i) => `<rect x="${430 + i * 42}" y="214" width="28" height="78" rx="14" fill="#dff3f7" fill-opacity=".55" stroke="#2c6f86" stroke-width="2"/><rect x="${434 + i * 42}" y="${250 - i * 8}" width="20" height="${38 + i * 8}" rx="10" fill="${['#f08a3c', '#f2b13c', '#7cc4a0', '#4aa6d6'][i]}" class="isl-glow"/>`).join('')}</g>
+      <g class="isl-tubes">${[
+        0,
+        1,
+        2,
+        3
+      ].map((i) => `<rect x="${430 + i * 42}" y="214" width="28" height="78" rx="14" fill="#dff3f7" fill-opacity=".55" stroke="#2c6f86" stroke-width="2"/><rect x="${434 + i * 42}" y="${250 - i * 8}" width="20" height="${38 + i * 8}" rx="10" fill="${[
+        '#f08a3c',
+        '#f2b13c',
+        '#7cc4a0',
+        '#4aa6d6'
+      ][i]}" class="isl-glow"/>`).join('')}</g>
       <path class="isl-flow isl-liquid" d="M444 296 V306 H486 V296 M486 306 H528 V296 M528 306 H570 V296" stroke="#f08a3c" stroke-width="5" fill="none" stroke-dasharray="10 6"/>
       <rect x="770" y="230" width="120" height="80" rx="6" fill="#e9e3d6" stroke="#3a2412" stroke-width="2"/><path d="M760 232 L830 196 L900 232Z" fill="#7a4a2a"/>
       <rect x="784" y="244" width="92" height="40" fill="#18324a"/><path d="M790 276 L810 262 L830 270 L850 252 L870 258" stroke="#7cd4f0" stroke-width="2" fill="none"/>
       <path d="M740 270 Q755 262 770 270" stroke="#8a5a30" stroke-width="6" fill="none"/>
-      ${[400, 520, 620].map((x, i) => `<circle class="isl-glow" cx="${x}" cy="210" r="5" fill="${i % 2 ? '#4aa6d6' : '#f08a3c'}"/>`).join('')}
+      ${[
+        400,
+        520,
+        620
+      ].map(
+        (x, i) => `<circle class="isl-glow" cx="${x}" cy="210" r="5" fill="${i % 2 ? '#4aa6d6' : '#f08a3c'}"/>`
+      ).join('')}
     </g>`,
     betang: (p) => `<g>
       <path d="M0 ${GY + 10} H1000" stroke="${p.water}" stroke-width="30" class="isl-flow" stroke-dasharray="40 18"/>
-      ${Array.from({ length: 15 }, (_, i) => 140 + i * 40).map((x) => `<rect x="${x - 4}" y="252" width="8" height="${GY + 4 - 252}" fill="#4a3220"/>`).join('')}
+      ${Array.from({ length: 15 }, (_, i) => 140 + i * 40).map(
+        (x) => `<rect x="${x - 4}" y="252" width="8" height="${GY + 4 - 252}" fill="#4a3220"/>`
+      ).join('')}
       <rect x="130" y="246" width="590" height="8" fill="#8a5a30"/>
       <rect x="140" y="196" width="570" height="52" fill="#a8743e" stroke="#3a2412" stroke-width="2"/>
-      ${Array.from({ length: 10 }, (_, i) => `<rect x="${160 + i * 54}" y="210" width="20" height="24" fill="#3a2412" opacity=".75"/>`).join('')}
+      ${Array.from(
+        { length: 10 },
+        (_, i) => `<rect x="${160 + i * 54}" y="210" width="20" height="24" fill="#3a2412" opacity=".75"/>`
+      ).join('')}
       <path d="M120 200 L180 160 H670 L730 200Z" fill="#5a3e24" stroke="#3a2412" stroke-width="2"/>
       <path d="M180 160 L160 150 M670 160 L690 150" stroke="#3a2412" stroke-width="4"/>
-      <path d="M200 ${GY - 4} L220 254" stroke="#6b4a2b" stroke-width="6"/>${[0, 1, 2, 3, 4].map((k) => `<path d="M${204 + k * 3.5} ${GY - 18 - k * 18} h8" stroke="#3a2412" stroke-width="2"/>`).join('')}
+      <path d="M200 ${GY - 4} L220 254" stroke="#6b4a2b" stroke-width="6"/>${[
+        0,
+        1,
+        2,
+        3,
+        4
+      ].map((k) => `<path d="M${204 + k * 3.5} ${GY - 18 - k * 18} h8" stroke="#3a2412" stroke-width="2"/>`).join('')}
       <path d="M260 ${GY - 6} h80 v-30 h-80Z" fill="none" stroke="#3a2412" stroke-width="3"/><path d="M270 ${GY - 6} v-26 M290 ${GY - 6} v-26 M310 ${GY - 6} v-26 M330 ${GY - 6} v-26" stroke="#6b4a2b" stroke-width="3"/>
       <rect x="420" y="214" width="110" height="26" rx="3" fill="#fdf3e4"/><path d="M432 227 H508 m-10 -7 l10 7 l-10 7" stroke="#1d2a18" stroke-width="3" fill="none"/>
       <path d="M720 222 Q760 250 800 140" stroke="#8a5a30" stroke-width="3" fill="none"/><path d="M720 214 Q760 240 800 132" stroke="#a67a4a" stroke-width="1.5" fill="none"/>
@@ -141,34 +356,86 @@
       <path d="M560 ${GY - 2} C560 ${GY - 60} 650 ${GY - 60} 650 ${GY - 2}" stroke="#6b4a2b" stroke-width="10" fill="none"/><path d="M576 ${GY - 2} C576 ${GY - 44} 634 ${GY - 44} 634 ${GY - 2}" stroke="#6b4a2b" stroke-width="6" fill="none"/>
     </g>`,
     tongkonan: (p) => `<g>
-      ${[380, 430, 480, 530, 580, 630].map((x) => `<rect x="${x - 6}" y="240" width="12" height="${GY - 240}" fill="#3a2412"/>`).join('')}
+      ${[
+        380,
+        430,
+        480,
+        530,
+        580,
+        630
+      ].map((x) => `<rect x="${x - 6}" y="240" width="12" height="${GY - 240}" fill="#3a2412"/>`).join('')}
       <rect x="360" y="190" width="300" height="56" fill="#7a2e1d" stroke="#2a1a10" stroke-width="2"/>
       <path d="M270 150 Q510 230 750 150 L700 196 Q510 230 320 196Z" fill="#2c2a28" stroke="#111" stroke-width="2"/>
       <path d="M270 150 Q300 168 320 196 M750 150 Q720 168 700 196" stroke="#555" stroke-width="2" fill="none"/>
       <rect x="440" y="200" width="140" height="40" rx="3" fill="#f4f1ea" stroke="#2a1a10"/>
-      <g stroke="#c8452f" stroke-width="2" fill="none"><path d="M452 230 L480 212 L520 222 L560 208"/><path d="M480 212 L500 232 L540 226"/></g>${[[452, 230], [480, 212], [520, 222], [560, 208], [500, 232], [540, 226]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#1f2b33"/>`).join('')}
+      <g stroke="#c8452f" stroke-width="2" fill="none"><path d="M452 230 L480 212 L520 222 L560 208"/><path d="M480 212 L500 232 L540 226"/></g>${[
+        [452, 230],
+        [480, 212],
+        [520, 222],
+        [560, 208],
+        [500, 232],
+        [540, 226]
+      ].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#1f2b33"/>`).join('')}
       <g class="isl-beam" stroke-width="6" fill="none" stroke-linecap="round"><path d="M510 ${GY + 30} V${GY - 10}" stroke="#f5b72b"/><path d="M510 ${GY - 10} Q440 ${GY - 30} 420 ${GY - 70}" stroke="#f5b72b"/><path d="M510 ${GY - 10} Q580 ${GY - 30} 600 ${GY - 70}" stroke="#4fc3d9"/><path d="M420 ${GY - 70} Q510 ${GY - 120} 600 ${GY - 70}" stroke="#f08a6a" stroke-dasharray="8 6"/></g>
       <rect x="720" y="100" width="40" height="${GY - 100}" fill="#d8d6cb" stroke="#2a1a10"/><path d="M712 104 Q740 70 768 104Z" fill="#3aa6c0"/><rect x="730" y="130" width="20" height="16" fill="#1f2b33"/>
       <path d="M660 220 L720 180" stroke="#8a5a30" stroke-width="5"/>
     </g>`,
     menara: (p) => `<g>
-      <g class="isl-glow">${[0, 1, 2, 3, 4].map((i) => { const w = 120 - i * 16; const y = 300 - i * 52; return `<rect x="${500 - w / 2}" y="${y - 50}" width="${w}" height="50" fill="${i % 2 ? '#3b3f7a' : '#4a4f94'}" stroke="#1e1f3a" stroke-width="2"/><ellipse cx="500" cy="${y - 25}" rx="${Math.min(18, w / 6)}" ry="12" fill="#bfe3ff" stroke="#e9b949" stroke-width="3"/><path d="M${500 - w / 2 - 8} ${y - 50} H${500 + w / 2 + 8}" stroke="#e9b949" stroke-width="4"/>`; }).join('')}</g>
+      <g class="isl-glow">${[0, 1, 2, 3, 4].map((i) => {
+        const w = 120 - i * 16;
+        const y = 300 - i * 52;
+        return `<rect x="${500 - w / 2}" y="${y - 50}" width="${w}" height="50" fill="${i % 2 ? '#3b3f7a' : '#4a4f94'}" stroke="#1e1f3a" stroke-width="2"/><ellipse cx="500" cy="${y - 25}" rx="${Math.min(
+          18,
+          w / 6
+        )}" ry="12" fill="#bfe3ff" stroke="#e9b949" stroke-width="3"/><path d="M${500 - w / 2 - 8} ${y - 50} H${500 + w / 2 + 8}" stroke="#e9b949" stroke-width="4"/>`;
+      }).join('')}</g>
       <path d="M500 40 V8" stroke="#e9b949" stroke-width="4"/><circle cx="500" cy="8" r="6" fill="#e9b949"/><path class="isl-pulse" d="M482 18 A24 24 0 0 1 518 18 M470 10 A36 36 0 0 1 530 10" stroke="#bda7ff" stroke-width="3" fill="none"/>
       <rect x="430" y="300" width="140" height="${GY - 300}" fill="#3b3f7a"/>
-      ${[['DATA', 438, '#4aa6d6'], ['KESIMPULAN', 478, '#e9b949'], ['ASUMSI', 524, '#bda7ff']].map(([t, x, c]) => `<rect x="${x}" y="306" width="${t.length * 5 + 10}" height="22" rx="3" fill="#eef0fb" stroke="${c}" stroke-width="3"/><text x="${x + 5}" y="321" font-size="8" font-weight="700" fill="#1e1f3a">${t}</text>`).join('')}
+      ${[
+        ['DATA', 438, '#4aa6d6'],
+        ['KESIMPULAN', 478, '#e9b949'],
+        ['ASUMSI', 524, '#bda7ff']
+      ].map(([
+        t,
+        x,
+        c
+      ]) => `<rect x="${x}" y="306" width="${t.length * 5 + 10}" height="22" rx="3" fill="#eef0fb" stroke="${c}" stroke-width="3"/><text x="${x + 5}" y="321" font-size="8" font-weight="700" fill="#1e1f3a">${t}</text>`).join('')}
       <ellipse cx="300" cy="${GY - 34}" rx="70" ry="34" fill="#7a5a3a"/><path d="M226 ${GY - 34} Q300 ${GY - 120} 374 ${GY - 34}Z" fill="#a08a5a" stroke="#5a4a2a" stroke-width="2"/><rect x="290" y="${GY - 30}" width="20" height="30" rx="8" fill="#2a1a10"/>
       <path d="M370 ${GY - 22} L430 ${GY - 30}" stroke="#8a5a30" stroke-width="6"/>
       <rect x="620" y="${GY - 60}" width="110" height="60" rx="30" fill="#4a4f94" stroke="#1e1f3a" stroke-width="2"/><circle cx="660" cy="${GY - 32}" r="12" fill="#bfe3ff"/><circle cx="696" cy="${GY - 32}" r="12" fill="#bfe3ff"/>
       <path d="M570 ${GY - 30} L620 ${GY - 30}" stroke="#8a5a30" stroke-width="6"/>
     </g>`,
     lumbung: (p) => `<g>
-      <rect x="150" y="270" width="160" height="${GY - 270}" fill="#d9c7a0"/><path d="M130 272 L230 222 L330 272Z" fill="#8a3a22" stroke="#3a2412" stroke-width="2"/>${[166, 230, 294].map((x) => `<rect x="${x - 4}" y="272" width="8" height="${GY - 272}" fill="#6b3e1e"/>`).join('')}
+      <rect x="150" y="270" width="160" height="${GY - 270}" fill="#d9c7a0"/><path d="M130 272 L230 222 L330 272Z" fill="#8a3a22" stroke="#3a2412" stroke-width="2"/>${[
+        166,
+        230,
+        294
+      ].map((x) => `<rect x="${x - 4}" y="272" width="8" height="${GY - 272}" fill="#6b3e1e"/>`).join('')}
       <rect x="180" y="290" width="100" height="30" rx="3" fill="#fdf3e4" stroke="#3a2412"/><path d="M190 300 h50 M190 310 h34" stroke="#3a2412" stroke-width="2"/><path d="M248 296 l20 18 M268 296 l-20 18" stroke="#e2553f" stroke-width="2"/>
       <text x="230" y="${GY - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="${p.ink}">BALE · INSPIRASI BALI</text>
-      <rect x="350" y="280" width="300" height="${GY - 280}" fill="#e8d6b0"/><path d="M330 282 L380 236 H620 L670 282Z" fill="#7a4a2a" stroke="#3a2412" stroke-width="2"/>${[360, 430, 500, 570, 640].map((x) => `<rect x="${x - 4}" y="282" width="8" height="${GY - 282}" fill="#6b3e1e"/>`).join('')}
-      <rect x="400" y="310" width="200" height="12" fill="#8a5a30"/>${[430, 470, 510, 550].map((x, i) => `<circle cx="${x}" cy="306" r="7" fill="${['#e5b93a', '#7fb04a', '#e2553f', '#f5b72b'][i]}"/>`).join('')}
+      <rect x="350" y="280" width="300" height="${GY - 280}" fill="#e8d6b0"/><path d="M330 282 L380 236 H620 L670 282Z" fill="#7a4a2a" stroke="#3a2412" stroke-width="2"/>${[
+        360,
+        430,
+        500,
+        570,
+        640
+      ].map((x) => `<rect x="${x - 4}" y="282" width="8" height="${GY - 282}" fill="#6b3e1e"/>`).join('')}
+      <rect x="400" y="310" width="200" height="12" fill="#8a5a30"/>${[
+        430,
+        470,
+        510,
+        550
+      ].map((x, i) => `<circle cx="${x}" cy="306" r="7" fill="${[
+        '#e5b93a',
+        '#7fb04a',
+        '#e2553f',
+        '#f5b72b'
+      ][i]}"/>`).join('')}
       <path d="M380 300 q4 -16 0 -26 M390 300 q4 -16 0 -26" stroke="#fff" stroke-width="2" opacity=".6" class="isl-smoke"/><rect x="370" y="300" width="28" height="18" fill="#6a6c70"/>
-      ${[0, 1].map((i) => { const x = 730 + i * 110; return `<rect x="${x - 4}" y="250" width="8" height="${GY - 250}" fill="#5a3a1e"/><rect x="${x + 46}" y="250" width="8" height="${GY - 250}" fill="#5a3a1e"/><ellipse cx="${x + 25}" cy="250" rx="34" ry="5" fill="#5a3a1e"/><path d="M${x - 20} 250 C${x - 26} 170 ${x + 4} 120 ${x + 25} 112 C${x + 46} 120 ${x + 76} 170 ${x + 70} 250Z" fill="#b89a5a" stroke="#6a5030" stroke-width="2"/><rect x="${x + 16}" y="190" width="18" height="22" fill="#5a3a1e"/><text x="${x + 25}" y="232" text-anchor="middle" font-size="8" font-weight="700" fill="#3a2412">${i ? 'REVISI' : 'AWAL'}</text>`; }).join('')}
+      ${[0, 1].map((i) => {
+        const x = 730 + i * 110;
+        return `<rect x="${x - 4}" y="250" width="8" height="${GY - 250}" fill="#5a3a1e"/><rect x="${x + 46}" y="250" width="8" height="${GY - 250}" fill="#5a3a1e"/><ellipse cx="${x + 25}" cy="250" rx="34" ry="5" fill="#5a3a1e"/><path d="M${x - 20} 250 C${x - 26} 170 ${x + 4} 120 ${x + 25} 112 C${x + 46} 120 ${x + 76} 170 ${x + 70} 250Z" fill="#b89a5a" stroke="#6a5030" stroke-width="2"/><rect x="${x + 16}" y="190" width="18" height="22" fill="#5a3a1e"/><text x="${x + 25}" y="232" text-anchor="middle" font-size="8" font-weight="700" fill="#3a2412">${i ? 'REVISI' : 'AWAL'}</text>`;
+      }).join('')}
       <text x="805" y="${GY - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="${p.ink}">LUMBUNG · INSPIRASI LOMBOK</text>
       <path d="M690 ${GY} V${GY - 40}" stroke="#7a5a30" stroke-width="3"/><path d="M690 ${GY - 40} h24" stroke="#7a5a30" stroke-width="3"/>
     </g>`
@@ -177,11 +444,21 @@
   function sceneSvg(id, opts) {
     const d = DATA[id]; if (!d) return '';
     const p = d.palette; const t = d.terrain; const mini = opts && opts.mini;
-    const sea = t.sea ? `<rect x="0" y="${GY - 60}" width="1000" height="60" fill="${p.water}" opacity=".9"/><path class="isl-flow" d="M0 ${GY - 40} h1000 M0 ${GY - 20} h1000" stroke="#fff" stroke-width="2" stroke-dasharray="26 30" opacity=".6"/>` : '';
-    const mist = t.mist ? `<g class="isl-mist" opacity=".55"><ellipse cx="220" cy="250" rx="220" ry="16" fill="#fff"/><ellipse cx="760" cy="230" rx="260" ry="14" fill="#fff"/></g>` : '';
-    const nature = mini ? '' : d.natureObjects.filter((o) => !NO_GLYPH[o.type] && GLYPH[o.type]).map((o) => `<g class="isl-obj" transform="translate(${o.x} ${GY}) scale(${o.s || 1})"><title>${esc(o.name)}</title>${GLYPH[o.type](p)}</g>`).join('');
-    const fauna = mini ? '' : d.fauna.map((f) => `<g class="isl-fauna" transform="translate(${f.x} ${f.y})"><title>${esc(f.name)} — ${esc(f.statusText)}</title>${FAUNA[f.shape] || ''}</g>`).join('');
-    return `<svg class="isl-svg" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid meet" ${mini ? 'aria-hidden="true" focusable="false"' : `role="img" aria-label="${esc(d.accessibilityDescription)}"`}>
+    const sea = t.sea
+        ? `<rect x="0" y="${GY - 60}" width="1000" height="60" fill="${p.water}" opacity=".9"/><path class="isl-flow" d="M0 ${GY - 40} h1000 M0 ${GY - 20} h1000" stroke="#fff" stroke-width="2" stroke-dasharray="26 30" opacity=".6"/>`
+        : '';
+    const mist = t.mist
+        ? `<g class="isl-mist" opacity=".55"><ellipse cx="220" cy="250" rx="220" ry="16" fill="#fff"/><ellipse cx="760" cy="230" rx="260" ry="14" fill="#fff"/></g>`
+        : '';
+    const nature = mini ? '' : d.natureObjects.filter((o) => !NO_GLYPH[o.type] && GLYPH[o.type]).map(
+      (o) => `<g class="isl-obj" transform="translate(${o.x} ${GY}) scale(${o.s || 1})"><title>${esc(o.name)}</title>${GLYPH[o.type](p)}</g>`
+    ).join('');
+    const fauna = mini ? '' : d.fauna.map(
+      (f) => `<g class="isl-fauna" transform="translate(${f.x} ${f.y})"><title>${esc(f.name)} — ${esc(f.statusText)}</title>${FAUNA[f.shape] || ''}</g>`
+    ).join('');
+    return `<svg class="isl-svg" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid meet" ${mini
+        ? 'aria-hidden="true" focusable="false"'
+        : `role="img" aria-label="${esc(d.accessibilityDescription)}"`}>
       <defs><linearGradient id="isl-sky-${id}${mini ? 'm' : ''}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky1}"/><stop offset="1" stop-color="${p.sky2}"/></linearGradient></defs>
       <rect width="1000" height="420" fill="url(#isl-sky-${id}${mini ? 'm' : ''})"/>
       <g class="isl-layer-back">${(BACK[t.type] || BACK['hutan-hujan'])(p)}${sea}${mist}</g>
@@ -197,14 +474,39 @@
   function panelHtml(id) {
     const d = DATA[id];
     const spots = [
-      ...d.hotspots.map((h) => ({ kind: 'Bangunan', id: 'h-' + h.id, x: h.x, y: h.y, name: h.name, body: `<p>${esc(h.note)}</p>` })),
-      ...d.fauna.map((f) => ({ kind: 'Satwa', id: 'f-' + f.id, x: f.x / 10, y: (f.y - 75) / 4.2, name: f.name, body: `<p class="isl-latin"><i>${esc(f.latin)}</i>${f.zone ? ` · zona ${esc(f.zone)}` : ''}</p>${statusBadge(f)}<p><b>Habitat:</b> ${esc(f.habitat)}</p><p>${esc(f.note)}</p>` }))
+      ...d.hotspots.map((h) => ({
+        kind: 'Bangunan',
+        id: 'h-' + h.id,
+        x: h.x,
+        y: h.y,
+        name: h.name,
+        body: `<p>${esc(h.note)}</p>`
+      })),
+      ...d.fauna.map((f) => ({
+        kind: 'Satwa',
+        id: 'f-' + f.id,
+        x: f.x / 10,
+        y: (f.y - 75) / 4.2,
+        name: f.name,
+        body: `<p class="isl-latin"><i>${esc(f.latin)}</i>${f.zone ? ` · zona ${esc(f.zone)}` : ''}</p>${statusBadge(f)}<p><b>Habitat:</b> ${esc(f.habitat)}</p><p>${esc(f.note)}</p>`
+      }))
     ];
     const collapsed = readPref();
     return `<div class="isl-head"><div><span class="isl-kicker">DUNIA PULAU · ${esc(d.region.toUpperCase())}</span><strong>${esc(d.questBuilding.name)}</strong><small>${esc(d.architecture.origin)}</small></div><button type="button" class="isl-toggle" aria-expanded="${!collapsed}" aria-controls="isl-body-${id}">${collapsed ? 'Tampilkan latar' : 'Ciutkan latar'}</button></div>
       <div class="isl-body" id="isl-body-${id}"${collapsed ? ' hidden' : ''}>
         <div class="isl-stage">${sceneSvg(id)}
-          <div class="isl-spots">${spots.map((s, i) => `<button type="button" class="isl-spot isl-spot-${s.kind === 'Satwa' ? 'fauna' : 'build'}" style="--x:${Math.max(3, Math.min(97, s.x))}%;--y:${Math.max(6, Math.min(94, s.y))}%" data-spot="${esc(s.id)}" aria-label="${esc(s.kind)}: ${esc(s.name)}" title="${esc(s.name)}" aria-expanded="false"><span aria-hidden="true">${s.kind === 'Satwa' ? '◉' : i + 1}</span></button>`).join('')}</div>
+          <div class="isl-spots">${spots.map(
+            (
+              s,
+              i
+            ) => `<button type="button" class="isl-spot isl-spot-${s.kind === 'Satwa' ? 'fauna' : 'build'}" style="--x:${Math.max(
+              3,
+              Math.min(97, s.x)
+            )}%;--y:${Math.max(
+              6,
+              Math.min(94, s.y)
+            )}%" data-spot="${esc(s.id)}" aria-label="${esc(s.kind)}: ${esc(s.name)}" title="${esc(s.name)}" aria-expanded="false"><span aria-hidden="true">${s.kind === 'Satwa' ? '◉' : i + 1}</span></button>`
+          ).join('')}</div>
         </div>
         <div class="isl-info" role="region" aria-live="polite" aria-label="Keterangan pengamatan" hidden></div>
         <details class="isl-more"><summary>Tentang ${esc(d.name)}: bangunan, alam, dan satwa</summary>
@@ -213,16 +515,25 @@
           <ul class="isl-parts">${d.questBuilding.parts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
           <p><b>Medan:</b> ${esc(d.terrain.label)}.</p>
           <ul class="isl-nature">${d.natureObjects.map((o) => `<li><b>${esc(o.name)}</b> — ${esc(o.note)}</li>`).join('')}</ul>
-          <ul class="isl-fauna-list">${d.fauna.map((f) => `<li><b>${esc(f.name)}</b> <i>${esc(f.latin)}</i> ${statusBadge(f)}</li>`).join('')}</ul>
+          <ul class="isl-fauna-list">${d.fauna.map(
+            (f) => `<li><b>${esc(f.name)}</b> <i>${esc(f.latin)}</i> ${statusBadge(f)}</li>`
+          ).join('')}</ul>
           <p class="isl-foot">Satwa ditampilkan sebagai bagian ekosistem untuk diamati, bukan untuk diburu. Bangunan quest fiktif, terinspirasi secara hormat; bukan replika tempat sakral.</p>
         </details>
       </div>`;
   }
   function spotData(id, key) {
     const d = DATA[id]; if (!d) return null;
-    if (key.startsWith('h-')) { const h = d.hotspots.find((x) => 'h-' + x.id === key); return h && { title: h.name, kind: 'Titik observasi bangunan', html: `<p>${esc(h.note)}</p>` }; }
+    if (key.startsWith('h-')) {
+      const h = d.hotspots.find((x) => 'h-' + x.id === key);
+      return h && { title: h.name, kind: 'Titik observasi bangunan', html: `<p>${esc(h.note)}</p>` };
+    }
     const f = d.fauna.find((x) => 'f-' + x.id === key);
-    return f && { title: f.name, kind: 'Kartu satwa', html: `<p class="isl-latin"><i>${esc(f.latin)}</i>${f.zone ? ` · zona ${esc(f.zone)}` : ''}</p>${statusBadge(f)}<p><b>Habitat:</b> ${esc(f.habitat)}</p><p>${esc(f.note)}</p>` };
+    return f && {
+      title: f.name,
+      kind: 'Kartu satwa',
+      html: `<p class="isl-latin"><i>${esc(f.latin)}</i>${f.zone ? ` · zona ${esc(f.zone)}` : ''}</p>${statusBadge(f)}<p><b>Habitat:</b> ${esc(f.habitat)}</p><p>${esc(f.note)}</p>`
+    };
   }
   function readPref() { try { return localStorage.getItem(PREF) === '1'; } catch (e) { return false; } }
   function writePref(v) { try { localStorage.setItem(PREF, v ? '1' : '0'); } catch (e) { /* abaikan */ } }
@@ -257,7 +568,10 @@
       const tg = e.target.closest('.isl-toggle');
       if (tg) {
         const body = host.querySelector('.isl-body'); const hide = !body.hidden;
-        body.hidden = hide; tg.setAttribute('aria-expanded', String(!hide)); tg.textContent = hide ? 'Tampilkan latar' : 'Ciutkan latar'; writePref(hide);
+        body.hidden = hide; tg.setAttribute(
+          'aria-expanded',
+          String(!hide)
+        ); tg.textContent = hide ? 'Tampilkan latar' : 'Ciutkan latar'; writePref(hide);
       }
     });
     host.addEventListener('keydown', (e) => {
@@ -271,8 +585,14 @@
     const screen = document.getElementById(screenId); if (!screen) return null;
     let host = screen.querySelector('.isl-world');
     if (!host) {
-      host = document.createElement('section'); host.className = 'isl-world'; host.setAttribute('aria-label', 'Latar dunia pulau');
-      const ref = screen.querySelector(beforeSel); if (ref) ref.parentNode.insertBefore(host, ref); else screen.appendChild(host);
+      host = document.createElement('section'); host.className = 'isl-world'; host.setAttribute(
+        'aria-label',
+        'Latar dunia pulau'
+      );
+      const ref = screen.querySelector(beforeSel); if (ref) ref.parentNode.insertBefore(
+        host,
+        ref
+      ); else screen.appendChild(host);
       wire(host);
     }
     return host;
@@ -296,10 +616,18 @@
     const m = num && /(\d+)/.exec(num.textContent); const id = m ? Number(m[1]) : 0; const d = DATA[id];
     if (!kicker || !d) return;
     let card = document.getElementById('card-island');
-    if (!card) { card = document.createElement('div'); card.id = 'card-island'; card.className = 'card-island'; kicker.parentNode.insertBefore(card, kicker); }
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'card-island';
+      card.className = 'card-island';
+      kicker.parentNode.insertBefore(card, kicker);
+    }
     if (card.dataset.pos === String(id)) return;
     card.dataset.pos = String(id); card.dataset.island = d.key;
-    card.innerHTML = `<div class="card-island-art">${sceneSvg(id, { mini: true })}</div><p><span>${esc(d.name)}</span> · ${esc(d.questBuilding.name)}</p>`;
+    card.innerHTML = `<div class="card-island-art">${sceneSvg(
+      id,
+      { mini: true }
+    )}</div><p><span>${esc(d.name)}</span> · ${esc(d.questBuilding.name)}</p>`;
   }
 
   function activePos() { const g = window.NutraGame; return g && g.state ? Number(g.state.activePos) || 0 : 0; }

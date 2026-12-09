@@ -16,7 +16,9 @@
     <script src="pjbl-core.js" defer></script>
     <script src="admin.js" defer></script>
     <script src="xlsx.js" defer></script>
+    <script src="pdf-mini.js" defer></script>
     <script src="admin-rekap.js" defer></script>
+    <script src="admin-staff.js" defer></script>
   </head>
   <body>
     <div class="shell">
@@ -26,49 +28,97 @@
           <span><strong>NUTRANTARA</strong><small>PANEL KENDALI GURU</small></span>
         </a>
         <div class="admin-conn" id="admin-conn" data-state="off">● TERPUTUS</div>
+        <div class="admin-me" id="admin-me" hidden>
+          <span class="admin-me-name" id="me-name"></span>
+          <span class="admin-role" id="me-role"></span>
+          <button type="button" class="button button-secondary admin-small" id="btn-account">⚙ Akun</button>
+          <button type="button" class="button button-secondary admin-small" id="btn-logout">⏻ Keluar</button>
+        </div>
       </header>
 
       <main>
         <section class="admin-login" id="login-view" aria-labelledby="login-title">
           <div class="eyebrow"><span class="eyebrow-line"></span> AKSES ADMIN</div>
           <h1 id="login-title">Panel <em>guru.</em></h1>
-          <p class="lede">Masukkan PIN admin yang tampil di jendela server saat <code>npm start</code> dijalankan.</p>
-          <form id="login-form" class="start-form">
-            <label for="pin">PIN admin</label>
-            <div class="input-row"><input id="pin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" required /><button class="button button-primary" type="submit">Masuk <span aria-hidden="true">↗</span></button></div>
-            <p class="feedback" id="login-error" role="alert" hidden></p>
+          <p class="lede" id="login-lede">Masuk dengan akun staf panel guru.</p>
+          <form id="login-account" class="start-form admin-login-form">
+            <label for="staff-user">Nama pengguna staf</label>
+            <input id="staff-user" class="text-input" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" required />
+            <label for="staff-pass">Kata sandi</label>
+            <div class="input-row"><input id="staff-pass" type="password" autocomplete="current-password" maxlength="72" required /><button class="button button-primary" type="submit">Masuk <span aria-hidden="true">↗</span></button></div>
           </form>
+          <form id="login-pin" class="start-form" hidden>
+            <label for="pin">PIN admin <span class="optional">(tampil di jendela server saat <code>npm start</code>)</span></label>
+            <div class="input-row"><input id="pin" type="password" autocomplete="off" autocapitalize="off"
+                spellcheck="false" maxlength="64"
+                required /><button class="button button-primary" type="submit">Masuk <span aria-hidden="true">↗</span></button></div>
+          </form>
+          <p class="feedback" id="login-error" role="alert" hidden></p>
+          <details class="admin-recover" id="login-recover">
+            <summary>Lupa kata sandi? Pulihkan dengan PIN server</summary>
+            <form id="recover-form" class="start-form admin-login-form">
+              <p class="field-hint">PIN pemulihan adalah <code>NUTRANTARA_ADMIN_PIN</code> milik pengelola server. Semua sesi akun itu akan dikeluarkan.</p>
+              <label for="recover-user">Nama pengguna staf</label>
+              <input id="recover-user" class="text-input" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" required />
+              <label for="recover-pin">PIN server</label>
+              <input id="recover-pin" class="text-input" type="password" autocomplete="off" maxlength="64" required />
+              <label for="recover-pass">Kata sandi baru <span class="optional">(min. 10 karakter)</span></label>
+              <input id="recover-pass" class="text-input" type="password" autocomplete="new-password" minlength="10" maxlength="72" required />
+              <label for="recover-pass2">Ulangi kata sandi baru</label>
+              <input id="recover-pass2" class="text-input" type="password" autocomplete="new-password" minlength="10" maxlength="72" required />
+              <div class="admin-controls"><button class="button button-primary" type="submit">Pulihkan kata sandi</button></div>
+            </form>
+          </details>
         </section>
 
         <div id="admin-view" hidden>
+          <section class="admin-section setup-banner" id="setup-banner" aria-labelledby="setup-title" hidden>
+            <div class="panel-heading"><span id="setup-title">🛡 BUAT AKUN ADMINISTRATOR</span><span class="panel-id">LANGKAH WAJIB SEKALI</span></div>
+            <p class="field-hint">Anda masuk dengan PIN server. Buat akun Administrator sekarang: setelah akun ini ada, panel hanya bisa dibuka dengan akun, setiap perintah tercatat atas nama pelakunya, dan PIN hanya dipakai untuk memulihkan kata sandi. Administrator bisa menambah akun Guru dan Pengamat.</p>
+            <form id="setup-form" class="admin-staff-form">
+              <label>Nama pengguna <input id="setup-user" class="text-input" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" pattern="[a-z0-9._\-]{3,24}" required placeholder="mis. bu.elvi" /></label>
+              <label>Nama tampilan <input id="setup-name" class="text-input" maxlength="40" placeholder="mis. Bu Elvi" /></label>
+              <label>Kata sandi <span class="optional">(min. 10)</span> <input id="setup-pass" class="text-input" type="password" autocomplete="new-password" minlength="10" maxlength="72" required /></label>
+              <label>Ulangi kata sandi <input id="setup-pass2" class="text-input" type="password" autocomplete="new-password" minlength="10" maxlength="72" required /></label>
+              <button class="button button-primary" type="submit">Buat akun Administrator</button>
+            </form>
+          </section>
           <div class="admin-stats" id="admin-stats"></div>
 
-          <section class="admin-section seal-alerts" id="seal-alerts" aria-labelledby="seal-alerts-title" hidden>
+          <nav class="admin-tabs" role="tablist" aria-label="Bagian panel guru">
+            <button type="button" role="tab" class="admin-tab" id="tab-kelas" data-tab-btn="kelas" aria-controls="admin-view" aria-selected="true">🎛 Kelas</button>
+            <button type="button" role="tab" class="admin-tab" id="tab-siswa" data-tab-btn="siswa" aria-controls="admin-view" aria-selected="false">🧭 Siswa &amp; Regu <span class="admin-tab-badge" id="tab-badge-siswa" hidden></span></button>
+            <button type="button" role="tab" class="admin-tab" id="tab-rekap" data-tab-btn="rekap" aria-controls="admin-view" aria-selected="false">📊 Rekap Nilai</button>
+            <button type="button" role="tab" class="admin-tab" id="tab-pesan" data-tab-btn="pesan" aria-controls="admin-view" aria-selected="false">💬 Obrolan &amp; Pesan <span class="admin-tab-badge" id="tab-badge-pesan" hidden></span></button>
+            <button type="button" role="tab" class="admin-tab admin-tab-admin" id="tab-admin" data-tab-btn="admin" aria-controls="admin-view" aria-selected="false" data-perm="staff-list">🛡 Administrator</button>
+          </nav>
+
+          <section class="admin-section seal-alerts" id="seal-alerts" data-tab="siswa" aria-labelledby="seal-alerts-title" hidden>
             <div class="panel-heading"><span id="seal-alerts-title">⚠ SEGEL DIBATALKAN SERVER</span><button type="button" class="button button-secondary admin-small" id="seal-alerts-read">Tandai sudah dibaca</button></div>
             <p class="field-hint">Server memeriksa ulang setiap segel. Bila syaratnya belum lengkap, segel dibatalkan dan siswa harus melengkapi pos itu lalu menyegel lagi. Skor siswa tidak dikurangi selain poin segel yang batal.</p>
             <ul class="seal-alert-list" id="seal-alert-list"></ul>
           </section>
           <p class="sr-only" id="seal-alert-live" role="status" aria-live="polite"></p>
 
-          <section class="admin-section" aria-labelledby="ctl-title">
+          <section class="admin-section" aria-labelledby="ctl-title" data-tab="kelas">
             <div class="panel-heading"><span id="ctl-title">KENDALI SESI</span><span class="panel-id" id="server-time"></span></div>
             <div class="admin-controls">
-              <button type="button" class="button" id="btn-pause"></button>
-              <button type="button" class="button" id="btn-move"></button>
-              <button type="button" class="button" id="btn-chat"></button>
-              <button type="button" class="button" id="btn-shop"></button>
-              <button type="button" class="button" id="btn-rpg"></button>
-              <button type="button" class="button" id="btn-music"></button>
-              <button type="button" class="button" id="btn-social"></button>
-              <button type="button" class="button" id="btn-dm"></button>
-              <button type="button" class="button" id="btn-duel"></button>
-              <button type="button" class="button button-secondary" id="btn-gather">Kumpulkan semua di Nara</button>
-              <a class="button button-primary" href="#rekap">📊 Rekap &amp; unduh jawaban siswa</a>
-              <button type="button" class="button button-secondary" id="btn-export-json" title="Salinan lengkap data kelas untuk arsip atau pemulihan, bukan untuk dibaca">Cadangan lengkap (JSON) ↓</button>
+              <button type="button" class="button" id="btn-pause" data-perm="set-paused"></button>
+              <button type="button" class="button" id="btn-move" data-perm="set-movement"></button>
+              <button type="button" class="button" id="btn-chat" data-perm="set-chat"></button>
+              <button type="button" class="button" id="btn-shop" data-perm="set-shop"></button>
+              <button type="button" class="button" id="btn-rpg" data-perm="set-rpg"></button>
+              <button type="button" class="button" id="btn-music" data-perm="set-music"></button>
+              <button type="button" class="button" id="btn-social" data-perm="set-social"></button>
+              <button type="button" class="button" id="btn-dm" data-perm="set-dm"></button>
+              <button type="button" class="button" id="btn-duel" data-perm="set-duel"></button>
+              <button type="button" class="button" id="btn-analytics" data-perm="set-analytics" title="Mengirim statistik pemakaian ke PostHog (EU) dengan ID acak, tanpa alias atau isi tulisan siswa."></button>
+              <button type="button" class="button button-secondary" id="btn-gather" data-perm="teleport">Kumpulkan semua di Nara</button>
+              <a class="button button-primary" href="#rekap" data-goto-tab="rekap">📊 Rekap &amp; unduh jawaban siswa</a>
             </div>
           </section>
 
-          <section class="admin-section boss-admin" aria-labelledby="boss-title">
+          <section class="admin-section boss-admin" data-perm="boss-start" data-tab="kelas" aria-labelledby="boss-title">
             <div class="panel-heading"><span id="boss-title">EVENT KELAS · BOS MITOS GIZI</span><span class="panel-id">KOOPERATIF</span></div>
             <p class="field-hint">Semua siswa daring menjawab “Mitos atau Fakta?” tentang sistem pencernaan dan klaim pangan untuk mengalahkan Raksasa Hoaks Gizi bersama. Jawaban tepat mengurangi HP bos; jawaban keliru memulihkan 3 HP. Peserta mendapat XP, dan bila bos kalah, lencana Pemburu Hoaks. Skor rapor tidak berubah.</p>
             <div class="admin-controls">
@@ -80,17 +130,15 @@
             <div class="boss-admin-status" id="boss-admin-status" role="status" aria-live="polite"></div>
           </section>
 
-          <div class="admin-grid">
-            <section class="admin-section" aria-labelledby="posts-title">
+          <div class="admin-grid" data-tab="kelas">
+            <section class="admin-section" aria-labelledby="posts-title" data-perm="set-post">
               <div class="panel-heading"><span id="posts-title">AKSES POS</span><span class="panel-id">GERBANG KELAS</span></div>
               <p class="field-hint">Pos yang ditutup tidak bisa dimasuki walaupun pos sebelumnya sudah disegel. Pos yang sudah disegel siswa tetap bisa ditinjau.</p>
               <div class="post-toggles" id="post-toggles"></div>
               <div class="admin-controls"><button type="button" class="button button-secondary" id="btn-open-all">Buka semua</button><button type="button" class="button button-secondary" id="btn-only-first">Hanya Pos 1</button></div>
-              <label class="field-label" for="class-code">Kode kelas untuk pendaftaran akun <span class="optional">(kosongkan agar pendaftaran terbuka)</span></label>
-              <div class="admin-controls"><input id="class-code" class="text-input" maxlength="24" autocomplete="off" placeholder="Contoh: XI-IPA-2" /><button type="button" class="button button-secondary" id="btn-class-code">Simpan kode</button></div>
             </section>
 
-            <section class="admin-section" aria-labelledby="ann-title">
+            <section class="admin-section" aria-labelledby="ann-title" data-perm="announce">
               <div class="panel-heading"><span id="ann-title">PENGUMUMAN</span><span class="panel-id">SEMUA PEMAIN</span></div>
               <label class="field-label" for="ann-text">Pesan yang muncul di layar semua siswa</label>
               <textarea id="ann-text" rows="3" maxlength="280" placeholder="Contoh: 5 menit lagi kita diskusi kelas di Pos 3."></textarea>
@@ -99,12 +147,12 @@
             </section>
           </div>
 
-          <section class="admin-section" aria-labelledby="map-title">
+          <section class="admin-section" aria-labelledby="map-title" data-tab="kelas">
             <div class="panel-heading"><span id="map-title">PETA LANGSUNG</span><span class="panel-id" id="map-mode">KLIK PEMAIN DI TABEL, LALU KLIK PETA UNTUK MEMINDAHKAN</span></div>
             <canvas id="admin-map" aria-label="Peta posisi pemain secara langsung"></canvas>
           </section>
 
-          <section class="admin-section" aria-labelledby="players-title">
+          <section class="admin-section" aria-labelledby="players-title" data-tab="siswa">
             <div class="panel-heading"><span id="players-title">PENJELAJAH</span><span class="panel-id"><label>Cari <input id="player-filter" class="text-input admin-filter" maxlength="24" autocomplete="off" /></label></span></div>
             <div class="table-scroll"><table class="admin-table" id="players-table">
               <thead><tr><th scope="col">Penjelajah</th><th scope="col">Skor</th><th scope="col">Segel</th><th scope="col">Pos 1–6</th><th scope="col">Benar / dijawab</th><th scope="col">Layar</th><th scope="col">Terakhir aktif</th><th scope="col">Aksi</th></tr></thead>
@@ -112,18 +160,21 @@
             </table></div>
           </section>
 
-          <section class="admin-section rekap" id="rekap" aria-labelledby="rekap-title">
+          <section class="admin-section rekap" id="rekap" data-tab="rekap" aria-labelledby="rekap-title">
             <div class="panel-heading"><span id="rekap-title">REKAP JAWABAN SISWA</span><span class="panel-id" id="rk-time">BELUM DIMUAT</span></div>
-            <p class="field-hint">Semua jawaban yang tersimpan di server kelas: pilihan siswa, kunci, benar/salah, poin, tulisan, dan analisis butir soal. <b>Excel</b> berisi semua data dalam beberapa lembar (termasuk matriks 1/0 per butir); <b>CSV</b> dan <b>Cetak</b> mengikuti tampilan dan filter yang sedang dipilih. Data tidak berubah otomatis: tekan Muat ulang untuk jawaban terbaru.</p>
+            <p class="field-hint">Semua jawaban yang tersimpan di server kelas: pilihan siswa, kunci, benar/salah, poin, tulisan, dan analisis butir soal. <b>Excel</b> berisi semua data dalam beberapa lembar (termasuk matriks 1/0 per butir); <b>CSV</b> dan <b>Cetak</b> mengikuti tampilan dan filter yang sedang dipilih. <b>PDF Menu Juara</b> berisi kartu semua rancangan menu Dapur Juara (Pos 6) dan prototype menu PjBL POS 6. Rekap dimuat ulang otomatis setiap ada siswa menyimpan, merevisi, atau menyegel Menu Juara; untuk jawaban lain tekan Muat ulang.</p>
             <div class="admin-controls rk-actions">
               <button type="button" class="button button-primary" id="rk-load">⟳ Muat rekap</button>
               <button type="button" class="button button-secondary" id="rk-xlsx" disabled>⬇ Unduh Excel (.xlsx) · semua data</button>
               <button type="button" class="button button-secondary" id="rk-csv" disabled>⬇ CSV tampilan ini</button>
               <button type="button" class="button button-secondary" id="rk-print" disabled>🖨 Cetak tampilan ini</button>
+              <button type="button" class="button button-secondary" id="rk-pdf" disabled>📄 PDF Menu Juara</button>
             </div>
             <div class="rk-views" role="group" aria-label="Pilih tampilan rekap">
               <button type="button" class="rk-view" data-rk-view="nilai" aria-pressed="true">Ringkasan nilai</button>
               <button type="button" class="rk-view" data-rk-view="jawaban" aria-pressed="false">Jawaban per soal</button>
+              <button type="button" class="rk-view" data-rk-view="menu" aria-pressed="false">Menu Juara</button>
+              <button type="button" class="rk-view" data-rk-view="menuPjbl" aria-pressed="false">Menu PjBL</button>
               <button type="button" class="rk-view" data-rk-view="analisis" aria-pressed="false">Analisis butir soal</button>
               <button type="button" class="rk-view" data-rk-view="tulisan" aria-pressed="false">Tulisan siswa</button>
             </div>
@@ -141,23 +192,67 @@
             <button type="button" class="button button-secondary admin-small" id="rk-more" hidden></button>
           </section>
 
-          <section class="admin-section" aria-labelledby="teams-title">
+          <section class="admin-section" aria-labelledby="teams-title" data-tab="siswa">
             <div class="panel-heading"><span id="teams-title">REGU PROYEK</span><span class="panel-id">KEMAJUAN BERSAMA &amp; KONTRIBUSI ANGGOTA</span></div>
             <p class="field-hint">Siswa membentuk regu sendiri (maks. 4). Jawaban Papan Laporan dikunci regu lewat voting; alasan dan refleksi di Paspor tetap ditulis masing-masing. Angka "aksi" adalah jumlah kontribusi tercatat (bukti, misi, usulan jawaban).</p>
             <div class="admin-teams" id="admin-teams"></div>
           </section>
 
-          <section class="admin-section" aria-labelledby="chat-admin-title">
-            <div class="panel-heading"><span id="chat-admin-title">OBROLAN KELAS</span><button type="button" class="button button-secondary admin-small" id="btn-clear-chat">Bersihkan obrolan</button></div>
+          <section class="admin-section" aria-labelledby="chat-admin-title" data-tab="pesan">
+            <div class="panel-heading"><span id="chat-admin-title">OBROLAN KELAS</span><button type="button" class="button button-secondary admin-small" id="btn-clear-chat" data-perm="clear-chat">Bersihkan obrolan</button></div>
             <ol class="chat-log admin-chat" id="admin-chat"></ol>
           </section>
 
-          <section class="admin-section" aria-labelledby="dm-admin-title">
+          <section class="admin-section" aria-labelledby="dm-admin-title" data-perm="dms" data-tab="pesan">
             <div class="panel-heading"><span id="dm-admin-title">PESAN PRIBADI &amp; HADIAH ANTARTEMAN</span><span class="panel-id" id="dm-count">0 PESAN</span></div>
             <p class="field-hint">Siswa hanya bisa mengirim pesan pribadi kepada teman yang sudah saling menerima. Semua pesan dan catatan hadiah tersimpan di sini, dan siswa diberi tahu bahwa guru dapat membacanya. Matikan lewat tombol "Pesan pribadi" di Kendali Sesi.</p>
             <label class="field-label" for="dm-filter">Saring berdasarkan alias atau isi pesan</label>
-            <input id="dm-filter" class="admin-input" type="search" autocomplete="off" placeholder="mis. Penjelajah07" />
+            <input id="dm-filter" class="admin-input" type="search" autocomplete="off"
+                placeholder="mis. Penjelajah07" />
             <ol class="chat-log admin-chat admin-dms" id="admin-dms"></ol>
+          </section>
+
+          <section class="admin-section" id="staff-section" aria-labelledby="staff-title" data-perm="staff-list" data-tab="admin">
+            <div class="panel-heading"><span id="staff-title">🛡 AKUN STAF PANEL GURU</span><span class="panel-id">HANYA ADMINISTRATOR</span></div>
+            <p class="field-hint"><b>Administrator</b>: semua perintah, termasuk akun staf, log audit, hapus/atur ulang siswa, dan cadangan data. <b>Guru</b>: kendali kelas sehari-hari, moderasi, bos, rubrik, dan rekap. <b>Pengamat</b>: hanya melihat peta, siswa, dan rekap. Perintah berisiko meminta ulang kata sandi. Minimal selalu ada satu Administrator aktif.</p>
+            <form id="staff-form" class="admin-staff-form">
+              <label>Nama pengguna <input id="staff-new-user" class="text-input" autocapitalize="off" spellcheck="false" maxlength="24" pattern="[a-z0-9._\-]{3,24}" required placeholder="mis. pak.budi" /></label>
+              <label>Nama tampilan <input id="staff-new-name" class="text-input" maxlength="40" placeholder="mis. Pak Budi" /></label>
+              <label>Peran <select id="staff-new-role" class="text-input"><option value="guru">📘 Guru</option><option value="pengamat">👁 Pengamat</option><option value="administrator">🛡 Administrator</option></select></label>
+              <button class="button button-primary" type="submit">Tambah akun</button>
+            </form>
+            <p class="field-hint">Kata sandi sementara ditampilkan sekali setelah akun dibuat; staf wajib menggantinya saat pertama masuk.</p>
+            <div class="table-scroll"><table class="admin-table" id="staff-table">
+              <thead><tr><th scope="col">Staf</th><th scope="col">Peran</th><th scope="col">Status</th><th scope="col">Masuk terakhir</th><th scope="col">Sesi</th><th scope="col">Aksi</th></tr></thead>
+              <tbody id="staff-body"><tr><td colspan="6">Memuat…</td></tr></tbody>
+            </table></div>
+          </section>
+
+          <section class="admin-section" id="server-section" aria-labelledby="server-title" data-perm="set-class-code" data-tab="admin">
+            <div class="panel-heading"><span id="server-title">⚙ SERVER &amp; DATA KELAS</span><span class="panel-id">HANYA ADMINISTRATOR</span></div>
+            <label class="field-label" for="class-code">Kode kelas untuk pendaftaran akun <span class="optional">(kosongkan agar pendaftaran terbuka)</span></label>
+            <div class="admin-controls"><input id="class-code" class="text-input" maxlength="24" autocomplete="off"
+                placeholder="Contoh: XI-IPA-2" /><button type="button" class="button button-secondary" id="btn-class-code">Simpan kode</button></div>
+            <label class="field-label" for="max-players">Kuota akun siswa di server ini</label>
+            <div class="admin-controls"><input id="max-players" class="text-input" type="number" min="1" max="500" /><button type="button" class="button button-secondary" id="btn-max-players">Simpan kuota</button></div>
+            <p class="field-label">Cadangan data kelas</p>
+            <p class="field-hint">Salinan lengkap seluruh data kelas (siswa, progres, regu, obrolan, pesan pribadi, log audit) untuk arsip atau pemulihan, bukan untuk dibaca. Untuk nilai yang mudah dibaca, pakai tab Rekap Nilai.</p>
+            <div class="admin-controls"><button type="button" class="button button-secondary" id="btn-export-json" data-perm="export">Unduh cadangan lengkap (JSON) ↓</button></div>
+            <p class="field-hint" id="server-health" role="status"></p>
+          </section>
+
+          <section class="admin-section" id="audit-section" aria-labelledby="audit-title" data-perm="audit-list" data-tab="admin">
+            <div class="panel-heading"><span id="audit-title">LOG AUDIT</span><span class="panel-id" id="audit-count">1000 ENTRI TERAKHIR</span></div>
+            <p class="field-hint">Setiap perintah panel (kecuali melihat detail/rekap) tercatat dengan waktu, pelaku, peran, dan sasarannya.</p>
+            <div class="admin-controls">
+              <button type="button" class="button button-primary" id="btn-audit-load">⟳ Muat log</button>
+              <label>Saring <input id="audit-filter" class="text-input admin-filter" type="search" autocomplete="off" placeholder="pelaku, perintah, atau siswa" /></label>
+              <button type="button" class="button button-secondary" id="btn-audit-csv" disabled>⬇ CSV</button>
+            </div>
+            <div class="table-scroll audit-scroll"><table class="admin-table" id="audit-table">
+              <thead><tr><th scope="col">Waktu</th><th scope="col">Pelaku</th><th scope="col">Peran</th><th scope="col">Perintah</th><th scope="col">Sasaran</th><th scope="col">IP</th></tr></thead>
+              <tbody id="audit-body"><tr><td colspan="6">Tekan Muat log.</td></tr></tbody>
+            </table></div>
           </section>
         </div>
       </main>
@@ -166,6 +261,29 @@
     <dialog id="detail-dialog" class="admin-dialog" aria-labelledby="detail-title">
       <div class="panel-heading"><span id="detail-title">DETAIL PENJELAJAH</span><button type="button" class="icon-button" id="detail-close" aria-label="Tutup">×</button></div>
       <div id="detail-body"></div>
+    </dialog>
+    <dialog id="sudo-dialog" class="admin-dialog admin-dialog-small" aria-labelledby="sudo-title">
+      <form method="dialog" id="sudo-form">
+        <div class="panel-heading"><span id="sudo-title">🔐 KONFIRMASI KATA SANDI</span></div>
+        <p id="sudo-text"></p>
+        <label class="field-label" for="sudo-pass">Kata sandi Anda</label>
+        <input id="sudo-pass" class="text-input" type="password" autocomplete="current-password" maxlength="72" />
+        <div class="admin-controls"><button class="button button-primary" value="ok">Lanjutkan</button><button type="button" class="button button-secondary" id="sudo-cancel">Batal</button></div>
+      </form>
+    </dialog>
+    <dialog id="account-dialog" class="admin-dialog admin-dialog-small" aria-labelledby="account-title">
+      <div class="panel-heading"><span id="account-title">⚙ AKUN SAYA</span><button type="button" class="icon-button" id="account-close" aria-label="Tutup">×</button></div>
+      <p class="feedback" id="account-must" hidden>Akun ini memakai kata sandi sementara. Ganti dulu sebelum memakai panel.</p>
+      <form id="account-form" class="start-form admin-login-form">
+        <label for="acc-old">Kata sandi sekarang</label>
+        <input id="acc-old" class="text-input" type="password" autocomplete="current-password" maxlength="72" required />
+        <label for="acc-new">Kata sandi baru <span class="optional">(min. 10, tidak memuat nama pengguna)</span></label>
+        <input id="acc-new" class="text-input" type="password" autocomplete="new-password" minlength="10" maxlength="72" required />
+        <label for="acc-new2">Ulangi kata sandi baru</label>
+        <input id="acc-new2" class="text-input" type="password" autocomplete="new-password" minlength="10" maxlength="72" required />
+        <div class="admin-controls"><button class="button button-primary" type="submit">Ganti kata sandi</button></div>
+      </form>
+      <div class="admin-controls"><button type="button" class="button button-secondary" id="btn-logout-all">Keluar dari semua perangkat</button></div>
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div id="rekap-print" class="rekap-print"></div>

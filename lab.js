@@ -9,7 +9,13 @@
  * Hasil selalu ditulis dengan kata (positif/negatif + warna), tidak hanya lewat warna.
  */
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
 const ROOMS = { x: 'Ruang X', y: 'Ruang Y' };
 const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
@@ -25,7 +31,10 @@ export function createLab({ game, openPanel, closePanel, shake, say, nara, onSol
     if (!a.lab || a.lab.caseId !== caseId) a.lab = { caseId, log: [], wrong: 0, done: false, stars: 0 };
     return a.lab;
   }
-  const update = (id, caseId, fn, note) => game.updateActivity(id, (a) => { if (!a.lab || a.lab.caseId !== caseId) a.lab = { caseId, log: [], wrong: 0, done: false, stars: 0 }; fn(a.lab, a); }, note);
+  const update = (id, caseId, fn, note) => game.updateActivity(id, (a) => {
+    if (!a.lab || a.lab.caseId !== caseId) a.lab = { caseId, log: [], wrong: 0, done: false, stars: 0 };
+    fn(a.lab, a);
+  }, note);
 
   function open(it) {
     const m = game.missionById(it.pos);
@@ -42,15 +51,23 @@ export function createLab({ game, openPanel, closePanel, shake, say, nara, onSol
     const dropsHtml = () => {
       const used = st().log.length;
       const dots = Array.from({ length: L.budget }, (_, i) => `<i class="${i < used ? 'used' : ''}"></i>`).join('');
-      return `<span class="lab-drop-dots" aria-hidden="true">${dots}</span> ${used > L.budget ? `<b class="warn">${used} uji — lewat dari ${L.budget} tetes hemat</b>` : `${dropsLeft()} tetes hemat tersisa`}`;
+      return `<span class="lab-drop-dots" aria-hidden="true">${dots}</span> ${used > L.budget
+          ? `<b class="warn">${used} uji — lewat dari ${L.budget} tetes hemat</b>`
+          : `${dropsLeft()} tetes hemat tersisa`}`;
     };
     const entryHtml = ({ tool: t, room, by }) => {
       const r = result(t, room);
-      return `<li class="lab-entry ${r.word === 'Positif' || r.word === 'Janggal' ? 'pos' : 'neg'}"><span class="lab-swatch" style="--c:${r.layer || r.color || '#11a3b5'}" aria-hidden="true"></span><span><b>${ROOMS[room]} · ${esc(tools[t].label)}</b> — ${esc(r.word)}: ${esc(r.text)}${by && sharedTeam() ? ` <small class="lab-by">· diuji ${esc(by)}</small>` : ''}</span></li>`;
+      return `<li class="lab-entry ${r.word === 'Positif' || r.word === 'Janggal'
+          ? 'pos'
+          : 'neg'}"><span class="lab-swatch" style="--c:${r.layer || r.color || '#11a3b5'}" aria-hidden="true"></span><span><b>${ROOMS[room]} · ${esc(tools[t].label)}</b> — ${esc(r.word)}: ${esc(r.text)}${by && sharedTeam()
+          ? ` <small class="lab-by">· diuji ${esc(by)}</small>`
+          : ''}</span></li>`;
     };
     const journalHtml = () => {
       const log = st().log;
-      return log.length ? `<ul class="lab-journal-list">${log.map(entryHtml).join('')}</ul>` : '<p class="holo-note">Belum ada uji. Mulailah dengan membandingkan Ruang X dan Ruang Y.</p>';
+      return log.length
+          ? `<ul class="lab-journal-list">${log.map(entryHtml).join('')}</ul>`
+          : '<p class="holo-note">Belum ada uji. Mulailah dengan membandingkan Ruang X dan Ruang Y.</p>';
     };
     const tubeHtml = (room) => `
       <button type="button" class="lab-tube" data-room="${room}" aria-label="Teteskan ke tabung ${ROOMS[room]}">
@@ -77,10 +94,14 @@ export function createLab({ game, openPanel, closePanel, shake, say, nara, onSol
         </div>
         <p class="holo-quote">${esc(cs.explain)}</p>
         <details class="lab-journal"><summary>Jurnal bukti (${s.log.length} uji)</summary>${journalHtml()}</details>
-        <p class="holo-note">Bawa temuanmu ke Terminal Arsip dan Papan Laporan. ${s.stars < 3 ? 'Ingin ★★★? Tekan "Ulangi kasus" untuk mencoba lagi.' : ''}</p>
+        <p class="holo-note">Bawa temuanmu ke Terminal Arsip dan Papan Laporan. ${s.stars < 3
+            ? 'Ingin ★★★? Tekan "Ulangi kasus" untuk mencoba lagi.'
+            : ''}</p>
         <div class="holo-duo">
           <button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut ↗</button>
-          ${sharedTeam() ? '' : '<button type="button" class="button button-secondary" data-act="replay">Ulangi kasus ↺</button>'}
+          ${sharedTeam()
+              ? ''
+              : '<button type="button" class="button button-secondary" data-act="replay">Ulangi kasus ↺</button>'}
         </div>`;
     }
 
@@ -92,7 +113,12 @@ export function createLab({ game, openPanel, closePanel, shake, say, nara, onSol
         <p class="lab-drops" role="status">${dropsHtml()}</p>
         <div class="lab-bench">
           <div class="lab-tools" role="group" aria-label="Pilih reagen atau alat">
-            ${L.tools.map((t) => `<button type="button" class="lab-tool" data-tool="${t.id}" aria-pressed="false" style="--c:${t.color}"><span class="lab-bottle${t.kind === 'look' ? ' scope' : ''}" aria-hidden="true"></span><b>${esc(t.label)}</b><small>${esc(t.tests)}</small>${owner(it.pos, t.id) ? `<small class="lab-owner">${esc(owner(it.pos, t.id))}</small>` : ''}</button>`).join('')}
+            ${L.tools.map(
+              (t) => `<button type="button" class="lab-tool" data-tool="${t.id}" aria-pressed="false" style="--c:${t.color}"><span class="lab-bottle${t.kind === 'look' ? ' scope' : ''}" aria-hidden="true"></span><b>${esc(t.label)}</b><small>${esc(t.tests)}</small>${owner(
+                it.pos,
+                t.id
+              ) ? `<small class="lab-owner">${esc(owner(it.pos, t.id))}</small>` : ''}</button>`
+            ).join('')}
           </div>
           <div class="lab-stage">
             <div class="lab-tubes">${tubeHtml('x')}${tubeHtml('y')}</div>
@@ -104,10 +130,16 @@ export function createLab({ game, openPanel, closePanel, shake, say, nara, onSol
         <details class="lab-journal" open><summary>Jurnal bukti</summary><div class="lab-journal-body">${journalHtml()}</div></details>
         <form class="holo-form lab-diagnose" novalidate>
           <fieldset class="holo-choices"><legend class="holo-label">Tuduhan: bagian jalur mana yang macet di Ruang Y?</legend>
-            ${Object.entries(L.cases).map(([id, c], k) => `<label class="holo-choice"><input type="radio" name="dx" value="${id}" /><span class="mark">${String.fromCharCode(65 + k)}</span><span>${esc(c.label)}</span></label>`).join('')}
+            ${Object.entries(L.cases).map(([
+              id,
+              c
+            ], k) => `<label class="holo-choice"><input type="radio" name="dx" value="${id}" /><span class="mark">${String.fromCharCode(65 + k)}</span><span>${esc(c.label)}</span></label>`).join('')}
           </fieldset>
           <div class="holo-feedback" role="status" aria-live="polite"></div>
-          <button type="submit" class="button button-primary">Ajukan tuduhan ⚖${owner(it.pos, 'accuse') ? ` <small>(${esc(owner(it.pos, 'accuse'))})</small>` : ''}</button>
+          <button type="submit" class="button button-primary">Ajukan tuduhan ⚖${owner(
+            it.pos,
+            'accuse'
+          ) ? ` <small>(${esc(owner(it.pos, 'accuse'))})</small>` : ''}</button>
         </form>`;
     }
 
@@ -143,7 +175,11 @@ export function createLab({ game, openPanel, closePanel, shake, say, nara, onSol
 
       async function runTest(room) {
         if (busy) return;
-        if (!tool) { readout.textContent = 'Pilih dulu reagen atau mikroskop di rak.'; shake(el.querySelector('.lab-tools')); return; }
+        if (!tool) {
+          readout.textContent = 'Pilih dulu reagen atau mikroskop di rak.';
+          shake(el.querySelector('.lab-tools'));
+          return;
+        }
         busy = true;
         el.classList.add('lab-busy');
         const t = tools[tool];
@@ -190,15 +226,23 @@ export function createLab({ game, openPanel, closePanel, shake, say, nara, onSol
           if (r.layer) { glass.style.setProperty('--layer', r.layer); glass.classList.add('layered'); }
           await wait(450);
         }
-        update(it.pos, caseId, (lab) => { lab.log.push({ tool, room, by: game.state.alias || '', at: new Date().toISOString() }); }, `menguji ${ROOMS[room]} dengan ${t.label}`);
+        update(it.pos, caseId, (lab) => {
+          lab.log.push({ tool, room, by: game.state.alias || '', at: new Date().toISOString() });
+        }, `menguji ${ROOMS[room]} dengan ${t.label}`);
         readout.innerHTML = `<b>${ROOMS[room]} · ${esc(t.label)}: ${esc(r.word)}</b> — ${esc(r.text)}`;
         tube.classList.add('result');
         refreshLog();
         busy = false;
         el.classList.remove('lab-busy');
         const n = st().log.length;
-        if (n === 1) say('Catatan masuk Jurnal Bukti. Bandingkan dengan tabung lainnya: detektif selalu memakai kontrol!', 'talk');
-        else if (n === L.budget) say('Tetes hemat habis. Kamu masih boleh menguji, tetapi bintang hemat hilang. Coba ajukan tuduhan.', 'talk');
+        if (n === 1) say(
+          'Catatan masuk Jurnal Bukti. Bandingkan dengan tabung lainnya: detektif selalu memakai kontrol!',
+          'talk'
+        );
+        else if (n === L.budget) say(
+          'Tetes hemat habis. Kamu masih boleh menguji, tetapi bintang hemat hilang. Coba ajukan tuduhan.',
+          'talk'
+        );
       }
       el.querySelectorAll('.lab-tube').forEach((b) => b.addEventListener('click', () => runTest(b.dataset.room)));
       // Uji dari anggota regu lain masuk ke jurnal ini secara langsung.
@@ -217,11 +261,25 @@ export function createLab({ game, openPanel, closePanel, shake, say, nara, onSol
         if (busy) return;
         if (!pick) { fb.innerHTML = '<b class="warn">Pilih dulu bagian jalur yang kamu tuduh.</b>'; shake(el); return; }
         const g = gate(it.pos, 'accuse');
-        if (!g.ok) { fb.innerHTML = `<b class="warn">${esc(g.text)}</b> Diskusikan pilihanmu dengannya.`; shake(el); return; }
+        if (!g.ok) {
+          fb.innerHTML = `<b class="warn">${esc(g.text)}</b> Diskusikan pilihanmu dengannya.`;
+          shake(el);
+          return;
+        }
         const log = st().log;
-        if (!log.some((x) => x.room === 'y')) { fb.innerHTML = '<b class="warn">Tuduhan tanpa bukti ditolak.</b> Uji dulu sampel Ruang Y.'; shake(el); nara('shake'); return; }
+        if (!log.some((x) => x.room === 'y')) {
+          fb.innerHTML = '<b class="warn">Tuduhan tanpa bukti ditolak.</b> Uji dulu sampel Ruang Y.';
+          shake(el);
+          nara('shake');
+          return;
+        }
         if (pick.value !== caseId) {
-          update(it.pos, caseId, (lab) => { lab.wrong += 1; }, `mengajukan tuduhan ${L.cases[pick.value].label.split(' ')[0]} (belum cocok)`);
+          update(
+            it.pos,
+            caseId,
+            (lab) => { lab.wrong += 1; },
+            `mengajukan tuduhan ${L.cases[pick.value].label.split(' ')[0]} (belum cocok)`
+          );
           nara('shake');
           shake(el);
           fb.innerHTML = `<b class="warn">Tuduhan belum cocok dengan bukti.</b> ${esc(L.cases[pick.value].predict)} Apakah Jurnal Bukti menunjukkan itu? Bandingkan lagi dengan kontrol Ruang X.`;

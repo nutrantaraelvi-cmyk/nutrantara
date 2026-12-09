@@ -9,7 +9,13 @@
  */
 import * as THREE from './vendor/three/three.module.min.js';
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
 
 // ---------- Derau (value noise + fbm) ----------
 function hash(x, y, s) {
@@ -20,7 +26,11 @@ function hash(x, y, s) {
 function vnoise(x, y, s) {
   const xi = Math.floor(x); const yi = Math.floor(y); const xf = x - xi; const yf = y - yi;
   const u = xf * xf * (3 - 2 * xf); const v = yf * yf * (3 - 2 * yf);
-  const a = hash(xi, yi, s); const b = hash(xi + 1, yi, s); const c = hash(xi, yi + 1, s); const d = hash(xi + 1, yi + 1, s);
+  const a = hash(xi, yi, s); const b = hash(xi + 1, yi, s); const c = hash(xi, yi + 1, s); const d = hash(
+    xi + 1,
+    yi + 1,
+    s
+  );
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 function fbm(x, y, s, oct = 4) {
@@ -28,7 +38,15 @@ function fbm(x, y, s, oct = 4) {
   for (let i = 0; i < oct; i += 1) { t += amp * vnoise(x * f, y * f, s + i * 17); n += amp; amp *= 0.5; f *= 2; }
   return t / n;
 }
-function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ---------- Tekstur kanvas ----------
@@ -41,15 +59,25 @@ function canvasTex(w, h, draw) {
 }
 const skyTex = () => canvasTex(4, 512, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, 0, h);
-  gr.addColorStop(0, '#3f9fd6'); gr.addColorStop(0.45, '#8fd0ec'); gr.addColorStop(0.75, '#d9f1f8'); gr.addColorStop(1, '#f4fbfc');
+  gr.addColorStop(0, '#3f9fd6'); gr.addColorStop(
+    0.45,
+    '#8fd0ec'
+  ); gr.addColorStop(0.75, '#d9f1f8'); gr.addColorStop(1, '#f4fbfc');
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
 });
 const cloudTex = () => canvasTex(256, 256, (g) => {
   const r = rng(7);
   for (let i = 0; i < 16; i += 1) {
-    const rad = 24 + r() * 40; const x = rad + 4 + r() * (248 - 2 * rad); const y = 70 + r() * 116; const rr = Math.min(rad, y - 2, 254 - y);
+    const rad = 24 + r() * 40; const x = rad + 4 + r() * (248 - 2 * rad); const y = 70 + r() * 116; const rr = Math.min(
+      rad,
+      y - 2,
+      254 - y
+    );
     const gr = g.createRadialGradient(x, y, 0, x, y, rr);
-    gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(
+      0.55,
+      'rgba(255,255,255,0.45)'
+    ); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill();
   }
 });
@@ -60,7 +88,10 @@ const fallTex = () => {
     for (let i = 0; i < 46; i += 1) {
       const x = r() * w; const len = 30 + r() * 90; const y = r() * h;
       const gr = g.createLinearGradient(0, y, 0, y + len);
-      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(${230 + r() * 25},${245 + r() * 10},255,${0.5 + r() * 0.4})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(
+        0.5,
+        `rgba(${230 + r() * 25},${245 + r() * 10},255,${0.5 + r() * 0.4})`
+      ); gr.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = gr; g.fillRect(x, y, 2 + r() * 4, len);
     }
   });
@@ -69,14 +100,21 @@ const fallTex = () => {
 };
 const beamTex = () => {
   const t = canvasTex(64, 8, (g, w, h) => {
-    for (let x = 0; x < w; x += 1) { const a = 0.35 + 0.65 * (Math.sin((x / w) * Math.PI * 2 * 3) > 0.2 ? 1 : 0.15); g.fillStyle = `rgba(160,255,250,${a})`; g.fillRect(x, 0, 1, h); }
+    for (let x = 0; x < w; x += 1) {
+      const a = 0.35 + 0.65 * (Math.sin((x / w) * Math.PI * 2 * 3) > 0.2 ? 1 : 0.15);
+      g.fillStyle = `rgba(160,255,250,${a})`;
+      g.fillRect(x, 0, 1, h);
+    }
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 };
 const glowTex = (color) => canvasTex(128, 128, (g) => {
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, color); gr.addColorStop(0.35, color.replace(/[\d.]+\)$/, '0.35)')); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  gr.addColorStop(0, color); gr.addColorStop(
+    0.35,
+    color.replace(/[\d.]+\)$/, '0.35)')
+  ); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
 });
 
@@ -97,15 +135,26 @@ function buildIsland({ rx, rz, seed, big, depth }) {
   const nPeaks = big ? 3 : 1;
   for (let i = 0; i < nPeaks; i += 1) {
     const a = r0() * Math.PI * 2; const d = 0.2 + r0() * 0.45;
-    peaks.push({ x: Math.cos(a) * d * rx, z: Math.sin(a) * d * rz, h: big ? (i === 0 ? 0.75 : 0.35) + r0() * 0.4 : 0.22 + r0() * 0.18, s: (big ? 1.0 : 0.35) + r0() * 0.6 });
+    peaks.push({
+      x: Math.cos(a) * d * rx,
+      z: Math.sin(a) * d * rz,
+      h: big ? (i === 0 ? 0.75 : 0.35) + r0() * 0.4 : 0.22 + r0() * 0.18,
+      s: (big ? 1.0 : 0.35) + r0() * 0.6
+    });
   }
   const lake = big ? { x: (r0() - 0.5) * rx * 0.7, z: (r0() - 0.5) * rz * 0.6, r: 0.45 + r0() * 0.4 } : null;
   const scaleH = big ? 1 : 0.6;
   function height(x, z, t) {
     let y = 0.22 * scaleH * (1 - Math.pow(t, 5));
     y += (fbm(x * 0.45 + seed, z * 0.45, seed + 3, 5) - 0.45) * 0.55 * scaleH * (1 - Math.pow(t, 3));
-    peaks.forEach((p) => { const d2 = ((x - p.x) ** 2 + (z - p.z) ** 2) / (p.s * p.s); y += p.h * Math.exp(-d2) * (0.75 + 0.5 * fbm(x * 2, z * 2, seed + 9, 3)); });
-    if (lake) { const d2 = ((x - lake.x) ** 2 + (z - lake.z) ** 2) / (lake.r * lake.r * 1.8); y -= 0.32 * Math.exp(-d2); }
+    peaks.forEach((p) => {
+      const d2 = ((x - p.x) ** 2 + (z - p.z) ** 2) / (p.s * p.s);
+      y += p.h * Math.exp(-d2) * (0.75 + 0.5 * fbm(x * 2, z * 2, seed + 9, 3));
+    });
+    if (lake) {
+      const d2 = ((x - lake.x) ** 2 + (z - lake.z) ** 2) / (lake.r * lake.r * 1.8);
+      y -= 0.32 * Math.exp(-d2);
+    }
     y -= smooth(0.86, 1, t) * 0.16;
     return y;
   }
@@ -124,7 +173,10 @@ function buildIsland({ rx, rz, seed, big, depth }) {
       const y = height(x, z, t);
       pos.push(x, y, z);
       const n = fbm(x * 0.9 + 40, z * 0.9, seed + 21, 3);
-      let c = C.grassA.clone().lerp(C.grassB, smooth(0.35, 0.7, n)).lerp(C.grassC, smooth(0.55, 0.85, fbm(x * 0.4, z * 0.4 + 9, seed + 5, 3)) * 0.6);
+      let c = C.grassA.clone().lerp(C.grassB, smooth(0.35, 0.7, n)).lerp(
+        C.grassC,
+        smooth(0.55, 0.85, fbm(x * 0.4, z * 0.4 + 9, seed + 5, 3)) * 0.6
+      );
       if (big && fbm(x * 0.25 + 3, z * 0.25, seed + 77, 2) > 0.62) c.lerp(C.field, 0.55); // sawah/ladang
       if (y > 0.55 * scaleH) c.lerp(C.rock, smooth(0.55, 0.95, y / scaleH));
       if (y > 1.05) c.lerp(C.rockDark, 0.4);
@@ -147,7 +199,11 @@ function buildIsland({ rx, rz, seed, big, depth }) {
   topGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   topGeo.setIndex(idx);
   topGeo.computeVertexNormals();
-  const top = new THREE.Mesh(topGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 }));
+  const top = new THREE.Mesh(topGeo, new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.92,
+    metalness: 0
+  }));
   top.receiveShadow = true; top.castShadow = true;
   group.add(top);
 
@@ -159,7 +215,12 @@ function buildIsland({ rx, rz, seed, big, depth }) {
     const shrink = k <= 1 ? 1 - 0.02 * k : (1 - Math.pow((s - 0.06) / 0.94, 1.35)) * 0.97 + 0.03;
     for (let j = 0; j < NS; j += 1) {
       const p = ringPts[j];
-      const jag = k === 0 ? 0 : (fbm(p.th * 3 + seed, k * 0.8, seed + 13, 3) - 0.5) * 0.5 + (hash(j, k, seed) - 0.5) * 0.12;
+      const jag = k === 0 ? 0 : (fbm(
+        p.th * 3 + seed,
+        k * 0.8,
+        seed + 13,
+        3
+      ) - 0.5) * 0.5 + (hash(j, k, seed) - 0.5) * 0.12;
       const f = Math.max(0.02, shrink + jag * (1 - s) * 0.6);
       const y = k === 0 ? p.y : p.y - 0.18 - s * D * (0.85 + 0.3 * fbm(p.th * 2, 7, seed + 2, 2));
       cp.push(p.x * f, y, p.z * f);
@@ -184,7 +245,11 @@ function buildIsland({ rx, rz, seed, big, depth }) {
   cliffGeo.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
   cliffGeo.setIndex(ci);
   cliffGeo.computeVertexNormals();
-  const cliff = new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }));
+  const cliff = new THREE.Mesh(cliffGeo, new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 1,
+    flatShading: true
+  }));
   cliff.castShadow = true; cliff.receiveShadow = true;
   group.add(cliff);
 
@@ -283,7 +348,15 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
       const wx = it.g.position.x + x; const wy = it.g.position.y + s.y; const wz = it.g.position.z + z;
       const kind = s.t > 0.86 ? 'palm' : s.y > 0.55 ? 'pine' : r() < 0.2 ? 'pine' : 'tree';
       const sc = 0.75 + r() * 0.6;
-      (kind === 'palm' ? palms : kind === 'pine' ? pines : trees).push({ x: wx, y: wy, z: wz, s: sc, rot: r() * 6.28, hue: r(), palm: kind === 'palm' });
+      (kind === 'palm' ? palms : kind === 'pine' ? pines : trees).push({
+        x: wx,
+        y: wy,
+        z: wz,
+        s: sc,
+        rot: r() * 6.28,
+        hue: r(),
+        palm: kind === 'palm'
+      });
       if (r() < 0.08) rocks.push({ x: wx + 0.08, y: wy, z: wz - 0.05, s: 0.6 + r() * 1.4, rot: r() * 6.28 });
     }
   });
@@ -293,27 +366,72 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
     if (!list.length) return null;
     const mesh = new THREE.InstancedMesh(geo, mat, list.length);
     const c = new THREE.Color();
-    list.forEach((p, i) => { place(p); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); if (color) mesh.setColorAt(i, color(p, c)); });
+    list.forEach((p, i) => {
+      place(p);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      if (color) mesh.setColorAt(i, color(p, c));
+    });
     mesh.castShadow = true; mesh.receiveShadow = true;
     world.add(mesh);
     return mesh;
   }
   const treeGreen = (p, c) => c.setHSL(0.27 + p.hue * 0.08, 0.5 + p.hue * 0.15, 0.27 + p.hue * 0.12);
-  instanced(treeTrunkGeo, trunkMat, [...trees, ...palms], (p) => { dummy.position.set(p.x, p.y + 0.1 * p.s, p.z); dummy.rotation.set(0, p.rot, p.palm ? 0.12 : 0); dummy.scale.set(p.s, p.s * (p.palm ? 1.7 : 1), p.s); });
-  instanced(treeCrownGeo, leafMat, trees, (p) => { dummy.position.set(p.x, p.y + 0.26 * p.s, p.z); dummy.rotation.set(p.rot, p.rot * 2, 0); dummy.scale.set(p.s * 1.15, p.s * 0.9, p.s * 1.15); }, treeGreen);
-  instanced(pineGeo, leafMat, pines, (p) => { dummy.position.set(p.x, p.y + 0.18 * p.s, p.z); dummy.rotation.set(0, p.rot, 0); dummy.scale.setScalar(p.s); }, (p, c) => c.setHSL(0.36 + p.hue * 0.05, 0.45, 0.2 + p.hue * 0.08));
-  instanced(palmLeafGeo, leafMat, palms, (p) => { dummy.position.set(p.x + 0.03, p.y + 0.38 * p.s, p.z); dummy.rotation.set(0, p.rot, 0); dummy.scale.set(p.s, p.s, p.s); }, (p, c) => c.setHSL(0.25 + p.hue * 0.05, 0.6, 0.35));
-  instanced(rockGeo, new THREE.MeshStandardMaterial({ color: '#a39788', roughness: 1, flatShading: true }), rocks, (p) => { dummy.position.set(p.x, p.y + 0.02, p.z); dummy.rotation.set(p.rot, p.rot, 0); dummy.scale.set(p.s, p.s * 0.7, p.s); });
+  instanced(treeTrunkGeo, trunkMat, [...trees, ...palms], (p) => {
+    dummy.position.set(p.x, p.y + 0.1 * p.s, p.z);
+    dummy.rotation.set(0, p.rot, p.palm ? 0.12 : 0);
+    dummy.scale.set(p.s, p.s * (p.palm ? 1.7 : 1), p.s);
+  });
+  instanced(treeCrownGeo, leafMat, trees, (p) => {
+    dummy.position.set(p.x, p.y + 0.26 * p.s, p.z);
+    dummy.rotation.set(p.rot, p.rot * 2, 0);
+    dummy.scale.set(p.s * 1.15, p.s * 0.9, p.s * 1.15);
+  }, treeGreen);
+  instanced(pineGeo, leafMat, pines, (p) => {
+    dummy.position.set(p.x, p.y + 0.18 * p.s, p.z);
+    dummy.rotation.set(0, p.rot, 0);
+    dummy.scale.setScalar(p.s);
+  }, (p, c) => c.setHSL(0.36 + p.hue * 0.05, 0.45, 0.2 + p.hue * 0.08));
+  instanced(palmLeafGeo, leafMat, palms, (p) => {
+    dummy.position.set(p.x + 0.03, p.y + 0.38 * p.s, p.z);
+    dummy.rotation.set(0, p.rot, 0);
+    dummy.scale.set(p.s, p.s, p.s);
+  }, (p, c) => c.setHSL(0.25 + p.hue * 0.05, 0.6, 0.35));
+  instanced(rockGeo, new THREE.MeshStandardMaterial({
+    color: '#a39788',
+    roughness: 1,
+    flatShading: true
+  }), rocks, (p) => {
+    dummy.position.set(p.x, p.y + 0.02, p.z);
+    dummy.rotation.set(p.rot, p.rot, 0);
+    dummy.scale.set(p.s, p.s * 0.7, p.s);
+  });
 
-  const waterMat = new THREE.MeshStandardMaterial({ color: '#2ea3c7', roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.92 });
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: '#2ea3c7',
+    roughness: 0.08,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.92
+  });
   const falls = fallTex();
-  const fallMat = new THREE.MeshBasicMaterial({ map: falls, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: '#eafaff' });
+  const fallMat = new THREE.MeshBasicMaterial({
+    map: falls,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    color: '#eafaff'
+  });
   const mistTex = glowTex('rgba(255,255,255,0.8)');
   islands.forEach((it) => {
     if (it.lake) {
       // Permukaan danau di sedikit atas titik terdalam cekungan.
       let low = Infinity;
-      for (let k = 0; k < 24; k += 1) { const a = (k / 24) * 6.28; const s = it.surface(it.lake.x + Math.cos(a) * it.lake.r * 0.4, it.lake.z + Math.sin(a) * it.lake.r * 0.4); if (s) low = Math.min(low, s.y); }
+      for (let k = 0; k < 24; k += 1) {
+        const a = (k / 24) * 6.28;
+        const s = it.surface(it.lake.x + Math.cos(a) * it.lake.r * 0.4, it.lake.z + Math.sin(a) * it.lake.r * 0.4);
+        if (s) low = Math.min(low, s.y);
+      }
       const lake = new THREE.Mesh(new THREE.CircleGeometry(it.lake.r * 1.05, 40), waterMat);
       lake.rotation.x = -Math.PI / 2;
       lake.position.set(it.lake.x, Math.min(low + 0.06, it.height(it.lake.x, it.lake.z, 0.2) + 0.1), it.lake.z);
@@ -335,7 +453,12 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
       plane.lookAt(plane.position.x + out.x, plane.position.y, plane.position.z + out.z);
       it.g.add(plane);
       animated.push((dt) => { tex.offset.y += dt * 0.9; });
-      const mist = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: 0.75 }));
+      const mist = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: mistTex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.75
+      }));
       mist.position.set(plane.position.x + out.x * 0.1, p.y - len + 0.1, plane.position.z + out.z * 0.1);
       mist.scale.set(w * 5, w * 3, 1);
       it.g.add(mist);
@@ -367,9 +490,19 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
     const mid = a.clone().lerp(b, 0.5); mid.y += a.distanceTo(b) * 0.08 + 0.15;
     const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
     const tex = beam.clone(); tex.needsUpdate = true; tex.repeat.set(Math.max(2, a.distanceTo(b) * 3), 1);
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.035, 6), new THREE.MeshBasicMaterial({ map: tex, color: '#7ff6ee', transparent: true, opacity: 0.95 }));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.035, 6), new THREE.MeshBasicMaterial({
+      map: tex,
+      color: '#7ff6ee',
+      transparent: true,
+      opacity: 0.95
+    }));
     world.add(tube);
-    const halo = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.09, 8), new THREE.MeshBasicMaterial({ color: '#7ff6ee', transparent: true, opacity: 0.16, depthWrite: false }));
+    const halo = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.09, 8), new THREE.MeshBasicMaterial({
+      color: '#7ff6ee',
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false
+    }));
     world.add(halo);
     animated.push((dt) => { tex.offset.x -= dt * 0.6 * (i % 2 ? 1 : -1); });
   });
@@ -385,24 +518,58 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
     // Pulau pusat diperkecil 0,6× seperti pulau besar lain, jadi posisi kawasan ikut ditarik ke pusatnya.
     let wx = zone ? it.g.position.x + (X(isl.cx) - it.g.position.x) * 0.6 : it.g.position.x;
     let wz = zone ? it.g.position.z + (Z(isl.cy) - it.g.position.z) * 0.6 : it.g.position.z;
-    if (st && it.big) { wx = X(st.x); wz = Z(st.y); if (!it.surface(wx - it.g.position.x, wz - it.g.position.z)) { wx = it.g.position.x; wz = it.g.position.z; } }
+    if (st && it.big) {
+      wx = X(st.x);
+      wz = Z(st.y);
+      if (!it.surface(wx - it.g.position.x, wz - it.g.position.z)) { wx = it.g.position.x; wz = it.g.position.z; }
+    }
     const wy = surfaceAt(zone ? 0 : isl.id, wx, wz);
     if (!zone && (it.big || isl.id === 0)) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 32), new THREE.MeshStandardMaterial({ color: '#f5b72b', emissive: '#ffb02e', emissiveIntensity: 1.4, metalness: 0.4, roughness: 0.35 }));
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 32), new THREE.MeshStandardMaterial({
+        color: '#f5b72b',
+        emissive: '#ffb02e',
+        emissiveIntensity: 1.4,
+        metalness: 0.4,
+        roughness: 0.35
+      }));
       ring.position.set(wx, wy + 0.24, wz);
       world.add(ring);
-      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldGlow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: goldGlow,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      }));
       glow.position.copy(ring.position); glow.scale.set(0.9, 0.9, 1);
       world.add(glow);
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.16, 1.3, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(
+        0.03,
+        0.16,
+        1.3,
+        16,
+        1,
+        true
+      ), new THREE.MeshBasicMaterial({
+        color: '#ffd98a',
+        transparent: true,
+        opacity: 0.1,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      }));
       pillar.position.set(wx, wy + 0.75, wz);
       world.add(pillar);
-      animated.push((dt, t) => { ring.rotation.y = t * 0.8; glow.material.opacity = 0.7 + Math.sin(t * 2 + isl.id) * 0.25; });
+      animated.push((dt, t) => {
+        ring.rotation.y = t * 0.8;
+        glow.material.opacity = 0.7 + Math.sin(t * 2 + isl.id) * 0.25;
+      });
     }
     const el = document.createElement('div');
     const post = W.isPost(isl.id);
     el.className = `map3d-pin ${post ? 'pos' : isl.id ? 'wild' : 'plaza'}`;
-    el.innerHTML = post ? `<b>POS</b><strong>${isl.id}</strong><span>${esc(m ? `${m.title} ${m.titleEm}` : isl.name)}</span>` : `<span>${esc(isl.name)}</span>`;
+    el.innerHTML = post
+        ? `<b>POS</b><strong>${isl.id}</strong><span>${esc(m ? `${m.title} ${m.titleEm}` : isl.name)}</span>`
+        : `<span>${esc(isl.name)}</span>`;
     pinLayer.append(el);
     pins.push({ el, p: new THREE.Vector3(wx, wy + (post || !isl.id ? 0.55 : 0.3), wz) });
   });
@@ -413,7 +580,13 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
   const rc = rng(2024);
   for (let i = 0; i < 170; i += 1) {
     const sea = i < 130;
-    const mat = new THREE.SpriteMaterial({ map: cloud, transparent: true, depthWrite: false, opacity: sea ? 0.85 + rc() * 0.15 : 0.55 + rc() * 0.3, color: new THREE.Color().setHSL(0.56, 0.35, sea ? 0.9 + rc() * 0.1 : 0.97) });
+    const mat = new THREE.SpriteMaterial({
+      map: cloud,
+      transparent: true,
+      depthWrite: false,
+      opacity: sea ? 0.85 + rc() * 0.15 : 0.55 + rc() * 0.3,
+      color: new THREE.Color().setHSL(0.56, 0.35, sea ? 0.9 + rc() * 0.1 : 0.97)
+    });
     const s = new THREE.Sprite(mat);
     const x = (rc() - 0.5) * 70; const z = (rc() - 0.5) * 46;
     const y = sea ? -5.2 - rc() * 2.6 : 1.2 + rc() * 2.4;
@@ -422,14 +595,24 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
     world.add(s);
     clouds.push({ s, speed: (sea ? 0.08 : 0.18) * (0.5 + rc()) });
   }
-  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: '#2f93bf', roughness: 0.25, metalness: 0.1 }));
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({
+    color: '#2f93bf',
+    roughness: 0.25,
+    metalness: 0.1
+  }));
   ocean.rotation.x = -Math.PI / 2; ocean.position.y = -16;
   scene.add(ocean);
   const rd = rng(77);
   for (let i = 0; i < 14; i += 1) {
     const a = rd() * Math.PI * 2; const d = 20 + rd() * 12;
     const size = 0.35 + rd() * 0.8;
-    const isle = buildIsland({ rx: size, rz: size * (0.7 + rd() * 0.4), seed: 900 + i * 13, big: false, depth: size * 2.6 });
+    const isle = buildIsland({
+      rx: size,
+      rz: size * (0.7 + rd() * 0.4),
+      seed: 900 + i * 13,
+      big: false,
+      depth: size * 2.6
+    });
     isle.group.position.set(Math.cos(a) * d * 1.1, -1 + rd() * 3, Math.sin(a) * d * 0.62);
     world.add(isle.group);
     animated.push((dt, t) => { isle.group.position.y += Math.sin(t * 0.5 + i) * dt * 0.05; });
@@ -439,7 +622,11 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
   const target = new THREE.Vector3(0, 0.3, 0.2);
   let yaw = 0; let pitch = 0.92; let dragYaw = 0; let dragPitch = 0; let drag = null;
   const radius = 34;
-  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, yaw: dragYaw, pitch: dragPitch }; canvas.setPointerCapture(e.pointerId); host.classList.add('dragging'); });
+  canvas.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, y: e.clientY, yaw: dragYaw, pitch: dragPitch };
+    canvas.setPointerCapture(e.pointerId);
+    host.classList.add('dragging');
+  });
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return;
     dragYaw = Math.max(-1.1, Math.min(1.1, drag.yaw + (e.clientX - drag.x) * 0.005));
@@ -452,7 +639,11 @@ export function createFloatingMap(host, W, MISSIONS, { reduceMotion = false } = 
   function placeCamera(t) {
     yaw = (reduceMotion ? 0 : Math.sin(t * 0.045) * 0.22) + dragYaw;
     const ph = pitch + dragPitch;
-    camera.position.set(target.x + Math.sin(yaw) * Math.sin(ph) * radius, target.y + Math.cos(ph) * radius, target.z + Math.cos(yaw) * Math.sin(ph) * radius);
+    camera.position.set(
+      target.x + Math.sin(yaw) * Math.sin(ph) * radius,
+      target.y + Math.cos(ph) * radius,
+      target.z + Math.cos(yaw) * Math.sin(ph) * radius
+    );
     camera.lookAt(target);
   }
 

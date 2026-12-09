@@ -24,6 +24,17 @@ services:
         sync: false
       - key: TRUST_PROXY
         value: "1"
+      # Masuk dengan Google (lihat docs/DEPLOY.md). Isi nilainya di dasbor Render; jangan commit rahasia.
+      # PUBLIC_URL tidak perlu: server memakai RENDER_EXTERNAL_URL yang diisi Render.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_ALLOWED_DOMAIN
+        sync: false
+      # Analitik PostHog (opsional, lihat docs/DEPLOY.md). Kosong = mati.
+      - key: POSTHOG_KEY
+        sync: false
     disk:
       name: nutrantara-data
       mountPath: /data

@@ -6,12 +6,42 @@
  * Semua angka POS 1–6 adalah data simulasi pembelajaran, bukan saran gizi. */
 (() => {
   const steps = [
-    { id: 1, name: 'Penentuan pertanyaan mendasar', en: 'Start with the essential question', text: 'Siswa mengamati masalah nyata, lalu merumuskan pertanyaan pemantik yang terbuka dan menantang. Pertanyaan ini menjadi arah seluruh proyek.' },
-    { id: 2, name: 'Mendesain perencanaan proyek', en: 'Design a plan for the project', text: 'Kelompok menyepakati tujuan, kriteria produk, bahan, sumber informasi, anggaran, dan pembagian peran.' },
-    { id: 3, name: 'Menyusun jadwal', en: 'Create a schedule', text: 'Kelompok membuat linimasa kegiatan, urutan dan ketergantungan tugas, penanggung jawab, serta tenggat.' },
-    { id: 4, name: 'Memonitor siswa dan kemajuan proyek', en: 'Monitor the students and the progress', text: 'Guru dan kelompok memantau kemajuan dengan logbook dan data, lalu memperbaiki rancangan bila ada yang menyimpang dari rencana.' },
-    { id: 5, name: 'Menguji hasil', en: 'Assess the outcome', text: 'Produk sementara diuji terhadap kriteria, misalnya kecukupan gizi, biaya, dan uji kesukaan, lalu direvisi berdasarkan bukti.' },
-    { id: 6, name: 'Mengevaluasi pengalaman', en: 'Evaluate the experience', text: 'Kelompok menyajikan produk akhir, melakukan refleksi, dan menerima umpan balik.' }
+    {
+      id: 1,
+      name: 'Penentuan pertanyaan mendasar',
+      en: 'Start with the essential question',
+      text: 'Siswa mengamati masalah nyata, lalu merumuskan pertanyaan pemantik yang terbuka dan menantang. Pertanyaan ini menjadi arah seluruh proyek.'
+    },
+    {
+      id: 2,
+      name: 'Mendesain perencanaan proyek',
+      en: 'Design a plan for the project',
+      text: 'Kelompok menyepakati tujuan, kriteria produk, bahan, sumber informasi, anggaran, dan pembagian peran.'
+    },
+    {
+      id: 3,
+      name: 'Menyusun jadwal',
+      en: 'Create a schedule',
+      text: 'Kelompok membuat linimasa kegiatan, urutan dan ketergantungan tugas, penanggung jawab, serta tenggat.'
+    },
+    {
+      id: 4,
+      name: 'Memonitor siswa dan kemajuan proyek',
+      en: 'Monitor the students and the progress',
+      text: 'Guru dan kelompok memantau kemajuan dengan logbook dan data, lalu memperbaiki rancangan bila ada yang menyimpang dari rencana.'
+    },
+    {
+      id: 5,
+      name: 'Menguji hasil',
+      en: 'Assess the outcome',
+      text: 'Produk sementara diuji terhadap kriteria, misalnya kecukupan gizi, biaya, dan uji kesukaan, lalu direvisi berdasarkan bukti.'
+    },
+    {
+      id: 6,
+      name: 'Mengevaluasi pengalaman',
+      en: 'Evaluate the experience',
+      text: 'Kelompok menyajikan produk akhir, melakukan refleksi, dan menerima umpan balik.'
+    }
   ];
   // POS 1–5: 10 soal analisis per POS (dibangkitkan dari dokumen; jangan ubah id soal karena tersimpan di data siswa).
   const pos = [
@@ -1535,18 +1565,42 @@
     }
   ];
   // ---------- POS 6: tantangan prototype menu sehat harian ----------
-  // Nilai gizi kartu bahan adalah data simulasi per porsi (bukan saran gizi), disusun agar contoh menu acuan guru lolos semua kriteria.
+  // Nilai gizi kartu bahan adalah data simulasi per porsi (bukan saran gizi), disusun agar contoh menu acuan guru lolos
+  // semua kriteria.
   // Kolom: energi kkal, protein g, lemak g, gula tambahan g, natrium mg, harga Rp, luas piring (satuan Isi Piringku).
   const card = (id, group, name, portion, e, pr, fat, sugar, na, price, plate, origin, extra = {}) =>
-    ({ id, group, name, portion, energy: e, protein: pr, fat, sugar, sodium: na, price, plate, origin, allergens: [], local: false, methods: ['segar'], ...extra });
+    ({
+      id,
+      group,
+      name,
+      portion,
+      energy: e,
+      protein: pr,
+      fat,
+      sugar,
+      sodium: na,
+      price,
+      plate,
+      origin,
+      allergens: [],
+      local: false,
+      methods: ['segar'],
+      ...extra
+    });
   const pos6 = {
     id: 6,
     step: 'Mengevaluasi Pengalaman dan Prototype Menu Sehat Harian',
     place: 'Kantin Nusantara',
     narrative: 'Nara tiba di Kantin Nusantara. Kelompok memakai semua temuan POS 1–5 untuk merancang, menyajikan, dan merefleksikan prototype menu sehat harian kantin sekolah. POS ini tidak berisi 10 soal; feedback diberikan oleh sistem validasi menu dan rubrik.',
     flow: [
-      { title: 'Pilih bahan', text: 'Ambil kartu bahan dari Pasar Pangan Nusantara ke piring Isi Piringku. Setiap kartu memuat porsi, energi, protein, lemak, gula tambahan, natrium, harga, asal daerah, dan alergen.' },
-      { title: 'Atur porsi dan cara olah', text: 'Pilih besar porsi dan cara olah (kukus, rebus, pepes, tumis, panggang, goreng). Cara olah mengubah nilai lemak.' },
+      {
+        title: 'Pilih bahan',
+        text: 'Ambil kartu bahan dari Pasar Pangan Nusantara ke piring Isi Piringku. Setiap kartu memuat porsi, energi, protein, lemak, gula tambahan, natrium, harga, asal daerah, dan alergen.'
+      },
+      {
+        title: 'Atur porsi dan cara olah',
+        text: 'Pilih besar porsi dan cara olah (kukus, rebus, pepes, tumis, panggang, goreng). Cara olah mengubah nilai lemak.'
+      },
       { title: 'Cek otomatis', text: 'Sistem menghitung total gizi dan harga, lalu memberi feedback per kriteria.' },
       { title: 'Revisi', text: 'Perbaiki menu hingga semua kriteria wajib terpenuhi.' },
       { title: 'Presentasi', text: 'Beri nama menu, tulis alasan pemilihan bahan, lalu sajikan kepada Kepala Kantin.' },
@@ -1573,65 +1627,244 @@
     ],
     portions: [0.5, 1, 1.5, 2],
     cards: [
-      card('nasi-putih', 'pokok', 'Nasi putih', '150 g', 195, 3.5, 0.3, 0, 2, 3000, 1.5, 'Nusantara', { methods: ['kukus'], rice: true }),
-      card('nasi-jagung', 'pokok', 'Nasi jagung', '200 g', 260, 4.5, 1.2, 0, 5, 2500, 1.5, 'Madura & Jawa Timur', { methods: ['kukus'], local: true }),
-      card('nasi-merah', 'pokok', 'Nasi merah', '150 g', 190, 4, 1.2, 0, 3, 3500, 1.5, 'Jawa Barat', { methods: ['kukus'], rice: true }),
-      card('ubi-jalar', 'pokok', 'Ubi jalar', '150 g', 180, 2, 0.3, 0, 40, 2000, 1.5, 'Papua', { methods: ['rebus', 'kukus', 'panggang', 'goreng'], local: true }),
-      card('papeda', 'pokok', 'Papeda sagu', '200 g', 200, 0.5, 0.2, 0, 10, 2500, 1.5, 'Maluku & Papua', { methods: ['rebus'], local: true }),
-      card('singkong', 'pokok', 'Singkong', '150 g', 220, 1.5, 0.4, 0, 5, 1500, 1.5, 'Jawa & Lampung', { methods: ['rebus', 'kukus', 'goreng'], local: true }),
-      card('mi-instan', 'pokok', 'Mi instan goreng', '1 bungkus', 380, 8, 16, 3, 1100, 3500, 1.5, 'Produk pabrik', { methods: ['rebus'], allergens: ['gluten'], packaged: true }),
-      card('pepes-ikan', 'lauk', 'Ikan kembung', '75 g', 105, 16, 4, 0, 220, 3000, 0.5, 'Pesisir Jawa', { methods: ['pepes', 'panggang', 'goreng'], allergens: ['ikan'], local: true }),
-      card('tempe', 'lauk', 'Tempe', '50 g', 125, 10, 6, 6, 180, 1500, 0.5, 'Jawa Tengah', { methods: ['ungkep', 'kukus', 'goreng'], allergens: ['kedelai'], local: true, note: 'Bacem memakai gula aren ±6 g.' }),
-      card('tahu', 'lauk', 'Tahu', '75 g', 60, 6, 3.5, 0, 120, 1500, 0.5, 'Jawa Barat', { methods: ['kukus', 'ungkep', 'goreng'], allergens: ['kedelai'] }),
-      card('telur-pindang', 'lauk', 'Telur pindang', '1 butir', 80, 7, 5.5, 0, 260, 2500, 0.5, 'Jawa', { methods: ['rebus', 'goreng'], allergens: ['telur'] }),
-      card('ayam-suwir', 'lauk', 'Ayam suwir', '50 g', 95, 14, 4, 0, 200, 4000, 0.5, 'Nusantara', { methods: ['kukus', 'panggang', 'goreng'] }),
-      card('tongkol', 'lauk', 'Ikan tongkol bumbu kuning', '60 g', 100, 15, 4, 0, 280, 3000, 0.5, 'Sulawesi', { methods: ['ungkep', 'panggang', 'goreng'], allergens: ['ikan'], local: true }),
-      card('ayam-tepung', 'lauk', 'Ayam goreng tepung', '1 potong', 290, 18, 18, 0, 500, 7000, 0.5, 'Waralaba', { methods: ['goreng'], allergens: ['gluten', 'telur'] }),
-      card('sayur-bening', 'sayur', 'Sayur bening bayam dan jagung', '1 mangkuk', 50, 2, 0.5, 0, 120, 1500, 1.5, 'Jawa', { methods: ['rebus'], local: true }),
-      card('sayur-kelor', 'sayur', 'Sayur bening daun kelor', '1 mangkuk', 45, 3, 0.4, 0, 110, 1500, 1.5, 'Nusa Tenggara', { methods: ['rebus'], local: true }),
-      card('urap', 'sayur', 'Urap sayur', '1 porsi', 90, 3, 5, 1, 180, 2000, 1.5, 'Jawa', { methods: ['kukus'], local: true }),
-      card('sayur-asem', 'sayur', 'Sayur asem', '1 mangkuk', 60, 2, 0.5, 2, 300, 2000, 1.5, 'Jawa Barat', { methods: ['rebus'], local: true }),
-      card('kangkung', 'sayur', 'Kangkung', '1 porsi', 40, 2.5, 0.3, 0, 250, 2000, 1.25, 'Nusantara', { methods: ['tumis', 'rebus'] }),
+      card('nasi-putih', 'pokok', 'Nasi putih', '150 g', 195, 3.5, 0.3, 0, 2, 3000, 1.5, 'Nusantara', {
+        methods: ['kukus'],
+        rice: true
+      }),
+      card('nasi-jagung', 'pokok', 'Nasi jagung', '200 g', 260, 4.5, 1.2, 0, 5, 2500, 1.5, 'Madura & Jawa Timur', {
+        methods: ['kukus'],
+        local: true
+      }),
+      card('nasi-merah', 'pokok', 'Nasi merah', '150 g', 190, 4, 1.2, 0, 3, 3500, 1.5, 'Jawa Barat', {
+        methods: ['kukus'],
+        rice: true
+      }),
+      card('ubi-jalar', 'pokok', 'Ubi jalar', '150 g', 180, 2, 0.3, 0, 40, 2000, 1.5, 'Papua', {
+        methods: ['rebus', 'kukus', 'panggang', 'goreng'],
+        local: true
+      }),
+      card('papeda', 'pokok', 'Papeda sagu', '200 g', 200, 0.5, 0.2, 0, 10, 2500, 1.5, 'Maluku & Papua', {
+        methods: ['rebus'],
+        local: true
+      }),
+      card('singkong', 'pokok', 'Singkong', '150 g', 220, 1.5, 0.4, 0, 5, 1500, 1.5, 'Jawa & Lampung', {
+        methods: ['rebus', 'kukus', 'goreng'],
+        local: true
+      }),
+      card('mi-instan', 'pokok', 'Mi instan goreng', '1 bungkus', 380, 8, 16, 3, 1100, 3500, 1.5, 'Produk pabrik', {
+        methods: ['rebus'],
+        allergens: ['gluten'],
+        packaged: true
+      }),
+      card('pepes-ikan', 'lauk', 'Ikan kembung', '75 g', 105, 16, 4, 0, 220, 3000, 0.5, 'Pesisir Jawa', {
+        methods: ['pepes', 'panggang', 'goreng'],
+        allergens: ['ikan'],
+        local: true
+      }),
+      card('tempe', 'lauk', 'Tempe', '50 g', 125, 10, 6, 6, 180, 1500, 0.5, 'Jawa Tengah', {
+        methods: ['ungkep', 'kukus', 'goreng'],
+        allergens: ['kedelai'],
+        local: true,
+        note: 'Bacem memakai gula aren ±6 g.'
+      }),
+      card('tahu', 'lauk', 'Tahu', '75 g', 60, 6, 3.5, 0, 120, 1500, 0.5, 'Jawa Barat', {
+        methods: ['kukus', 'ungkep', 'goreng'],
+        allergens: ['kedelai']
+      }),
+      card('telur-pindang', 'lauk', 'Telur pindang', '1 butir', 80, 7, 5.5, 0, 260, 2500, 0.5, 'Jawa', {
+        methods: ['rebus', 'goreng'],
+        allergens: ['telur']
+      }),
+      card('ayam-suwir', 'lauk', 'Ayam suwir', '50 g', 95, 14, 4, 0, 200, 4000, 0.5, 'Nusantara', {
+        methods: ['kukus', 'panggang', 'goreng']
+      }),
+      card('tongkol', 'lauk', 'Ikan tongkol bumbu kuning', '60 g', 100, 15, 4, 0, 280, 3000, 0.5, 'Sulawesi', {
+        methods: ['ungkep', 'panggang', 'goreng'],
+        allergens: ['ikan'],
+        local: true
+      }),
+      card('ayam-tepung', 'lauk', 'Ayam goreng tepung', '1 potong', 290, 18, 18, 0, 500, 7000, 0.5, 'Waralaba', {
+        methods: ['goreng'],
+        allergens: ['gluten', 'telur']
+      }),
+      card('sayur-bening', 'sayur', 'Sayur bening bayam dan jagung', '1 mangkuk', 50, 2, 0.5, 0, 120, 1500, 1.5, 'Jawa', {
+        methods: ['rebus'],
+        local: true
+      }),
+      card('sayur-kelor', 'sayur', 'Sayur bening daun kelor', '1 mangkuk', 45, 3, 0.4, 0, 110, 1500, 1.5, 'Nusa Tenggara', {
+        methods: ['rebus'],
+        local: true
+      }),
+      card('urap', 'sayur', 'Urap sayur', '1 porsi', 90, 3, 5, 1, 180, 2000, 1.5, 'Jawa', {
+        methods: ['kukus'],
+        local: true
+      }),
+      card('sayur-asem', 'sayur', 'Sayur asem', '1 mangkuk', 60, 2, 0.5, 2, 300, 2000, 1.5, 'Jawa Barat', {
+        methods: ['rebus'],
+        local: true
+      }),
+      card('kangkung', 'sayur', 'Kangkung', '1 porsi', 40, 2.5, 0.3, 0, 250, 2000, 1.25, 'Nusantara', {
+        methods: ['tumis', 'rebus']
+      }),
       card('pisang', 'buah', 'Pisang', '1 buah sedang', 100, 1, 0.3, 0, 1, 1000, 1, 'Nusantara', { local: true }),
       card('pepaya', 'buah', 'Pepaya', '1 potong', 60, 0.7, 0.2, 0, 4, 1000, 1, 'Nusantara'),
       card('jeruk', 'buah', 'Jeruk', '1 buah', 50, 1, 0.2, 0, 1, 1500, 1, 'Kalimantan Barat'),
       card('salak', 'buah', 'Salak pondoh', '2 buah', 80, 0.4, 0.1, 0, 1, 1500, 1, 'Yogyakarta', { local: true }),
       card('air-putih', 'minuman', 'Air putih', 'isi ulang botol', 0, 0, 0, 0, 0, 0, 0, '—'),
       card('es-teh', 'minuman', 'Es teh manis', '1 gelas', 80, 0, 0, 20, 5, 2000, 0, 'Kantin'),
-      card('minuman-kemasan', 'minuman', 'Minuman manis kemasan', '250 ml', 100, 0, 0, 25, 30, 4000, 0, 'Produk pabrik', { packaged: true, sweetDrink: true }),
-      card('kerupuk', 'pelengkap', 'Kerupuk', '1 keping besar', 60, 0.5, 3, 0, 180, 500, 0, 'Produk pabrik', { allergens: ['udang'], packaged: true }),
+      card('minuman-kemasan', 'minuman', 'Minuman manis kemasan', '250 ml', 100, 0, 0, 25, 30, 4000, 0, 'Produk pabrik', {
+        packaged: true,
+        sweetDrink: true
+      }),
+      card('kerupuk', 'pelengkap', 'Kerupuk', '1 keping besar', 60, 0.5, 3, 0, 180, 500, 0, 'Produk pabrik', {
+        allergens: ['udang'],
+        packaged: true
+      }),
       card('sambal', 'pelengkap', 'Sambal tomat', '1 sdm', 15, 0.3, 0.5, 1, 150, 500, 0, 'Nusantara')
     ],
     // Selingan pukul 09.30 (tidak ikut validasi makan siang; ditampilkan di lembar spesifikasi).
     snacks: [
-      { id: 'bubur-kacang', name: 'Bubur kacang hijau, gula aren ≤ 1 sdm, tanpa santan kental', portion: '1 mangkuk kecil', method: 'rebus', energy: 200, protein: 7, sugar: 12, price: 3000, allergens: [] },
-      { id: 'jagung-rebus', name: 'Jagung rebus', portion: '1 tongkol', method: 'rebus', energy: 120, protein: 4, sugar: 0, price: 2000, allergens: [] },
-      { id: 'pisang-kukus', name: 'Pisang kepok kukus', portion: '1 buah', method: 'kukus', energy: 110, protein: 1, sugar: 0, price: 1500, allergens: [] },
-      { id: 'ubi-ungu', name: 'Ubi ungu kukus', portion: '100 g', method: 'kukus', energy: 120, protein: 1, sugar: 0, price: 1500, allergens: [] },
-      { id: 'gorengan', name: 'Gorengan bakwan', portion: '2 buah', method: 'goreng', energy: 280, protein: 4, sugar: 0, price: 2000, allergens: ['gluten'] }
+      {
+        id: 'bubur-kacang',
+        name: 'Bubur kacang hijau, gula aren ≤ 1 sdm, tanpa santan kental',
+        portion: '1 mangkuk kecil',
+        method: 'rebus',
+        energy: 200,
+        protein: 7,
+        sugar: 12,
+        price: 3000,
+        allergens: []
+      },
+      {
+        id: 'jagung-rebus',
+        name: 'Jagung rebus',
+        portion: '1 tongkol',
+        method: 'rebus',
+        energy: 120,
+        protein: 4,
+        sugar: 0,
+        price: 2000,
+        allergens: []
+      },
+      {
+        id: 'pisang-kukus',
+        name: 'Pisang kepok kukus',
+        portion: '1 buah',
+        method: 'kukus',
+        energy: 110,
+        protein: 1,
+        sugar: 0,
+        price: 1500,
+        allergens: []
+      },
+      {
+        id: 'ubi-ungu',
+        name: 'Ubi ungu kukus',
+        portion: '100 g',
+        method: 'kukus',
+        energy: 120,
+        protein: 1,
+        sugar: 0,
+        price: 1500,
+        allergens: []
+      },
+      {
+        id: 'gorengan',
+        name: 'Gorengan bakwan',
+        portion: '2 buah',
+        method: 'goreng',
+        energy: 280,
+        protein: 4,
+        sugar: 0,
+        price: 2000,
+        allergens: ['gluten']
+      }
     ],
     allergens: [
-      { id: 'ikan', name: 'Ikan' }, { id: 'udang', name: 'Udang' }, { id: 'kedelai', name: 'Kedelai' }, { id: 'telur', name: 'Telur' },
+      { id: 'ikan', name: 'Ikan' }, { id: 'udang', name: 'Udang' }, {
+        id: 'kedelai',
+        name: 'Kedelai'
+      }, { id: 'telur', name: 'Telur' },
       { id: 'kacang', name: 'Kacang tanah' }, { id: 'susu', name: 'Susu' }, { id: 'gluten', name: 'Gandum (gluten)' }
     ],
     // Ambang usulan dokumen (AKG 2019, Permenkes No. 30/2013; makan siang ±30% kebutuhan harian).
-    limits: { energyMin: 630, energyMax: 795, proteinSiswi: 19.5, proteinSiswa: 22.5, fatPct: 30, sugar: 12, sodium: 600, price: 10000, vegFruitPct: 50 },
+    limits: {
+      energyMin: 630,
+      energyMax: 795,
+      proteinSiswi: 19.5,
+      proteinSiswa: 22.5,
+      fatPct: 30,
+      sugar: 12,
+      sodium: 600,
+      price: 10000,
+      vegFruitPct: 50
+    },
     targets: [
       { id: 'campur', name: 'Siswa dan siswi (protein ≥ 22,5 g)' },
       { id: 'siswi', name: 'Siswi (protein ≥ 19,5 g)' },
       { id: 'siswa', name: 'Siswa (protein ≥ 22,5 g)' }
     ],
     rules: [
-      { id: 'lengkap', name: 'Keempat kelompok Isi Piringku ada', ok: 'Piringmu lengkap: makanan pokok, lauk, sayur, dan buah.', bad: 'Masih ada kelompok yang kosong. Periksa apakah sudah ada sayur dan buah.' },
-      { id: 'separuh', name: 'Sayur + buah mengisi ≥ 50% piring', ok: 'Proporsi sayur dan buah sudah separuh piring.', bad: 'Sayur dan buah masih kurang dari separuh piring. Kurangi nasi, tambah sayur atau buah.' },
-      { id: 'energi', name: 'Energi makan siang 630–795 kkal', ok: 'Energi cukup untuk belajar sampai sore.', bad: 'Energi terlalu rendah atau tinggi. Atur ulang porsi makanan pokok dan lauk.' },
-      { id: 'protein', name: 'Protein ≥ 19,5 g (siswi) atau ≥ 22,5 g (siswa)', ok: 'Protein cukup untuk pertumbuhan.', bad: 'Protein kurang. Tambah tempe, tahu, telur, atau ikan.' },
-      { id: 'lemak', name: 'Energi dari lemak ≤ 30%', ok: 'Lemak terkendali.', bad: 'Lemak berlebih. Ganti olahan goreng dengan kukus, rebus, atau pepes.' },
-      { id: 'gula', name: 'Gula tambahan ≤ 12 g dan tanpa minuman manis kemasan', ok: 'Gula aman. Air putih pilihan terbaik.', bad: 'Gula berlebih. Ganti minuman manis dengan air putih atau kurangi gula.' },
-      { id: 'natrium', name: 'Natrium ≤ 600 mg', ok: 'Garam terkendali.', bad: 'Natrium tinggi. Kurangi kecap, saus, kerupuk, dan bumbu instan; pakai rempah.' },
-      { id: 'harga', name: 'Harga ≤ Rp10.000 (makan siang)', ok: 'Menu terjangkau bagi siswa.', bad: 'Melebihi anggaran. Ganti bahan dengan pilihan lokal yang lebih murah.' },
-      { id: 'lokal', name: 'Minimal 1 pangan lokal non-beras', ok: 'Kamu mengangkat pangan Nusantara.', bad: 'Coba pakai jagung, ubi, sagu, singkong, atau sayur lokal.' },
-      { id: 'alergen', name: 'Alergen dicantumkan', ok: 'Menu aman bagi siswa dengan alergi.', bad: 'Lengkapi label alergen, misalnya udang, kacang, telur, atau susu.' }
+      {
+        id: 'lengkap',
+        name: 'Keempat kelompok Isi Piringku ada',
+        ok: 'Piringmu lengkap: makanan pokok, lauk, sayur, dan buah.',
+        bad: 'Masih ada kelompok yang kosong. Periksa apakah sudah ada sayur dan buah.'
+      },
+      {
+        id: 'separuh',
+        name: 'Sayur + buah mengisi ≥ 50% piring',
+        ok: 'Proporsi sayur dan buah sudah separuh piring.',
+        bad: 'Sayur dan buah masih kurang dari separuh piring. Kurangi nasi, tambah sayur atau buah.'
+      },
+      {
+        id: 'energi',
+        name: 'Energi makan siang 630–795 kkal',
+        ok: 'Energi cukup untuk belajar sampai sore.',
+        bad: 'Energi terlalu rendah atau tinggi. Atur ulang porsi makanan pokok dan lauk.'
+      },
+      {
+        id: 'protein',
+        name: 'Protein ≥ 19,5 g (siswi) atau ≥ 22,5 g (siswa)',
+        ok: 'Protein cukup untuk pertumbuhan.',
+        bad: 'Protein kurang. Tambah tempe, tahu, telur, atau ikan.'
+      },
+      {
+        id: 'lemak',
+        name: 'Energi dari lemak ≤ 30%',
+        ok: 'Lemak terkendali.',
+        bad: 'Lemak berlebih. Ganti olahan goreng dengan kukus, rebus, atau pepes.'
+      },
+      {
+        id: 'gula',
+        name: 'Gula tambahan ≤ 12 g dan tanpa minuman manis kemasan',
+        ok: 'Gula aman. Air putih pilihan terbaik.',
+        bad: 'Gula berlebih. Ganti minuman manis dengan air putih atau kurangi gula.'
+      },
+      {
+        id: 'natrium',
+        name: 'Natrium ≤ 600 mg',
+        ok: 'Garam terkendali.',
+        bad: 'Natrium tinggi. Kurangi kecap, saus, kerupuk, dan bumbu instan; pakai rempah.'
+      },
+      {
+        id: 'harga',
+        name: 'Harga ≤ Rp10.000 (makan siang)',
+        ok: 'Menu terjangkau bagi siswa.',
+        bad: 'Melebihi anggaran. Ganti bahan dengan pilihan lokal yang lebih murah.'
+      },
+      {
+        id: 'lokal',
+        name: 'Minimal 1 pangan lokal non-beras',
+        ok: 'Kamu mengangkat pangan Nusantara.',
+        bad: 'Coba pakai jagung, ubi, sagu, singkong, atau sayur lokal.'
+      },
+      {
+        id: 'alergen',
+        name: 'Alergen dicantumkan',
+        ok: 'Menu aman bagi siswa dengan alergi.',
+        bad: 'Lengkapi label alergen, misalnya udang, kacang, telur, atau susu.'
+      }
     ],
     spec: [
       { part: 'Nama menu', need: 'Nama menarik, misalnya “Piring Nara Nusantara”' },
@@ -1647,25 +1880,110 @@
     ],
     example: {
       note: 'Contoh acuan guru. Nilai gizi adalah perkiraan dan perlu dihitung ulang dengan Tabel Komposisi Pangan Indonesia (TKPI).',
-      items: [{ card: 'nasi-jagung', method: 'kukus', portion: 1 }, { card: 'pepes-ikan', method: 'pepes', portion: 1 }, { card: 'tempe', method: 'ungkep', portion: 1 }, { card: 'sayur-bening', method: 'rebus', portion: 1 }, { card: 'pisang', method: 'segar', portion: 1 }, { card: 'air-putih', method: 'segar', portion: 1 }],
+      items: [
+        { card: 'nasi-jagung', method: 'kukus', portion: 1 },
+        { card: 'pepes-ikan', method: 'pepes', portion: 1 },
+        { card: 'tempe', method: 'ungkep', portion: 1 },
+        { card: 'sayur-bening', method: 'rebus', portion: 1 },
+        { card: 'pisang', method: 'segar', portion: 1 },
+        { card: 'air-putih', method: 'segar', portion: 1 }
+      ],
       snack: 'bubur-kacang',
       rotation: 'Senin pepes ikan kembung, Selasa telur pindang, Rabu ayam suwir kukus, Kamis tahu-tempe bacem, Jumat ikan tongkol bumbu kuning. Makanan pokok dirotasi antara nasi jagung, nasi merah, ubi, dan nasi putih.'
     },
     rubric: [
-      { id: 'gizi', name: 'Kesesuaian gizi', auto: true, levels: ['Lebih dari 3 kriteria belum terpenuhi', '2–3 kriteria belum terpenuhi', '1 kriteria belum terpenuhi', 'Semua kriteria validasi terpenuhi'] },
-      { id: 'biaya', name: 'Keterjangkauan', auto: true, levels: ['Jauh melebihi anggaran', 'Sedikit melebihi anggaran', '≤ Rp10.000, rincian kurang lengkap', '≤ Rp10.000 dengan rincian lengkap'] },
-      { id: 'lokal', name: 'Pangan lokal dan kreativitas', auto: true, levels: ['Tidak ada pangan lokal', 'Pangan lokal hanya sebagai pelengkap', '1 pangan lokal', '≥ 2 pangan lokal, olahan kreatif'] },
-      { id: 'masalah', name: 'Keterkaitan dengan masalah', levels: ['Tidak ada alasan', 'Alasan umum', 'Alasan logis, tanpa data', 'Alasan menjawab masalah POS 1 dengan data'] },
-      { id: 'bukti', name: 'Bukti pengujian', levels: ['Tanpa pengujian', 'Hasil uji tidak dipakai', 'Menyebut hasil uji', 'Memakai hasil uji POS 4–5 untuk revisi'] },
-      { id: 'kerjasama', name: 'Kerja sama', levels: ['Tidak ada pembagian peran', 'Didominasi 1–2 anggota', 'Sebagian besar berperan', 'Semua anggota berperan dan tercatat di logbook'] }
+      {
+        id: 'gizi',
+        name: 'Kesesuaian gizi',
+        auto: true,
+        levels: [
+          'Lebih dari 3 kriteria belum terpenuhi',
+          '2–3 kriteria belum terpenuhi',
+          '1 kriteria belum terpenuhi',
+          'Semua kriteria validasi terpenuhi'
+        ]
+      },
+      {
+        id: 'biaya',
+        name: 'Keterjangkauan',
+        auto: true,
+        levels: [
+          'Jauh melebihi anggaran',
+          'Sedikit melebihi anggaran',
+          '≤ Rp10.000, rincian kurang lengkap',
+          '≤ Rp10.000 dengan rincian lengkap'
+        ]
+      },
+      {
+        id: 'lokal',
+        name: 'Pangan lokal dan kreativitas',
+        auto: true,
+        levels: [
+          'Tidak ada pangan lokal',
+          'Pangan lokal hanya sebagai pelengkap',
+          '1 pangan lokal',
+          '≥ 2 pangan lokal, olahan kreatif'
+        ]
+      },
+      {
+        id: 'masalah',
+        name: 'Keterkaitan dengan masalah',
+        levels: [
+          'Tidak ada alasan',
+          'Alasan umum',
+          'Alasan logis, tanpa data',
+          'Alasan menjawab masalah POS 1 dengan data'
+        ]
+      },
+      {
+        id: 'bukti',
+        name: 'Bukti pengujian',
+        levels: [
+          'Tanpa pengujian',
+          'Hasil uji tidak dipakai',
+          'Menyebut hasil uji',
+          'Memakai hasil uji POS 4–5 untuk revisi'
+        ]
+      },
+      {
+        id: 'kerjasama',
+        name: 'Kerja sama',
+        levels: [
+          'Tidak ada pembagian peran',
+          'Didominasi 1–2 anggota',
+          'Sebagian besar berperan',
+          'Semua anggota berperan dan tercatat di logbook'
+        ]
+      }
     ],
-    // Refleksi terbuka (individu). `good` = pola isi yang menandakan jawaban berbukti (umpan balik otomatis sederhana; guru tetap membaca).
+    // Refleksi terbuka (individu). `good` = pola isi yang menandakan jawaban berbukti (umpan balik otomatis sederhana;
+    // guru tetap membaca).
     reflection: [
-      { q: 'Masalah apa dari POS 1 yang paling berhasil dijawab oleh menu kalian? Sertakan buktinya.', good: 'Bagus, jawabanmu menyebut data. Contoh: “menu tanpa minuman manis mengurangi asupan gula yang di POS 1 mencapai 50 g”.', fix: 'Jawabanmu masih umum (misalnya “menu kami sehat”). Tambahkan bukti berupa data dari POS 1.' },
-      { q: 'Revisi apa yang paling berpengaruh dan dari hasil uji mana asalnya?', good: 'Bagus, revisimu terhubung dengan data uji POS 4 atau POS 5.', fix: 'Sebutkan sumber data revisi, misalnya hasil uji zat makanan POS 4 atau uji kesukaan POS 5.' },
-      { q: 'Kendala kerja sama apa yang kalian alami dan bagaimana mengatasinya?', good: 'Bagus, kamu menyebut kendala nyata beserta strateginya.', fix: 'Jawaban “tidak ada kendala” tanpa penjelasan belum cukup. Ceritakan satu kendala dan cara kalian mengatasinya.' },
-      { q: 'Jika menu ini benar-benar dijual di kantin, apa risiko terbesarnya dan apa solusinya?', good: 'Bagus, kamu menyebut risiko beserta solusinya.', fix: 'Sebutkan satu risiko (misalnya kenaikan harga bahan, daya tahan sayur, atau selera siswa) dan solusinya.' },
-      { q: 'Apa satu kebiasaan makan yang akan kamu ubah setelah proyek ini?', good: 'Bagus, kebiasaanmu spesifik dan terukur.', fix: 'Buat lebih spesifik dan terukur, misalnya “sarapan setiap hari sebelum pukul 06.30”.' }
+      {
+        q: 'Masalah apa dari POS 1 yang paling berhasil dijawab oleh menu kalian? Sertakan buktinya.',
+        good: 'Bagus, jawabanmu menyebut data. Contoh: “menu tanpa minuman manis mengurangi asupan gula yang di POS 1 mencapai 50 g”.',
+        fix: 'Jawabanmu masih umum (misalnya “menu kami sehat”). Tambahkan bukti berupa data dari POS 1.'
+      },
+      {
+        q: 'Revisi apa yang paling berpengaruh dan dari hasil uji mana asalnya?',
+        good: 'Bagus, revisimu terhubung dengan data uji POS 4 atau POS 5.',
+        fix: 'Sebutkan sumber data revisi, misalnya hasil uji zat makanan POS 4 atau uji kesukaan POS 5.'
+      },
+      {
+        q: 'Kendala kerja sama apa yang kalian alami dan bagaimana mengatasinya?',
+        good: 'Bagus, kamu menyebut kendala nyata beserta strateginya.',
+        fix: 'Jawaban “tidak ada kendala” tanpa penjelasan belum cukup. Ceritakan satu kendala dan cara kalian mengatasinya.'
+      },
+      {
+        q: 'Jika menu ini benar-benar dijual di kantin, apa risiko terbesarnya dan apa solusinya?',
+        good: 'Bagus, kamu menyebut risiko beserta solusinya.',
+        fix: 'Sebutkan satu risiko (misalnya kenaikan harga bahan, daya tahan sayur, atau selera siswa) dan solusinya.'
+      },
+      {
+        q: 'Apa satu kebiasaan makan yang akan kamu ubah setelah proyek ini?',
+        good: 'Bagus, kebiasaanmu spesifik dan terukur.',
+        fix: 'Buat lebih spesifik dan terukur, misalnya “sarapan setiap hari sebelum pukul 06.30”.'
+      }
     ]
   };
 

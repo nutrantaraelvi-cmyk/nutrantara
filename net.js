@@ -24,7 +24,15 @@ window.NutraNet = (() => {
   let stopped = false;
   let chat = [];
   let leaderboard = [];
-  let settings = { paused: false, chatEnabled: true, movementLocked: false, openPosts: ALL_POSTS.slice(), announcement: '', shopOpen: true, musicOn: true };
+  let settings = {
+    paused: false,
+    chatEnabled: true,
+    movementLocked: false,
+    openPosts: ALL_POSTS.slice(),
+    announcement: '',
+    shopOpen: true,
+    musicOn: true
+  };
   let progressTimer = null;
   let pendingProgress = null;
   // Progres terakhir yang sudah dikirim; dikirim ulang bila server membuangnya karena batas laju.
@@ -37,14 +45,20 @@ window.NutraNet = (() => {
   const canConnect = location.protocol === 'http:' || location.protocol === 'https:';
 
   function on(event, fn) { (listeners[event] ||= []).push(fn); }
-  function emit(event, data) { (listeners[event] || []).forEach((fn) => { try { fn(data); } catch (err) { console.error(err); } }); }
+  function emit(event, data) {
+    (listeners[event] || []).forEach((fn) => { try { fn(data); } catch (err) { console.error(err); } });
+  }
 
   // ---------- Akun & sesi ----------
   const SESSION_KEY = 'nutrantara-session-v1';
   let wantSession = '';
 
   function getSession() { try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; } }
-  function setSession(s) { try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch { /* abaikan */ } }
+  function setSession(s) {
+    try {
+      if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY);
+    } catch { /* abaikan */ }
+  }
 
   async function api(route, data, token) {
     if (!canConnect) return { status: 0, error: 'Server kelas tidak tersedia.' };
@@ -62,8 +76,25 @@ window.NutraNet = (() => {
   }
 
   async function serverStatus() { const r = await api('status'); return r.status === 200 ? r : null; }
-  async function register(data) { const r = await api('register', data); if (r.token) setSession({ token: r.token, user: r.user }); return r; }
-  async function login(data) { const r = await api('login', data); if (r.token) setSession({ token: r.token, user: r.user }); return r; }
+  async function register(data) {
+    const r = await api('register', data);
+    if (r.token) setSession({ token: r.token, user: r.user });
+    return r;
+  }
+  async function login(data) {
+    const r = await api('login', data);
+    if (r.token) setSession({ token: r.token, user: r.user });
+    return r;
+  }
+  /** Token dari "Masuk dengan Google" (#g-token=…): pastikan sah lalu simpan sebagai sesi. */
+  async function adoptToken(token) {
+    const r = await api('me', null, token);
+    if (r.status !== 200) return null;
+    setSession({ token, user: r.user });
+    return { token, user: r.user };
+  }
+  /** Mulai menautkan akun yang sedang masuk ke Google; balasannya { url } halaman Google. */
+  async function googleLink() { const s = getSession(); return api('google-link', {}, s && s.token); }
   async function resume() {
     const s = getSession();
     if (!s || !s.token) return null;
@@ -110,7 +141,10 @@ window.NutraNet = (() => {
       connected = false;
       joined = false;
       players.clear();
-      gradeWaits.forEach((list) => list.forEach((w) => { clearTimeout(w.timer); w.reject(new Error('Koneksi ke server kelas terputus.')); }));
+      gradeWaits.forEach((list) => list.forEach((w) => {
+        clearTimeout(w.timer);
+        w.reject(new Error('Koneksi ke server kelas terputus.'));
+      }));
       gradeWaits.clear();
       emit('status', status());
       if (wasJoined) emit('players', players);
@@ -220,7 +254,15 @@ window.NutraNet = (() => {
         msg.list.forEach(([id, x, y, seals, activePos, h, inWorld, lv]) => {
           if (me && id === me.id) { me.seals = seals; return; }
           const p = players.get(id);
-          if (p) { p.tx = x; p.ty = y; p.th = (h || 0) / 10; p.seals = seals; p.activePos = activePos; p.zone = inWorld ? 'world' : 'lobby'; if (lv) p.lv = lv; }
+          if (p) {
+            p.tx = x;
+            p.ty = y;
+            p.th = (h || 0) / 10;
+            p.seals = seals;
+            p.activePos = activePos;
+            p.zone = inWorld ? 'world' : 'lobby';
+            if (lv) p.lv = lv;
+          }
         });
         break;
       case 'spawned':
@@ -291,7 +333,9 @@ window.NutraNet = (() => {
         keys = msg.replace ? {} : keys;
         Object.entries(msg.posts || {}).forEach(([pos, list]) => { keys[pos] = { ...(keys[pos] || {}), ...list }; });
         emit('keys', keys);
-        document.dispatchEvent(new CustomEvent('nutra:keys', { detail: { posts: keys, replace: Boolean(msg.replace) } }));
+        document.dispatchEvent(new CustomEvent('nutra:keys', {
+          detail: { posts: keys, replace: Boolean(msg.replace) }
+        }));
         break;
       case 'graded':
       case 'grade-error': {
@@ -302,7 +346,10 @@ window.NutraNet = (() => {
           row[msg.index] = { key: msg.key, success: msg.success };
           document.dispatchEvent(new CustomEvent('nutra:keys', { detail: { posts: keys, replace: false } }));
         }
-        (gradeWaits.get(id) || []).forEach((w) => { clearTimeout(w.timer); if (msg.type === 'graded') w.resolve(msg); else w.reject(new Error(msg.message || 'Jawaban tidak bisa dinilai.')); });
+        (gradeWaits.get(id) || []).forEach((w) => {
+          clearTimeout(w.timer);
+          if (msg.type === 'graded') w.resolve(msg); else w.reject(new Error(msg.message || 'Jawaban tidak bisa dinilai.'));
+        });
         gradeWaits.delete(id);
         break;
       }
@@ -349,7 +396,12 @@ window.NutraNet = (() => {
   /** Operasi kecil pada data misi regu (set/push) + catatan kontribusi. */
   const teamOp = (ops, note, pos) => joined && Boolean(party) && send({ type: 'team-op', ops, note, pos });
   /** Usulan/suara jawaban regu untuk satu tantangan Papan Laporan. */
-  const teamVote = (pos, index, response) => joined && Boolean(party) && send({ type: 'team-vote', pos, index, response });
+  const teamVote = (pos, index, response) => joined && Boolean(party) && send({
+    type: 'team-vote',
+    pos,
+    index,
+    response
+  });
   const isTeammate = (id) => Boolean(party && me && id !== me.id && party.members.some((m) => m.id === id));
   function emote(name) { return joined && send({ type: 'emote', emote: name }); }
 
@@ -381,7 +433,11 @@ window.NutraNet = (() => {
         reject(new Error('Server tidak menjawab. Coba lagi.'));
       }, 8000);
       gradeWaits.set(id, [...(gradeWaits.get(id) || []), w]);
-      if (!send({ type: 'grade', pos, index, response, ...(Number.isInteger(variant) ? { variant } : {}) })) { clearTimeout(w.timer); gradeWaits.delete(id); reject(new Error('Tidak tersambung ke server kelas.')); }
+      if (!send({ type: 'grade', pos, index, response, ...(Number.isInteger(variant) ? { variant } : {}) })) {
+        clearTimeout(w.timer);
+        gradeWaits.delete(id);
+        reject(new Error('Tidak tersambung ke server kelas.'));
+      }
     });
   }
 
@@ -390,7 +446,9 @@ window.NutraNet = (() => {
   /** Pilih tunggangan (id dari NUTRANTARA_RPG.MOUNTS) atau null untuk turun; jawaban: event 'mount'. */
   function mount(id) { return joined && send({ type: 'mount', id: id || null }); }
 
-  function sendMove(x, y, h = 0) { if (joined) send({ type: 'move', x: Math.round(x), y: Math.round(y), h: Math.round(h * 10) }); }
+  function sendMove(x, y, h = 0) {
+    if (joined) send({ type: 'move', x: Math.round(x), y: Math.round(y), h: Math.round(h * 10) });
+  }
   function sendChat(text) { return joined && send({ type: 'chat', text }); }
   /** Butik Nusantara: action 'buy' | 'wear'; jawabannya datang sebagai event 'wardrobe'. */
   function shop(action, item) { return joined && send({ type: 'shop', action, item }); }
@@ -466,7 +524,7 @@ window.NutraNet = (() => {
   on('settings', renderPause);
   return {
     on, join, pushProgress, sendMove, sendChat, isPostOpen, status,
-    api, serverStatus, register, login, resume, logout, getSession, sendZone, spawn, emote,
+    api, serverStatus, register, login, adoptToken, googleLink, resume, logout, getSession, sendZone, spawn, emote,
     spawnNear, partyCreate, partyJoin, partyLeave, isTeammate, teamOp, teamVote, shop, pjbl, explore, bossAct, kampungAct, socialAct, duelAct, grade,
     get keys() { return keys; },
     travel, mount,

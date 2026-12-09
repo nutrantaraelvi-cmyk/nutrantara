@@ -1,0 +1,5 @@
+# Caddy mengurus sertifikat HTTPS otomatis untuk domain di .env (DOMAIN) dan meneruskan
+# semua lalu lintas, termasuk WebSocket /ws, ke server game.
+{$DOMAIN} {
+	reverse_proxy nutrantara:3000
+}

@@ -20,13 +20,22 @@ function noise(x, y, per, seed) {
   const ux = fx * fx * (3 - 2 * fx); const uy = fy * fy * (3 - 2 * fy);
   const w = (v) => ((v % per) + per) % per;
   const i0 = w(xi); const i1 = w(xi + 1); const j0 = w(yi); const j1 = w(yi + 1);
-  const a = hash(i0, j0, seed); const b = hash(i1, j0, seed); const c = hash(i0, j1, seed); const d = hash(i1, j1, seed);
+  const a = hash(
+    i0,
+    j0,
+    seed
+  ); const b = hash(i1, j0, seed); const c = hash(i0, j1, seed); const d = hash(i1, j1, seed);
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 // fbm: x, y dalam satuan kisi; per = periode oktaf dasar (agar tekstur menyambung).
 function fbm(x, y, per, seed, oct = 5) {
   let v = 0; let amp = 0.5; let f = 1; let sum = 0;
-  for (let k = 0; k < oct; k += 1) { v += amp * noise(x * f, y * f, per * f, seed + k * 13); sum += amp; amp *= 0.5; f *= 2; }
+  for (let k = 0; k < oct; k += 1) {
+    v += amp * noise(x * f, y * f, per * f, seed + k * 13);
+    sum += amp;
+    amp *= 0.5;
+    f *= 2;
+  }
   return v / sum;
 }
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -46,7 +55,13 @@ function dataTexture(data, w, h) {
 }
 
 // ---------- Kubah langit + matahari ----------
-export function createSkyDome({ radius = 650, zenith = '#3d8fdc', horizon = '#bfe9fb', sunColor = '#fff1c9', sunDir = SUN_DIR } = {}) {
+export function createSkyDome({
+  radius = 650,
+  zenith = '#3d8fdc',
+  horizon = '#bfe9fb',
+  sunColor = '#fff1c9',
+  sunDir = SUN_DIR
+} = {}) {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       zenith: { value: new THREE.Color(zenith) },
@@ -145,7 +160,14 @@ export function cumulusTextures(count = 4, quality = 'high') {
 
 /** Satu awan kumulus (sprite selalu menghadap kamera). width = lebar dalam satuan dunia. */
 export function createCumulus(tex, width, { opacity = 1, tint = '#ffffff', fog = true } = {}) {
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: tint, transparent: true, opacity, depthWrite: false, fog }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex,
+    color: tint,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    fog
+  }));
   const img = tex.image;
   sp.scale.set(width, width * (img.height / img.width), 1);
   sp.center.set(0.5, 0.2); // titik pijak di dasar awan
@@ -159,7 +181,13 @@ function seaData(size, seed) {
   const puffs = new Uint8Array(size * size * 4);
   const P = 6;
   const field = new Float32Array(size * size);
-  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) field[y * size + x] = fbm((x / size) * P, (y / size) * P, P, seed, 6);
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) field[y * size + x] = fbm(
+    (x / size) * P,
+    (y / size) * P,
+    P,
+    seed,
+    6
+  );
   const at = (x, y) => field[(((y % size) + size) % size) * size + (((x % size) + size) % size)];
   const sh = Math.max(1, Math.round(size / 128));
   for (let y = 0; y < size; y += 1) {
@@ -202,7 +230,13 @@ export function createCloudSea({ radius = 460, y = -15, quality = 'high', render
     const dens = radius / 460; // kepadatan awan tetap sama walau lautan awan diperluas
     tex.repeat.set(L.rep * dens, L.rep * dens);
     tex.offset.set(k * 0.37, k * 0.61);
-    const m = new THREE.MeshBasicMaterial({ map: tex, color: L.color, transparent: L.transparent, opacity: L.opacity ?? 1, depthWrite: !L.transparent });
+    const m = new THREE.MeshBasicMaterial({
+      map: tex,
+      color: L.color,
+      transparent: L.transparent,
+      opacity: L.opacity ?? 1,
+      depthWrite: !L.transparent
+    });
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.y = y + L.dy;
     mesh.rotation.y = k * 1.3;
@@ -210,6 +244,9 @@ export function createCloudSea({ radius = 460, y = -15, quality = 'high', render
     group.add(mesh);
     return { tex, speed: L.speed };
   });
-  group.userData.update = (dt) => scrolls.forEach((s) => { s.tex.offset.x += s.speed[0] * dt; s.tex.offset.y += s.speed[1] * dt; });
+  group.userData.update = (dt) => scrolls.forEach((s) => {
+    s.tex.offset.x += s.speed[0] * dt;
+    s.tex.offset.y += s.speed[1] * dt;
+  });
   return group;
 }

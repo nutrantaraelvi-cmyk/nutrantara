@@ -16,19 +16,49 @@
  */
 import * as THREE from './vendor/three/three.module.min.js';
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}[c]));
 const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const shuffle = (list) => { const a = list.slice(); for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const shuffle = (list) => {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const nowIso = () => new Date().toISOString();
 const short = (t, n = 34) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 const starsFor = (mistakes) => (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1);
 
 /** Lintasan usus besar: sekum → kolon naik → melintang → turun → sigmoid → rektum. Dipakai juga oleh model di dunia. */
-export const COLON_PATH = [[-1.5, -1.35, 0], [-1.72, -0.4, 0.05], [-1.75, 0.75, 0.05], [-1.45, 1.55, 0.15], [-0.6, 1.42, 0.38], [0.4, 1.48, 0.38], [1.4, 1.72, 0.15], [1.75, 0.9, 0.05], [1.72, -0.4, 0.05], [1.42, -1.18, 0.2], [0.75, -1.42, 0.38], [0.28, -1.12, 0.25], [0.12, -1.95, 0.05]];
+export const COLON_PATH = [
+  [-1.5, -1.35, 0],
+  [-1.72, -0.4, 0.05],
+  [-1.75, 0.75, 0.05],
+  [-1.45, 1.55, 0.15],
+  [-0.6, 1.42, 0.38],
+  [0.4, 1.48, 0.38],
+  [1.4, 1.72, 0.15],
+  [1.75, 0.9, 0.05],
+  [1.72, -0.4, 0.05],
+  [1.42, -1.18, 0.2],
+  [0.75, -1.42, 0.38],
+  [0.28, -1.12, 0.25],
+  [0.12, -1.95, 0.05]
+];
 
 export function createCausal({ game, openPanel, closePanel, shake, say, nara, onDone }) {
-  const close = (el) => el.querySelectorAll('[data-act="close"]').forEach((b) => b.addEventListener('click', () => closePanel()));
+  const close = (el) => el.querySelectorAll('[data-act="close"]').forEach((b) => b.addEventListener(
+    'click',
+    () => closePanel()
+  ));
   const TEAM = () => window.NutraTeam || null;
   const sharedTeam = () => Boolean(TEAM() && TEAM().shared());
   const alias = () => game.state.alias || '';
@@ -41,7 +71,10 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
     const B = m.activity.threads;
     const nodes = Object.fromEntries(B.nodes.map((n) => [n.id, n]));
     const blank = () => ({ edges: {}, snaps: 0, done: false, stars: 0 });
-    const bs = () => { const a = game.activityState(it.pos); return a.benang && typeof a.benang === 'object' ? a.benang : blank(); };
+    const bs = () => {
+      const a = game.activityState(it.pos);
+      return a.benang && typeof a.benang === 'object' ? a.benang : blank();
+    };
     const save = (fn, note) => game.updateActivity(it.pos, (a) => {
       if (!a.benang || typeof a.benang !== 'object') a.benang = blank();
       if (!a.benang.edges || typeof a.benang.edges !== 'object') a.benang.edges = {};
@@ -76,7 +109,9 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
       const tag = n.kind === 'factor' || n.kind === 'effect' ? owner(n.id) : '';
       const tilt = ((n.at[0] * 7 + n.at[1] * 3) % 5) - 2;
       return `<button type="button" class="bm-card ${n.kind}" data-node="${n.id}" style="left:${n.at[0]}%;top:${n.at[1]}%;--r:${tilt}deg${lane ? `;--c:${lane.color}` : ''}" aria-pressed="false">
-        ${n.kind === 'factor' || n.kind === 'outcome' ? `<span class="bm-lamp" aria-hidden="true"></span><span class="bm-ico" aria-hidden="true">${lane.icon}</span>` : ''}
+        ${n.kind === 'factor' || n.kind === 'outcome'
+            ? `<span class="bm-lamp" aria-hidden="true"></span><span class="bm-ico" aria-hidden="true">${lane.icon}</span>`
+            : ''}
         <span class="bm-text">${esc(n.text)}</span>${tag ? `<small class="bm-owner">${esc(tag)}</small>` : ''}<span class="sr-only bm-state"></span></button>`;
     };
 
@@ -103,10 +138,14 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
       const pin = (id) => { const c = card(id); return { x: c.offsetLeft, y: c.offsetTop - c.offsetHeight / 2 + 8 }; };
       const curveD = (a, b) => {
         const sag = 14 + Math.hypot(b.x - a.x, b.y - a.y) * 0.1;
-        return `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${((a.x + b.x) / 2).toFixed(1)} ${(Math.max(a.y, b.y) + sag).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+        return `M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${((a.x + b.x) / 2).toFixed(1)} ${(Math.max(
+          a.y,
+          b.y
+        ) + sag).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
       };
       const laneCut = (lane) => (lane === 'akibat' ? factorLanes.every((k) => cut.has(k)) : cut.has(lane));
-      const outcomeOn = () => B.links.filter((l) => l.lane === 'akibat').every(has) && factorLanes.some((k) => laneDone(k) && !cut.has(k));
+      const outcomeOn = () => B.links.filter((l) => l.lane === 'akibat').every(has)
+          && factorLanes.some((k) => laneDone(k) && !cut.has(k));
 
       function draw() {
         const w = board.clientWidth; const h = board.clientHeight;
@@ -121,7 +160,10 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
           out += `<path class="bm-str${keyOf(l) === justMade ? ' new' : ''}${lit ? ' lit' : ''}${isCut ? ' cut' : ''}" style="--c:${color}" pathLength="1" d="${d}"/>`;
           if (lit) out += `<path class="bm-pulse" style="--c:${color}" pathLength="20" d="${d}"/>`;
         });
-        if (snapping) out += `<path class="bm-str snap" pathLength="1" d="${curveD(pin(snapping[0]), pin(snapping[1]))}"/>`;
+        if (snapping) out += `<path class="bm-str snap" pathLength="1" d="${curveD(
+          pin(snapping[0]),
+          pin(snapping[1])
+        )}"/>`;
         group.innerHTML = out;
         justMade = null;
       }
@@ -132,7 +174,9 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
           const on = laneDone(lane) && !cut.has(lane);
           c.classList.toggle('lit', on);
           c.classList.toggle('cut', cut.has(lane));
-          c.querySelector('.bm-state').textContent = on ? ' (lentera menyala)' : cut.has(lane) ? ' (benang diputus)' : '';
+          c.querySelector('.bm-state').textContent = on
+              ? ' (lentera menyala)'
+              : cut.has(lane) ? ' (benang diputus)' : '';
         });
         const o = card(B.nodes.find((n) => n.kind === 'outcome').id);
         o.classList.toggle('lit', outcomeOn());
@@ -149,7 +193,11 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
 
       function select(id) {
         sel = id;
-        board.querySelectorAll('.bm-card').forEach((c) => { const on = c.dataset.node === id; c.classList.toggle('from', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        board.querySelectorAll('.bm-card').forEach((c) => {
+          const on = c.dataset.node === id;
+          c.classList.toggle('from', on);
+          c.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
         board.classList.toggle('picking', Boolean(id));
         temp.setAttribute('d', '');
         if (id) readout.innerHTML = `Sebab dipilih: <b>${esc(nodes[id].text)}</b>. Sekarang klik kartu akibat langsungnya (Esc untuk batal).`;
@@ -161,11 +209,15 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         const g = gate(from);
         if (!g.ok) { readout.innerHTML = `<b class="warn">${esc(g.text)}</b>`; return; }
         if (l) {
-          save((s) => { s.edges[keyOf(l)] = { by: alias(), at: nowIso() }; }, `merentangkan benang "${short(nodes[from].text)}" → "${short(nodes[to].text)}"${g.takeover ? ' (mengambil alih)' : ''}`);
+          save((s) => {
+            s.edges[keyOf(l)] = { by: alias(), at: nowIso() };
+          }, `merentangkan benang "${short(nodes[from].text)}" → "${short(nodes[to].text)}"${g.takeover ? ' (mengambil alih)' : ''}`);
           justMade = keyOf(l);
           paint();
           const L = B.lanes[l.lane];
-          readout.innerHTML = `<b class="ok">✓ Benang terpasang.</b> ${esc(l.why)}${laneDone(l.lane) && l.lane !== 'akibat' ? ` <b class="bm-lit-msg">${L.icon} ${esc(L.label)} lengkap: lenteranya menyala!</b>` : ''}`;
+          readout.innerHTML = `<b class="ok">✓ Benang terpasang.</b> ${esc(l.why)}${laneDone(l.lane) && l.lane !== 'akibat'
+              ? ` <b class="bm-lit-msg">${L.icon} ${esc(L.label)} lengkap: lenteranya menyala!</b>`
+              : ''}`;
           if (allDone()) setTimeout(finish, reduced() ? 50 : 750);
           return;
         }
@@ -175,7 +227,11 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         nara('shake');
         snapping = [from, to];
         draw();
-        [card(from), card(to)].forEach((c) => { c.classList.remove('snapped'); void c.offsetWidth; c.classList.add('snapped'); });
+        [card(from), card(to)].forEach((c) => {
+          c.classList.remove('snapped');
+          void c.offsetWidth;
+          c.classList.add('snapped');
+        });
         setTimeout(() => { snapping = null; if (el.isConnected) draw(); }, reduced() ? 60 : 760);
         readout.innerHTML = `<b class="warn">✂ Benang putus!</b> ${esc(why)}`;
         hud();
@@ -183,7 +239,10 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
 
       function toggleCut(id) {
         const n = nodes[id];
-        if (!n || n.kind !== 'factor') { readout.innerHTML = 'Papan sudah lengkap. Klik kartu <b>faktor</b> di kiri untuk memutus atau menyambung benangnya.'; return; }
+        if (!n || n.kind !== 'factor') {
+          readout.innerHTML = 'Papan sudah lengkap. Klik kartu <b>faktor</b> di kiri untuk memutus atau menyambung benangnya.';
+          return;
+        }
         if (cut.has(n.lane)) cut.delete(n.lane); else cut.add(n.lane);
         draw(); lamps();
         const left = factorLanes.filter((k) => !cut.has(k));
@@ -198,7 +257,11 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         finished = true;
         select(null);
         const already = Boolean(game.activityState(it.pos).stations.benang);
-        if (!already) save((s, a) => { s.stars = starsFor(s.snaps || 0); s.done = true; a.stations.benang = true; }, 'menuntaskan Papan Benang Merah');
+        if (!already) save((s, a) => {
+          s.stars = starsFor(s.snaps || 0);
+          s.done = true;
+          a.stations.benang = true;
+        }, 'menuntaskan Papan Benang Merah');
         board.classList.add('done');
         paint();
         const stars = bs().stars || starsFor(bs().snaps || 0);
@@ -206,10 +269,15 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         after.innerHTML = `<div class="bm-finale"><p class="lab-stars">${starText(stars)}</p>
           <p><b>Simpul terpaut!</b> ${esc(B.finale)}</p>
           <p class="bm-try"><b>Coba sendiri:</b> klik kartu faktor untuk memutus benangnya. Apakah keluhan tetap berkurang?</p>
-          <div class="holo-duo"><button type="button" class="button button-primary" data-act="close">Lanjut ke uji adil ↗</button>${sharedTeam() ? '' : '<button type="button" class="button button-secondary" data-act="again">Main lagi ↺</button>'}</div></div>`;
+          <div class="holo-duo"><button type="button" class="button button-primary" data-act="close">Lanjut ke uji adil ↗</button>${sharedTeam()
+              ? ''
+              : '<button type="button" class="button button-secondary" data-act="again">Main lagi ↺</button>'}</div></div>`;
         close(after);
         const again = after.querySelector('[data-act="again"]');
-        if (again) again.addEventListener('click', () => { game.updateActivity(it.pos, (a) => { a.benang = null; }); openThreads(it); });
+        if (again) again.addEventListener('click', () => {
+          game.updateActivity(it.pos, (a) => { a.benang = null; });
+          openThreads(it);
+        });
         if (!already) onDone(it, stars, 'benang');
       }
 
@@ -236,7 +304,13 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         temp.setAttribute('d', curveD(pin(sel), { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }));
       });
       board.addEventListener('pointerleave', () => temp.setAttribute('d', ''));
-      el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sel) { e.stopPropagation(); select(null); readout.textContent = 'Pilihan dibatalkan.'; } });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sel) {
+          e.stopPropagation();
+          select(null);
+          readout.textContent = 'Pilihan dibatalkan.';
+        }
+      });
       // Benang yang direntangkan anggota regu lain langsung muncul di papan ini.
       const onTeam = () => {
         if (!el.isConnected) { document.removeEventListener('nutra:team', onTeam); return; }
@@ -244,7 +318,10 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         if (allDone()) finish();
       };
       document.addEventListener('nutra:team', onTeam);
-      const onResize = () => { if (!el.isConnected) { window.removeEventListener('resize', onResize); return; } draw(); };
+      const onResize = () => {
+        if (!el.isConnected) { window.removeEventListener('resize', onResize); return; }
+        draw();
+      };
       window.addEventListener('resize', onResize);
       paint();
       if (allDone()) finish();
@@ -259,7 +336,13 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
     const C = m.activity.colon;
     const F = C.factors;
     const blank = () => ({ runs: [], fair: {}, ulang: null, mistakes: 0, done: false, stars: 0 });
-    const ks = () => { const a = game.activityState(it.pos); const k = a.kolon && typeof a.kolon === 'object' ? a.kolon : blank(); k.fair = k.fair || {}; k.runs = k.runs || []; return k; };
+    const ks = () => {
+      const a = game.activityState(it.pos);
+      const k = a.kolon && typeof a.kolon === 'object' ? a.kolon : blank();
+      k.fair = k.fair || {};
+      k.runs = k.runs || [];
+      return k;
+    };
     const save = (fn, note) => game.updateActivity(it.pos, (a) => {
       if (!a.kolon || typeof a.kolon !== 'object') a.kolon = blank();
       if (!Array.isArray(a.kolon.runs)) a.kolon.runs = [];
@@ -273,7 +356,14 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
       transit: C.base.transit - F.reduce((n, f) => n + (cfg[f.id] ? f.transit : 0), 0)
     });
     const level = (v) => Object.fromEntries(F.map((f) => [f.id, v]));
-    const judge = (a, b) => { const diff = F.filter((f) => a[f.id] !== b[f.id]); return { kind: !diff.length ? 'same' : diff.length === 1 ? 'fair' : 'terpaut', diff, factor: diff.length === 1 ? diff[0] : null }; };
+    const judge = (a, b) => {
+      const diff = F.filter((f) => a[f.id] !== b[f.id]);
+      return {
+        kind: !diff.length ? 'same' : diff.length === 1 ? 'fair' : 'terpaut',
+        diff,
+        factor: diff.length === 1 ? diff[0] : null
+      };
+    };
     const isReplica = (a, b) => F.every((f) => !a[f.id] && b[f.id]) || F.every((f) => a[f.id] && !b[f.id]);
     const ready = () => Boolean(ks().ulang) && F.every((f) => ks().fair[f.id]);
     const pack = (c) => F.map((f) => (c[f.id] ? 'T' : 'R')).join('');
@@ -303,38 +393,91 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
       const rowHtml = (f) => {
         const d = cfg.A[f.id] !== cfg.B[f.id];
         return `<div class="cl-row${d ? ' diff' : ''}"><span class="cl-f">${f.icon} ${esc(f.label)}</span>
-          ${['A', 'B'].map((w) => { const hi = cfg[w][f.id]; return `<button type="button" class="cl-tog ${hi ? 'hi' : 'lo'}" data-w="${w}" data-f="${f.id}" aria-pressed="${hi ? 'true' : 'false'}" aria-label="Minggu ${w}, ${esc(f.label)}: ${hi ? 'tinggi' : 'rendah'}. Klik untuk mengganti."><b>${hi ? 'Tinggi' : 'Rendah'}</b><small>${hi ? f.high : f.low} ${esc(f.unit)}/hari</small></button>`; }).join('')}
+          ${['A', 'B'].map((w) => {
+            const hi = cfg[w][f.id];
+            return `<button type="button" class="cl-tog ${hi ? 'hi' : 'lo'}" data-w="${w}" data-f="${f.id}" aria-pressed="${hi ? 'true' : 'false'}" aria-label="Minggu ${w}, ${esc(f.label)}: ${hi ? 'tinggi' : 'rendah'}. Klik untuk mengganti."><b>${hi ? 'Tinggi' : 'Rendah'}</b><small>${hi ? f.high : f.low} ${esc(f.unit)}/hari</small></button>`;
+          }).join('')}
           <span class="cl-diff">${d ? '≠ berbeda' : '= sama'}</span></div>`;
       };
       const calHtml = (w, r, anim) => {
         const bad = new Set(ORDER.slice(0, r.days));
-        return `<div class="cl-cal"><p><b>Minggu ${w}</b> · ${r.days} hari keluhan · transit ±${r.transit} jam</p><ol>${DAYS.map((d, i) => `<li class="${bad.has(i) ? 'bad' : 'ok'}${anim ? ' flip' : ''}" style="--i:${i}"><span>${d}</span><i aria-hidden="true">${bad.has(i) ? '😣' : '🙂'}</i><span class="sr-only">${bad.has(i) ? 'ada keluhan' : 'lancar'}</span></li>`).join('')}</ol></div>`;
+        return `<div class="cl-cal"><p><b>Minggu ${w}</b> · ${r.days} hari keluhan · transit ±${r.transit} jam</p><ol>${DAYS.map(
+          (
+            d,
+            i
+          ) => `<li class="${bad.has(i) ? 'bad' : 'ok'}${anim ? ' flip' : ''}" style="--i:${i}"><span>${d}</span><i aria-hidden="true">${bad.has(i) ? '😣' : '🙂'}</i><span class="sr-only">${bad.has(i) ? 'ada keluhan' : 'lancar'}</span></li>`
+        ).join('')}</ol></div>`;
       };
-      const stampText = (x) => (x.rep ? 'TERPAUT · 3 faktor berubah bersamaan' : x.j.kind === 'fair' ? `UJI ADIL · ${x.j.factor.label.toUpperCase()}` : x.j.kind === 'same' ? 'IDENTIK · tidak ada yang diuji' : `TERPAUT · ${x.j.diff.length} faktor berbeda`);
-      const resultsHtml = (x, anim) => `<div class="cl-cals">${calHtml('A', x.ra, anim)}${calHtml('B', x.rb, anim)}</div><p class="cl-stamp ${x.rep ? 'terpaut' : x.j.kind}${anim ? ' in' : ''}">${esc(stampText(x))}</p>`;
-      const task = (done, icon, text, k, extra = '') => `<li class="${done ? 'done' : ''}"><span aria-hidden="true">${done ? '✓' : '○'}</span><span>${icon} ${text}${extra}</span>${owner(k) ? `<small class="cl-owner">${esc(owner(k))}</small>` : ''}<span class="sr-only">${done ? ' (selesai)' : ''}</span></li>`;
+      const stampText = (x) => (x.rep
+          ? 'TERPAUT · 3 faktor berubah bersamaan'
+          : x.j.kind === 'fair'
+              ? `UJI ADIL · ${x.j.factor.label.toUpperCase()}`
+              : x.j.kind === 'same' ? 'IDENTIK · tidak ada yang diuji' : `TERPAUT · ${x.j.diff.length} faktor berbeda`);
+      const resultsHtml = (x, anim) => `<div class="cl-cals">${calHtml(
+        'A',
+        x.ra,
+        anim
+      )}${calHtml(
+        'B',
+        x.rb,
+        anim
+      )}</div><p class="cl-stamp ${x.rep ? 'terpaut' : x.j.kind}${anim ? ' in' : ''}">${esc(stampText(x))}</p>`;
+      const task = (
+        done,
+        icon,
+        text,
+        k,
+        extra = ''
+      ) => `<li class="${done ? 'done' : ''}"><span aria-hidden="true">${done ? '✓' : '○'}</span><span>${icon} ${text}${extra}</span>${owner(k)
+          ? `<small class="cl-owner">${esc(owner(k))}</small>`
+          : ''}<span class="sr-only">${done ? ' (selesai)' : ''}</span></li>`;
       const tasksHtml = () => {
         const s = ks();
         return [
           task(Boolean(s.ulang), '📋', 'Ulangi catatan harian: Minggu 1 vs Minggu 2', 'ulang'),
-          ...F.map((f) => { const r = s.fair[f.id]; return task(Boolean(r), f.icon, `Uji adil ${esc(f.label.toLowerCase())}`, f.id, r ? ` <b>→ ${esc(f.label)} tinggi: ${r.days} hari keluhan lebih sedikit</b>` : ''); }),
+          ...F.map((f) => {
+            const r = s.fair[f.id];
+            return task(
+              Boolean(r),
+              f.icon,
+              `Uji adil ${esc(f.label.toLowerCase())}`,
+              f.id,
+              r ? ` <b>→ ${esc(f.label)} tinggi: ${r.days} hari keluhan lebih sedikit</b>` : ''
+            );
+          }),
           task(Boolean(s.done), '📈', 'Tarik kesimpulan dari Buku Uji', 'simpul')
         ].join('');
       };
       const bookHtml = () => {
         const runs = ks().runs;
         if (!runs.length) return '';
-        return `<details class="cl-book"${runs.length <= 3 ? ' open' : ''}><summary>📒 Buku Uji regu (${runs.length} uji)</summary><ol>${runs.slice(-8).reverse().map((r) => `<li class="${esc(r.kind)}"><b>${r.kind === 'fair' ? `ADIL · ${esc((F.find((f) => f.id === r.factor) || {}).label || '')}` : r.kind === 'same' ? 'IDENTIK' : 'TERPAUT'}</b> A ${fmt(r.A)} → B ${fmt(r.B)} · keluhan ${r.da} → ${r.db} hari${r.by ? ` · ${esc(r.by)}` : ''}</li>`).join('')}</ol></details>`;
+        return `<details class="cl-book"${runs.length <= 3 ? ' open' : ''}><summary>📒 Buku Uji regu (${runs.length} uji)</summary><ol>${runs.slice(-8).reverse().map(
+          (r) => `<li class="${esc(r.kind)}"><b>${r.kind === 'fair'
+              ? `ADIL · ${esc((F.find((f) => f.id === r.factor) || {}).label || '')}`
+              : r.kind === 'same' ? 'IDENTIK' : 'TERPAUT'}</b> A ${fmt(r.A)} → B ${fmt(r.B)} · keluhan ${r.da} → ${r.db} hari${r.by ? ` · ${esc(r.by)}` : ''}</li>`
+        ).join('')}</ol></details>`;
       };
-      const conclusionHtml = () => `<form class="holo-form cl-conclude" novalidate><fieldset class="holo-choices"><legend class="holo-label">${esc(C.conclusion.question)}${owner('simpul') ? ` <small class="cl-owner">${esc(owner('simpul'))}</small>` : ''}</legend>
-        ${C.conclusion.options.map((o, k) => `<label class="holo-choice"><input type="radio" name="cl-c" value="${esc(o.value)}" /><span class="mark">${String.fromCharCode(65 + k)}</span><span>${esc(o.text)}</span></label>`).join('')}</fieldset>
+      const conclusionHtml = () => `<form class="holo-form cl-conclude" novalidate><fieldset class="holo-choices"><legend class="holo-label">${esc(C.conclusion.question)}${owner('simpul')
+          ? ` <small class="cl-owner">${esc(owner('simpul'))}</small>`
+          : ''}</legend>
+        ${C.conclusion.options.map(
+          (
+            o,
+            k
+          ) => `<label class="holo-choice"><input type="radio" name="cl-c" value="${esc(o.value)}" /><span class="mark">${String.fromCharCode(65 + k)}</span><span>${esc(o.text)}</span></label>`
+        ).join('')}</fieldset>
         <button type="submit" class="button button-primary">Simpulkan ↗</button></form>`;
       const doneHtml = () => {
         const s = ks();
         return `<div class="cl-done"><p class="lab-stars">${starText(s.stars || 1)}</p><p><b>Mesin Uji Adil tuntas!</b> ${esc(C.conclusion.explain)}</p>
           <table class="vl-table"><caption class="sr-only">Ringkasan Buku Uji</caption><thead><tr><th>Uji adil</th><th>Hari keluhan lebih sedikit</th><th>Transit lebih singkat</th></tr></thead>
-          <tbody>${F.map((f) => { const r = s.fair[f.id] || {}; return `<tr><th>${f.icon} ${esc(f.label)} tinggi</th><td>${r.days ?? '–'} hari</td><td>${r.transit ?? '–'} jam</td></tr>`; }).join('')}</tbody></table>
-          <div class="holo-duo"><button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut ↗</button>${sharedTeam() ? '' : '<button type="button" class="button button-secondary" data-act="replay">Main lagi ↺</button>'}</div></div>`;
+          <tbody>${F.map((f) => {
+            const r = s.fair[f.id] || {};
+            return `<tr><th>${f.icon} ${esc(f.label)} tinggi</th><td>${r.days ?? '–'} hari</td><td>${r.transit ?? '–'} jam</td></tr>`;
+          }).join('')}</tbody></table>
+          <div class="holo-duo"><button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut ↗</button>${sharedTeam()
+              ? ''
+              : '<button type="button" class="button button-secondary" data-act="replay">Main lagi ↺</button>'}</div></div>`;
       };
       const bodyHtml = (anim) => {
         if (ks().done) return doneHtml();
@@ -348,7 +491,10 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
             <button type="button" class="button button-secondary cl-preset">📋 Pasang catatan harian</button>
             <span class="cl-count">${j.diff.length} faktor berbeda</span>
           </div>
-          <div class="cl-results">${last ? resultsHtml(last, anim) : '<p class="holo-note">Hasil muncul di sini: kalender keluhan tiap minggu dan perkiraan waktu transit (simulasi).</p>'}</div>
+          <div class="cl-results">${last ? resultsHtml(
+            last,
+            anim
+          ) : '<p class="holo-note">Hasil muncul di sini: kalender keluhan tiap minggu dan perkiraan waktu transit (simulasi).</p>'}</div>
           <ol class="cl-tasks">${tasksHtml()}</ol>
           ${bookHtml()}
           ${ready() ? conclusionHtml() : ''}`;
@@ -398,7 +544,10 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         const delta = Math.abs(ra.days - rb.days);
         if (rep) return `<b class="warn">TERPAUT.</b> Catatan harian tersimulasikan: keluhan ${ra.days} → ${rb.days} hari. Tetapi serat, air minum, dan aktivitas berubah bersamaan, jadi mesin tidak bisa menunjuk penyebabnya. Sekarang uji tiap faktor secara adil: ubah <b>satu</b> faktor saja.`;
         if (j.kind === 'same') return `<b class="warn">${esc(C.same)}</b>`;
-        if (j.kind === 'fair') { const f = j.factor; return `<b class="ok">UJI ADIL · ${esc(f.label)}.</b> Hanya ${esc(f.label.toLowerCase())} yang berbeda: keluhan ${ra.days} → ${rb.days} hari, transit ${ra.transit} → ${rb.transit} jam. Selisih ${delta} hari dapat dikaitkan dengan ${esc(f.label.toLowerCase())} (di dalam model ini).`; }
+        if (j.kind === 'fair') {
+          const f = j.factor;
+          return `<b class="ok">UJI ADIL · ${esc(f.label)}.</b> Hanya ${esc(f.label.toLowerCase())} yang berbeda: keluhan ${ra.days} → ${rb.days} hari, transit ${ra.transit} → ${rb.transit} jam. Selisih ${delta} hari dapat dikaitkan dengan ${esc(f.label.toLowerCase())} (di dalam model ini).`;
+        }
         return `<b class="warn">TERPAUT.</b> ${j.diff.map((f) => esc(f.label)).join(' dan ')} berbeda sekaligus. Selisih ${delta} hari tidak bisa dikaitkan dengan satu faktor. Samakan faktor lain, lalu ubah tepat satu.`;
       }
 
@@ -418,24 +567,45 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         bodyEl.querySelectorAll('button, input').forEach((b) => { b.disabled = true; });
         const ra = result(A); const rb = result(Bc);
         readout.innerHTML = '⏳ Satu minggu berjalan di simulator… Perhatikan kecepatan isi usus besar dan tetes air yang diserap dindingnya.';
-        if (sim) await sim.run([A, Bc], [ra.transit, rb.transit], (ha, hb) => { clock.textContent = `⏱ A ${Math.round(ha)} jam · B ${Math.round(hb)} jam`; });
+        if (sim) await sim.run([A, Bc], [ra.transit, rb.transit], (ha, hb) => {
+          clock.textContent = `⏱ A ${Math.round(ha)} jam · B ${Math.round(hb)} jam`;
+        });
         if (!el.isConnected) return;
         clock.textContent = `⏱ A ${ra.transit} jam · B ${rb.transit} jam`;
         last = { ra, rb, j, rep };
         const by = alias(); const at = nowIso();
-        const entry = { A: pack(A), B: pack(Bc), kind: rep ? 'terpaut' : j.kind, factor: j.factor ? j.factor.id : null, da: ra.days, db: rb.days, by, at };
-        const note = taskKey === 'ulang' ? 'mengulang catatan harian di Simulator Usus Besar' : taskKey ? `menguji ${j.factor.label.toLowerCase()} secara adil` : '';
+        const entry = {
+          A: pack(A),
+          B: pack(Bc),
+          kind: rep ? 'terpaut' : j.kind,
+          factor: j.factor ? j.factor.id : null,
+          da: ra.days,
+          db: rb.days,
+          by,
+          at
+        };
+        const note = taskKey === 'ulang'
+            ? 'mengulang catatan harian di Simulator Usus Besar'
+            : taskKey ? `menguji ${j.factor.label.toLowerCase()} secara adil` : '';
         save((k) => {
           if (k.runs.length < 40) k.runs.push(entry);
           if (taskKey === 'ulang') k.ulang = { by, at };
-          if (taskKey && taskKey !== 'ulang') k.fair[taskKey] = { days: Math.abs(ra.days - rb.days), transit: Math.abs(ra.transit - rb.transit), by, at };
+          if (taskKey && taskKey !== 'ulang') k.fair[taskKey] = {
+            days: Math.abs(ra.days - rb.days),
+            transit: Math.abs(ra.transit - rb.transit),
+            by,
+            at
+          };
           if (!rep && j.kind !== 'fair') k.mistakes = (k.mistakes || 0) + 1;
         }, note ? `${note}${g.takeover ? ' (mengambil alih)' : ''}` : undefined);
         readout.innerHTML = verdictText(last);
         if (!rep && j.kind !== 'fair') nara('shake');
         busy = false;
         render(true);
-        if (ready() && !ks().done) say('Buku Uji lengkap! Sekarang tarik kesimpulan regu: apa arti hasil uji adil ini?', 'celebrate');
+        if (ready() && !ks().done) say(
+          'Buku Uji lengkap! Sekarang tarik kesimpulan regu: apa arti hasil uji adil ini?',
+          'celebrate'
+        );
       }
 
       function conclude(e) {
@@ -449,11 +619,16 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
           save((k) => { k.mistakes = (k.mistakes || 0) + 1; });
           nara('shake');
           shake(el.querySelector('.cl-conclude'));
-          readout.innerHTML = `<b class="warn">Belum tepat.</b> ${esc((C.conclusion.wrong || {})[pick.value] || 'Baca lagi Buku Uji regu.')}`;
+          readout.innerHTML = `<b class="warn">Belum tepat.</b> ${esc((C.conclusion.wrong || {})[pick.value]
+              || 'Baca lagi Buku Uji regu.')}`;
           return;
         }
         const already = Boolean(game.activityState(it.pos).stations.kolon);
-        save((k, a) => { k.stars = starsFor(k.mistakes || 0); k.done = true; a.stations.kolon = true; }, `menyimpulkan uji adil Simulator Usus Besar${g.takeover ? ' (mengambil alih)' : ''}`);
+        save((k, a) => {
+          k.stars = starsFor(k.mistakes || 0);
+          k.done = true;
+          a.stations.kolon = true;
+        }, `menyimpulkan uji adil Simulator Usus Besar${g.takeover ? ' (mengambil alih)' : ''}`);
         readout.innerHTML = '<b class="ok">✓ Tepat!</b> Uji adil memisahkan faktor yang terpaut, dan kesimpulannya tetap menyebut batasnya.';
         if (sim) sim.celebrate();
         if (!already) onDone(it, ks().stars, 'kolon');
@@ -485,7 +660,10 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
     const ts = () => game.activityState(it.pos).siaran || null;
     if (!ts() || !Array.isArray(ts().deck) || !ts().deck.length) {
       const per = Math.max(1, Math.floor(S.deal / LK.length));
-      const deck = shuffle(LK.flatMap((lens) => shuffle(S.cards.map((c, i) => [c, i]).filter(([c]) => c.lens === lens)).slice(0, per).map(([, i]) => i)));
+      const deck = shuffle(LK.flatMap((lens) => shuffle(S.cards.map((c, i) => [
+        c,
+        i
+      ]).filter(([c]) => c.lens === lens)).slice(0, per).map(([, i]) => i)));
       game.updateActivity(it.pos, (a) => { a.siaran = { deck, done: [], wrong: 0, streak: 0 }; });
     }
     const gateOf = (k) => (TEAM() ? TEAM().check(it.pos, 'card', null, k) : { ok: true });
@@ -509,7 +687,12 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         <div class="ms-tower" aria-hidden="true"><i class="ms-mast"></i><i class="ms-beacon"></i><i class="ms-wave w1"></i><i class="ms-wave w2"></i><i class="ms-wave w3"></i><b class="ms-onair">ON AIR</b></div>
         <div class="ms-desk"><article class="ms-card" tabindex="-1"></article></div>
       </div>
-      <div class="ms-lenses" role="group" aria-label="Lensa batas bukti">${LK.map((k, i) => `<button type="button" class="ms-lens ${k}" data-lens="${k}"><span class="ms-lens-ico" aria-hidden="true">${L[k].icon}</span><b>${esc(L[k].label)}</b><small>${esc(L[k].hint)}</small><kbd>${i + 1}</kbd></button>`).join('')}</div>
+      <div class="ms-lenses" role="group" aria-label="Lensa batas bukti">${LK.map(
+        (
+          k,
+          i
+        ) => `<button type="button" class="ms-lens ${k}" data-lens="${k}"><span class="ms-lens-ico" aria-hidden="true">${L[k].icon}</span><b>${esc(L[k].label)}</b><small>${esc(L[k].hint)}</small><kbd>${i + 1}</kbd></button>`
+      ).join('')}</div>
       <p class="sg-wait" aria-live="polite"></p>
       <div class="holo-feedback ms-feedback" role="status" aria-live="polite">Gunakan tombol lensa atau tombol angka 1–4.</div>`, (el) => {
       el.classList.add('holo-wide');
@@ -519,9 +702,13 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
       const allDone = () => ts().done.length >= ts().deck.length;
       const hud = () => {
         el.querySelector('.ms-progress').innerHTML = `${sharedTeam() ? 'Diperiksa regu' : 'Diperiksa'} <b>${ts().done.length}/${ts().deck.length}</b> · salah lensa ${ts().wrong || 0}`;
-        el.querySelector('.ms-streak').innerHTML = streak >= 2 ? `<b class="sg-combo">🔥 Combo ×${streak}</b>` : `Streak ${streak}`;
+        el.querySelector('.ms-streak').innerHTML = streak >= 2
+            ? `<b class="sg-combo">🔥 Combo ×${streak}</b>`
+            : `Streak ${streak}`;
         const w = waiting();
-        el.querySelector('.sg-wait').textContent = w.length ? `⏳ ${w.length} berita dipegang anggota lain: ${[...new Set(w.map(ownerOf))].join(', ')}. Ajak mereka memeriksa!` : '';
+        el.querySelector('.sg-wait').textContent = w.length ? `⏳ ${w.length} berita dipegang anggota lain: ${[
+          ...new Set(w.map(ownerOf))
+        ].join(', ')}. Ajak mereka memeriksa!` : '';
       };
       function showCard() {
         hud();
@@ -536,7 +723,9 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         current = q[0];
         const c = S.cards[ts().deck[current]];
         card.className = 'ms-card enter';
-        card.innerHTML = `<span class="ms-tag">BERITA MASUK ${current + 1}/${ts().deck.length}</span><p>“${esc(c.text)}”</p>${ownerOf(current) ? `<small class="sg-owner">${esc(ownerOf(current))}</small>` : ''}`;
+        card.innerHTML = `<span class="ms-tag">BERITA MASUK ${current + 1}/${ts().deck.length}</span><p>“${esc(c.text)}”</p>${ownerOf(current)
+            ? `<small class="sg-owner">${esc(ownerOf(current))}</small>`
+            : ''}`;
       }
       function finish() {
         if (finished) return;
@@ -545,15 +734,26 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         const s = ts();
         const stars = starsFor(s.wrong || 0);
         const already = Boolean(game.activityState(it.pos).stations.siaran);
-        if (!already) game.updateActivity(it.pos, (a) => { if (a.siaran) a.siaran.stars = stars; a.stations.siaran = true; }, 'menuntaskan Menara Siaran');
+        if (!already) game.updateActivity(it.pos, (a) => {
+          if (a.siaran) a.siaran.stars = stars;
+          a.stations.siaran = true;
+        }, 'menuntaskan Menara Siaran');
         el.querySelector('.ms-studio').innerHTML = `<div class="sg-result"><p class="lab-stars">${starText(stars)}</p><p><b>Semua berita diperiksa!</b> Salah lensa: ${s.wrong || 0} · streak terbaik: ${s.streak || 0}</p></div>`;
         el.querySelector('.ms-lenses').hidden = true;
         el.querySelector('.sg-wait').textContent = '';
         fb.innerHTML = '<b class="ok">✓ Kunci menara:</b> sebelum menyiarkan "A menyebabkan B", periksa apakah faktor lain ikut berubah, apakah buktinya cukup banyak dan lama, dan apakah itu hasil uji atau hanya hubungan. Kesimpulan yang jujur menyebut batas buktinya.';
-        fb.insertAdjacentHTML('afterend', `<div class="holo-duo"><button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut ↗</button>${sharedTeam() ? '' : '<button type="button" class="button button-secondary" data-act="again">Main lagi ↺</button>'}</div>`);
+        fb.insertAdjacentHTML(
+          'afterend',
+          `<div class="holo-duo"><button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut ↗</button>${sharedTeam()
+              ? ''
+              : '<button type="button" class="button button-secondary" data-act="again">Main lagi ↺</button>'}</div>`
+        );
         close(el);
         const again = el.querySelector('[data-act="again"]');
-        if (again) again.addEventListener('click', () => { game.updateActivity(it.pos, (a) => { a.siaran = null; }); openTower(it); });
+        if (again) again.addEventListener('click', () => {
+          game.updateActivity(it.pos, (a) => { a.siaran = null; });
+          openTower(it);
+        });
         el.querySelector('[data-act="close"]').focus();
         document.removeEventListener('keydown', onKey);
         if (!already) onDone(it, stars, 'siaran');
@@ -568,13 +768,23 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
         if (c.lens === lens) {
           streak += 1;
           const air = lens === 'adil';
-          card.insertAdjacentHTML('beforeend', `<span class="ms-stamp ${air ? 'air' : 'hold'}">${air ? '📡 MENGUDARA' : `✋ DITAHAN · ${esc(L[lens].label.toUpperCase())}`}</span>`);
+          card.insertAdjacentHTML(
+            'beforeend',
+            `<span class="ms-stamp ${air ? 'air' : 'hold'}">${air
+                ? '📡 MENGUDARA'
+                : `✋ DITAHAN · ${esc(L[lens].label.toUpperCase())}`}</span>`
+          );
           card.classList.add(air ? 'onair' : 'held');
           if (air) { tower.classList.remove('live'); void tower.offsetWidth; tower.classList.add('live'); }
           btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit');
-          fb.innerHTML = `<b class="ok">✓ ${esc(L[lens].label)}.</b> ${esc(c.why)}${c.fix ? `<span class="ms-fix"><b>Siaran jujur:</b> “${esc(c.fix)}”</span>` : ''}`;
+          fb.innerHTML = `<b class="ok">✓ ${esc(L[lens].label)}.</b> ${esc(c.why)}${c.fix
+              ? `<span class="ms-fix"><b>Siaran jujur:</b> “${esc(c.fix)}”</span>`
+              : ''}`;
           // Rekor beruntun disimpan sebagai `streak`, bukan `best`: rpg-data.js membaca `best` sebagai bintang.
-          game.updateActivity(it.pos, (a) => { if (!a.siaran.done.includes(k)) a.siaran.done.push(k); a.siaran.streak = Math.max(a.siaran.streak || 0, streak); }, `memeriksa berita dengan lensa ${L[lens].label}${g.takeover ? ' (mengambil alih)' : ''}`);
+          game.updateActivity(it.pos, (a) => {
+            if (!a.siaran.done.includes(k)) a.siaran.done.push(k);
+            a.siaran.streak = Math.max(a.siaran.streak || 0, streak);
+          }, `memeriksa berita dengan lensa ${L[lens].label}${g.takeover ? ' (mengambil alih)' : ''}`);
           skip = skip.filter((x) => x !== k);
           setTimeout(() => { busy = false; if (el.isConnected) showCard(); }, reduced() ? 60 : 1100);
         } else {
@@ -617,7 +827,10 @@ function createColonScene(canvas, C) {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   } catch {
-    canvas.replaceWith(Object.assign(document.createElement('p'), { className: 'holo-note', textContent: 'Tampilan 3D tidak tersedia di perangkat ini. Uji adil tetap bisa dijalankan dengan tombol di bawah.' }));
+    canvas.replaceWith(Object.assign(document.createElement('p'), {
+      className: 'holo-note',
+      textContent: 'Tampilan 3D tidak tersedia di perangkat ini. Uji adil tetap bisa dijalankan dengan tombol di bawah.'
+    }));
     return null;
   }
   const slow = reduced() ? 0.25 : 1;
@@ -672,14 +885,39 @@ function createColonScene(canvas, C) {
       }
     }
     geo.computeVertexNormals();
-    const wall = new THREE.Mesh(geo, mat('#f3a59c', { transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, roughness: 0.3, emissive: '#000000' }));
+    const wall = new THREE.Mesh(geo, mat('#f3a59c', {
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      roughness: 0.3,
+      emissive: '#000000'
+    }));
     wall.renderOrder = 2;
     g.add(wall);
-    const tube = (pts, r, color) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))); const mesh = new THREE.Mesh(new THREE.TubeGeometry(c, 24, r, 8, false), mat(color)); g.add(mesh); return mesh; };
-    tube([[-0.5, -0.5, 0.4], [-0.95, -0.95, 0.32], [-1.38, -1.12, 0.12]], 0.13, '#f7c1b8'); // ujung usus halus masuk ke sekum
+    const tube = (pts, r, color) => {
+      const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(c, 24, r, 8, false), mat(color));
+      g.add(mesh);
+      return mesh;
+    };
+    tube([
+      [-0.5, -0.5, 0.4],
+      [-0.95, -0.95, 0.32],
+      [-1.38, -1.12, 0.12]
+    ], 0.13, '#f7c1b8'); // ujung usus halus masuk ke sekum
     tube([[-1.55, -1.5, 0.05], [-1.5, -1.8, 0.1], [-1.38, -1.95, 0.12]], 0.06, '#f3a59c'); // umbai cacing
     // Gelombang peristaltik: cincin yang merambat di sepanjang usus.
-    const rings = Array.from({ length: 5 }, () => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 8, 28), mat('#ff9f43', { emissive: '#ff8a1f', emissiveIntensity: 0.7, transparent: true, opacity: 0.8 })); g.add(r); return r; });
+    const rings = Array.from({ length: 5 }, () => {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 8, 28), mat('#ff9f43', {
+        emissive: '#ff8a1f',
+        emissiveIntensity: 0.7,
+        transparent: true,
+        opacity: 0.8
+      }));
+      g.add(r);
+      return r;
+    });
     // Isi usus besar: gumpalan feses; serpih hijau = serat.
     const fleckGeo = new THREE.BoxGeometry(0.12, 0.025, 0.025);
     const boluses = Array.from({ length: N }, () => {
@@ -699,7 +937,12 @@ function createColonScene(canvas, C) {
     });
     // Tetes air yang diserap kembali oleh dinding usus besar.
     const drops = Array.from({ length: 36 }, () => {
-      const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat('#3aa0ff', { emissive: '#3aa0ff', emissiveIntensity: 0.5, transparent: true, opacity: 0 }));
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat('#3aa0ff', {
+        emissive: '#3aa0ff',
+        emissiveIntensity: 0.5,
+        transparent: true,
+        opacity: 0
+      }));
       d.visible = false;
       g.add(d);
       return { m: d, t: 0, life: 0.9, v: new THREE.Vector3() };
@@ -737,7 +980,15 @@ function createColonScene(canvas, C) {
   let pending = null;
   function run(cfgs, transits, onTick) {
     cfgs.forEach((c, i) => setConfig(i, c));
-    lanes.forEach((L, i) => { L.run = { t: 0, dur: Math.max(2.4, (transits[i] / C.base.transit) * 7) * slow, hours: transits[i], now: 0, finished: false }; });
+    lanes.forEach((L, i) => {
+      L.run = {
+        t: 0,
+        dur: Math.max(2.4, (transits[i] / C.base.transit) * 7) * slow,
+        hours: transits[i],
+        now: 0,
+        finished: false
+      };
+    });
     return new Promise((done) => { pending = { onTick, done }; });
   }
   let glow = 0;
@@ -745,7 +996,10 @@ function createColonScene(canvas, C) {
 
   // ---------- Interaksi: seret untuk memutar ----------
   let drag = null; let yaw = 0; let pitch = 0;
-  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, y: e.clientY, yaw, pitch };
+    canvas.setPointerCapture(e.pointerId);
+  });
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return;
     yaw = Math.max(-0.7, Math.min(0.7, drag.yaw + (e.clientX - drag.x) * 0.008));
@@ -760,7 +1014,10 @@ function createColonScene(canvas, C) {
     const real = Math.max(0, Math.min(0.25, (now - last) / 1000)); last = now;
     const dt = Math.min(0.05, real);
     const w = canvas.clientWidth; const h = canvas.clientHeight;
-    if (w && h && (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio()))) {
+    if (w
+        && h
+        && (canvas.width !== Math.floor(w * renderer.getPixelRatio())
+            || canvas.height !== Math.floor(h * renderer.getPixelRatio()))) {
       renderer.setSize(w, h, false);
       camera.aspect = w / Math.max(1, h);
       const half = Math.tan((camera.fov * Math.PI) / 360);
@@ -797,12 +1054,19 @@ function createColonScene(canvas, C) {
           const before = b.water;
           const water = waterAt(L, inside * L.run.hours);
           place(L, b, u, water);
-          if (u > 0 && u < 1 && before - water > 0 && Math.random() < (before - water) * 60) spawnDrop(L, b.g.position, u);
+          if (u > 0 && u < 1 && before - water > 0 && Math.random() < (before - water) * 60) spawnDrop(
+            L,
+            b.g.position,
+            u
+          );
         });
         L.run.now = p * L.run.hours;
         if (p >= 1) L.run.finished = true;
       } else if (!L.run) {
-        L.boluses.forEach((b, k) => { b.g.rotation.y += dt * 0.5; if (!reduced()) b.g.position.y += Math.sin(t * 2 + k) * 0.0008; });
+        L.boluses.forEach((b, k) => {
+          b.g.rotation.y += dt * 0.5;
+          if (!reduced()) b.g.position.y += Math.sin(t * 2 + k) * 0.0008;
+        });
       }
       L.drops.forEach((d) => {
         if (!d.m.visible) return;

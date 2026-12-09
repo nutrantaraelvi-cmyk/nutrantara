@@ -4,7 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#86d4f7" />
-    <meta name="description" content="NUTRANTARA — Misi Pangan Nusantara. Game investigasi pangan untuk Biologi SMA kelas XI." />
+    <meta name="description"
+        content="NUTRANTARA — Misi Pangan Nusantara. Game investigasi pangan untuk Biologi SMA kelas XI." />
     <title>Main — NUTRANTARA</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="styles.css" />
@@ -34,6 +35,25 @@
     <script type="module" src="world3d.js"></script>
     <script type="module" src="app.js"></script>
     <script type="module" src="shop.js"></script>
+    <!-- Semua impor modul diminta sekaligus, bukan berantai 3–4 putaran jaringan. -->
+    <link rel="modulepreload" href="vendor/three/three.module.min.js" />
+    <link rel="modulepreload" href="characters.js" />
+    <link rel="modulepreload" href="fx.js" />
+    <link rel="modulepreload" href="quest.js" />
+    <link rel="modulepreload" href="region.js" />
+    <link rel="modulepreload" href="terrain.js" />
+    <link rel="modulepreload" href="fashion.js" />
+    <link rel="modulepreload" href="boss3d.js" />
+    <link rel="modulepreload" href="kampung3d.js" />
+    <link rel="modulepreload" href="culture.js" />
+    <link rel="modulepreload" href="lab.js" />
+    <link rel="modulepreload" href="absorb.js" />
+    <link rel="modulepreload" href="causal.js" />
+    <link rel="modulepreload" href="claims.js" />
+    <link rel="modulepreload" href="archive.js" />
+    <link rel="modulepreload" href="landmarks.js" />
+    <link rel="modulepreload" href="weather.js" />
+    <link rel="modulepreload" href="sky.js" />
   </head>
   <body class="app" data-phase="boot">
     <div class="phase phase-tujuan phase-auth" id="phase-tujuan" hidden>
@@ -86,31 +106,50 @@
         <a class="wordmark" href="index.html" aria-label="Kembali ke beranda NUTRANTARA"><span class="wordmark-mark" aria-hidden="true">N</span><span><strong>NUTRANTARA</strong><small>MISI PANGAN NUSANTARA</small></span></a>
         <div class="auth-tabs" role="tablist" aria-label="Masuk atau daftar">
           <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="form-login">Masuk</button>
-          <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="form-register" tabindex="-1">Daftar akun</button>
+          <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="form-register"
+              tabindex="-1">Daftar akun</button>
         </div>
         <form id="form-login" class="auth-form" role="tabpanel" aria-labelledby="tab-login" novalidate>
           <h1>Selamat datang kembali, <em>penjelajah.</em></h1>
           <label for="login-user">Nama pengguna</label>
           <input id="login-user" class="text-input" autocomplete="username" maxlength="20" required />
           <label for="login-pass">Kata sandi</label>
-          <div class="pass-row"><input id="login-pass" class="text-input" type="password" autocomplete="current-password" maxlength="72" required /><button type="button" class="pass-toggle" data-toggle="login-pass" aria-label="Tampilkan kata sandi">👁</button></div>
+          <div class="pass-row"><input id="login-pass" class="text-input" type="password"
+              autocomplete="current-password" maxlength="72" required /><button type="button" class="pass-toggle"
+              data-toggle="login-pass" aria-label="Tampilkan kata sandi">👁</button></div>
           <p class="auth-error" role="alert" hidden></p>
           <button class="button button-primary full-width" type="submit">Masuk ↗</button>
           <p class="auth-hint">Lupa kata sandi? Minta guru mengatur ulang dari panel guru.</p>
+          <div class="auth-google" hidden><span class="auth-or">atau</span><a class="button button-google full-width" href="/api/auth/google"><b aria-hidden="true">G</b> Masuk dengan Google</a></div>
         </form>
         <form id="form-register" class="auth-form" role="tabpanel" aria-labelledby="tab-register" hidden novalidate>
           <h1>Buat akun <em>penjelajah.</em></h1>
           <label for="reg-user">Nama pengguna <span>(3–20 karakter, jangan nama lengkap)</span></label>
-          <input id="reg-user" class="text-input" autocomplete="username" maxlength="20" placeholder="Contoh: penjelajah07" required />
+          <input id="reg-user" class="text-input" autocomplete="username" maxlength="20"
+              placeholder="Contoh: penjelajah07" required />
           <label for="reg-pass">Kata sandi <span>(minimal 6 karakter)</span></label>
-          <div class="pass-row"><input id="reg-pass" class="text-input" type="password" autocomplete="new-password" maxlength="72" required /><button type="button" class="pass-toggle" data-toggle="reg-pass" aria-label="Tampilkan kata sandi">👁</button></div>
+          <div class="pass-row"><input id="reg-pass" class="text-input" type="password" autocomplete="new-password"
+              maxlength="72"
+              required /><button type="button" class="pass-toggle" data-toggle="reg-pass" aria-label="Tampilkan kata sandi">👁</button></div>
           <label for="reg-pass2">Ulangi kata sandi</label>
-          <input id="reg-pass2" class="text-input" type="password" autocomplete="new-password" maxlength="72" required />
+          <input id="reg-pass2" class="text-input" type="password" autocomplete="new-password" maxlength="72"
+              required />
           <div id="reg-code-wrap" hidden><label for="reg-code">Kode kelas <span>(dari guru)</span></label><input id="reg-code" class="text-input" maxlength="24" autocomplete="off" /></div>
           <fieldset class="color-pick"><legend>Warna rompi &amp; syal</legend><div id="reg-colors"></div></fieldset>
           <p class="auth-error" role="alert" hidden></p>
           <button class="button button-primary full-width" type="submit">Daftar &amp; mulai ↗</button>
           <p class="auth-hint">Tanpa email. Data kelas disimpan di server sekolah/guru.</p>
+          <div class="auth-google" hidden><span class="auth-or">atau</span><a class="button button-google full-width" href="/api/auth/google"><b aria-hidden="true">G</b> Daftar dengan Google</a></div>
+        </form>
+        <form id="form-google" class="auth-form" hidden novalidate>
+          <h1>Satu langkah lagi, <em>penjelajah.</em></h1>
+          <p class="auth-hint">Akun Google <b id="g-email"></b> sudah terverifikasi. Masukkan kode kelas dari guru (sekali saja). Nama pengguna diambil dari email dan boleh diganti.</p>
+          <label for="g-user">Nama pengguna <span>(3–20 karakter, jangan nama lengkap)</span></label>
+          <input id="g-user" class="text-input" autocomplete="off" maxlength="20" placeholder="Contoh: penjelajah07" required />
+          <div id="g-code-wrap" hidden><label for="g-code">Kode kelas <span>(dari guru)</span></label><input id="g-code" class="text-input" maxlength="24" autocomplete="off" /></div>
+          <p class="auth-error" role="alert" hidden></p>
+          <button class="button button-primary full-width" type="submit">Daftar &amp; mulai ↗</button>
+          <p class="auth-hint">Berikutnya cukup tekan “Masuk dengan Google”. Guru dapat melihat email Google akunmu.</p>
         </form>
         <div class="auth-offline" id="auth-offline" hidden>
           <p><b>Server kelas tidak tersedia.</b> Kamu tetap bisa bermain sendiri; progres tersimpan di browser ini.</p>
@@ -123,7 +162,8 @@
       <div class="load-islands" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="load-nara" aria-hidden="true"><div class="load-nara-body"><i></i><i></i></div><div class="load-nara-leaf"></div><div class="load-nara-ring"></div></div>
       <p class="load-step" id="load-step" role="status" aria-live="polite">Menyiapkan ekspedisi…</p>
-      <div class="load-bar" role="progressbar" aria-label="Memuat" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="load-fill"></i></div>
+      <div class="load-bar" role="progressbar" aria-label="Memuat" aria-valuemin="0" aria-valuemax="100"
+          aria-valuenow="0"><i id="load-fill"></i></div>
       <p class="load-tip" id="load-tip"></p>
     </div>
 
@@ -132,6 +172,7 @@
       <header class="lobby-top">
         <div class="wordmark"><span class="wordmark-mark" aria-hidden="true">N</span><span><strong>NUTRANTARA</strong><small>LOBI EKSPEDISI</small></span></div>
         <div class="lobby-conn" id="lobby-conn">—</div>
+        <button type="button" class="button button-secondary" id="lobby-google" hidden>Tautkan Google</button>
         <button type="button" class="button button-secondary" id="lobby-logout">Keluar</button>
       </header>
       <section class="lobby-profile" aria-label="Profil penjelajah">
@@ -152,7 +193,9 @@
             <button type="button" class="button button-primary party-create" id="party-create">Bentuk regu baru</button>
             <form class="party-join" id="party-join" autocomplete="off">
               <label for="party-code">Punya kode dari teman?</label>
-              <div><input class="text-input" id="party-code" maxlength="7" placeholder="mis. K7RM2Q" inputmode="text" autocapitalize="characters" spellcheck="false" /><button type="submit" class="button button-secondary">Gabung</button></div>
+              <div><input class="text-input" id="party-code" maxlength="7" placeholder="mis. K7RM2Q" inputmode="text"
+                  autocapitalize="characters"
+                  spellcheck="false" /><button type="submit" class="button button-secondary">Gabung</button></div>
             </form>
           </div>
           <div id="party-in" hidden>
@@ -166,18 +209,20 @@
         </section>
         <p class="lobby-kicker">TEMAN KELAS DARING <b id="lobby-count">0</b></p>
         <ul class="lobby-friends" id="lobby-friends"></ul>
+      </section>
+      <nav class="lobby-dock" aria-label="Menu lobi">
+        <button type="button" class="lobby-btn" data-go="passport"><i aria-hidden="true">📘</i><span>Paspor</span></button>
+        <button type="button" class="lobby-btn" data-go="pjbl"><i aria-hidden="true">📋</i><span>PjBL</span></button>
+        <button type="button" class="lobby-btn" data-go="prestasi"><i aria-hidden="true">🏅</i><span>Prestasi</span></button>
+        <button type="button" class="lobby-btn" data-go="report"><i aria-hidden="true">📊</i><span>Rapor</span></button>
+        <button type="button" class="lobby-btn" data-go="leaderboard"><i aria-hidden="true">🏆</i><span>Peringkat</span></button>
+        <button type="button" class="lobby-btn" data-go="shop"><i aria-hidden="true">👘</i><span>Butik</span></button>
+      </nav>
+      <section class="lobby-go" aria-label="Mulai ekspedisi">
         <p class="lobby-kicker">MISI BERIKUTNYA</p>
         <div class="lobby-next" id="lobby-next"></div>
-      </section>
-      <nav class="lobby-actions" aria-label="Menu lobi">
-        <button type="button" class="lobby-btn" data-go="passport">Paspor</button>
         <button type="button" class="lobby-play" id="lobby-play"><span>MAIN</span><small>Pilih map &amp; terjun</small></button>
-        <button type="button" class="lobby-btn" data-go="pjbl">PjBL</button>
-        <button type="button" class="lobby-btn" data-go="prestasi">Prestasi</button>
-        <button type="button" class="lobby-btn" data-go="report">Rapor</button>
-        <button type="button" class="lobby-btn" data-go="leaderboard">Peringkat</button>
-        <button type="button" class="lobby-btn" data-go="shop">Butik</button>
-      </nav>
+      </section>
     </div>
 
     <div class="shell">
@@ -205,13 +250,17 @@
           <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> PULAU EKSPEDISI</div><h1 id="world-title">Dunia <em>bersama.</em></h1></div><div class="world-mode" id="world-mode">MODE SATU PEMAIN</div></div>
           <div class="world-layout">
             <div class="world-stage">
-              <canvas id="world-canvas" tabindex="0" aria-label="Pulau ekspedisi. Gunakan W A S D atau tombol panah untuk berjalan, E untuk berinteraksi. Klik atau sentuh untuk berjalan ke titik tertentu." aria-describedby="world-prompt"></canvas>
+              <canvas id="world-canvas" tabindex="0"
+                  aria-label="Pulau ekspedisi. Gunakan W A S D atau tombol panah untuk berjalan, E untuk berinteraksi. Klik atau sentuh untuk berjalan ke titik tertentu."
+                  aria-describedby="world-prompt"></canvas>
               <div class="world-hud"><p id="world-prompt" role="status" aria-live="polite">Jelajahi pulau. Dekati portal pos atau Nara, lalu tekan E.</p><button type="button" class="button button-primary" id="world-action" hidden>Masuk</button></div>
               <p class="field-hint world-keys"><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> berjalan · <kbd>E</kbd> berinteraksi · klik/sentuh untuk berjalan · lebih nyaman dengan papan ketik? Gunakan <button type="button" class="link-button" data-screen="map">Peta</button>.</p>
             </div>
             <aside class="world-side">
               <section class="world-card" aria-labelledby="roster-title"><div class="panel-heading"><span id="roster-title">PENJELAJAH DI PULAU</span><span class="panel-id" id="world-roster-count">1</span></div><ul class="world-roster" id="world-roster"></ul></section>
-              <section class="world-card chat-card" aria-labelledby="chat-title"><div class="panel-heading"><span id="chat-title">OBROLAN TIM</span></div><ol class="chat-log" id="chat-log" aria-live="polite" aria-label="Pesan obrolan"></ol><form id="chat-form" class="chat-form"><label for="chat-input" class="sr-only">Tulis pesan</label><input id="chat-input" class="text-input" maxlength="200" autocomplete="off" placeholder="Tulis pesan…" /><button class="button button-secondary" type="submit">Kirim</button></form><p class="field-hint" id="chat-state"></p></section>
+              <section class="world-card chat-card" aria-labelledby="chat-title"><div class="panel-heading"><span id="chat-title">OBROLAN TIM</span></div><ol class="chat-log" id="chat-log" aria-live="polite" aria-label="Pesan obrolan"></ol><form id="chat-form" class="chat-form"><label for="chat-input" class="sr-only">Tulis pesan</label><input
+                  id="chat-input" class="text-input" maxlength="200" autocomplete="off"
+                  placeholder="Tulis pesan…" /><button class="button button-secondary" type="submit">Kirim</button></form><p class="field-hint" id="chat-state"></p></section>
             </aside>
           </div>
         </section>
@@ -221,7 +270,9 @@
           <div class="map-layout">
             <div class="map-board map-art" id="map-art">
               <div class="map-stage" id="map-stage">
-                <picture><source media="(max-width: 900px)" srcset="assets/peta-nusantara-960.webp" /><img class="map-image" src="assets/peta-nusantara.webp" alt="" width="1672" height="941" decoding="async" /></picture>
+                <picture><source media="(max-width: 900px)" srcset="assets/peta-nusantara-960.webp" /><img
+                    class="map-image" src="assets/peta-nusantara.webp" alt="" width="1672" height="941"
+                    decoding="async" loading="lazy" /></picture>
                 <div class="map-falls" aria-hidden="true"><i style="--x:17.6%;--y:23%;--h:9%"></i><i style="--x:8.4%;--y:53%;--h:12%"></i><i style="--x:21.6%;--y:66%;--h:11%"></i><i style="--x:58.4%;--y:19%;--h:10%"></i><i style="--x:82.8%;--y:33%;--h:9%"></i><i style="--x:64.6%;--y:89%;--h:10%"></i><i style="--x:84.4%;--y:92%;--h:8%"></i></div>
                 <svg class="map-route" viewBox="0 0 1672 941" aria-hidden="true">
                   <path class="route-seg" data-seg="1" d="M373 238 C392 300 372 385 252 458" />
@@ -229,7 +280,8 @@
                   <path class="route-seg" data-seg="3" d="M1166 254 C1262 248 1380 298 1468 318" />
                   <path class="route-seg" data-seg="4" d="M1500 348 C1470 402 1500 452 1442 524" />
                   <path class="route-seg" data-seg="5" d="M1434 592 C1420 670 1350 748 1266 784" />
-                  <circle class="route-traveler" r="11"><animateMotion id="map-traveler-motion" dur="4s" repeatCount="indefinite" path="M373 238 C392 300 372 385 252 458" /></circle>
+                  <circle class="route-traveler" r="11"><animateMotion id="map-traveler-motion" dur="4s"
+                      repeatCount="indefinite" path="M373 238 C392 300 372 385 252 458" /></circle>
                 </svg>
                 <div class="map-spot" id="map-spot" aria-hidden="true"></div>
                 <div class="map-locks" id="map-locks" aria-hidden="true"></div>
@@ -381,7 +433,8 @@
           <button class="back-button passport-back" data-screen="world">← <span>Kembali ke dunia</span></button>
         </section>
       </main>
-      <footer class="site-footer"><span>© NUTRANTARA <b>·</b> MATERI UJI KELAS</span><span>VERSI PROTOTIPE <span id="app-version"></span> <b>·</b> MULTIPEMAIN KELAS</span></footer>
+      <footer class="site-footer"><span>© NUTRANTARA <b>·</b> MATERI UJI KELAS</span><span>VERSI PROTOTIPE <span id="app-version"></span>
+      <b>·</b> MULTIPEMAIN KELAS</span></footer>
     </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <dialog class="travel-dialog" id="travel-dialog" aria-labelledby="travel-title" aria-describedby="travel-desc">

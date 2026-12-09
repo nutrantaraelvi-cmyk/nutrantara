@@ -22,7 +22,10 @@ export function createBoss() {
   const puffs = [];
   for (let i = 0; i < 9; i += 1) {
     const a = (i / 9) * Math.PI * 2;
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.9 + (i % 3) * 0.25, 14, 10), toon(i % 2 ? '#9b85e6' : '#6a4fc4'));
+    const puff = new THREE.Mesh(
+      new THREE.SphereGeometry(0.9 + (i % 3) * 0.25, 14, 10),
+      toon(i % 2 ? '#9b85e6' : '#6a4fc4')
+    );
     puff.position.set(Math.cos(a) * 2.3, 1.4 + (i % 3) * 0.5, Math.sin(a) * 2.1);
     puff.userData.a = a;
     rig.add(puff);
@@ -44,7 +47,9 @@ export function createBoss() {
     return { eye, pupil };
   });
   // Corong pengeras suara sebagai mulut
-  const horn = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.5, 18, 1, true), toon('#f5b72b', { side: THREE.DoubleSide }));
+  const horn = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.5, 18, 1, true), toon('#f5b72b', {
+    side: THREE.DoubleSide
+  }));
   horn.rotation.x = -Math.PI / 2;
   horn.position.set(0, 2.7, 2.55);
   rig.add(horn);
@@ -74,10 +79,20 @@ export function createBoss() {
     g.add(b);
     return b;
   });
-  const name = createLabel('⚔ RAKSASA HOAKS GIZI', { color: '#ffd166', bg: 'rgba(40,20,70,.9)', size: 30, scale: 0.016 });
+  const name = createLabel('⚔ RAKSASA HOAKS GIZI', {
+    color: '#ffd166',
+    bg: 'rgba(40,20,70,.9)',
+    size: 30,
+    scale: 0.016
+  });
   name.position.y = 7.6;
   rig.add(name);
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(2.8, 32), new THREE.MeshBasicMaterial({ color: '#2c1f4d', transparent: true, opacity: 0.25, depthWrite: false }));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(2.8, 32), new THREE.MeshBasicMaterial({
+    color: '#2c1f4d',
+    transparent: true,
+    opacity: 0.25,
+    depthWrite: false
+  }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.04;
   g.add(shadow);
@@ -91,7 +106,14 @@ export function createBoss() {
     update(dt, b, focus) {
       t += dt;
       const s = b ? b.state : 'idle';
-      if (s !== state.last) { state.last = s; gone = 0; rig.visible = true; rig.position.set(0, 0, 0); rig.scale.setScalar(1); boards.forEach((x) => { x.visible = true; }); }
+      if (s !== state.last) {
+        state.last = s;
+        gone = 0;
+        rig.visible = true;
+        rig.position.set(0, 0, 0);
+        rig.scale.setScalar(1);
+        boards.forEach((x) => { x.visible = true; });
+      }
       const hpK = b && b.maxHp ? Math.max(0.25, b.hp / b.maxHp) : 1;
       flash = Math.max(0, flash - dt * 3);
       squash = Math.max(0, squash - dt * 4);
@@ -114,7 +136,11 @@ export function createBoss() {
         rig.rotation.z = Math.sin(t * (1.3 + (1 - hpK) * 2)) * (0.04 + (1 - hpK) * 0.08);
         boards.forEach((x) => {
           const a = x.userData.a + t * 0.35;
-          x.position.set(Math.cos(a) * x.userData.r, x.userData.y + Math.sin(t * 2 + x.userData.a) * 0.3, Math.sin(a) * x.userData.r);
+          x.position.set(
+            Math.cos(a) * x.userData.r,
+            x.userData.y + Math.sin(t * 2 + x.userData.a) * 0.3,
+            Math.sin(a) * x.userData.r
+          );
         });
       }
       puffs.forEach((p, i) => { const k = 1 + Math.sin(t * 2 + i) * 0.08; p.scale.setScalar(k); });

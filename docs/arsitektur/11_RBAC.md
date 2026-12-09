@@ -12,7 +12,7 @@
 | Anggota regu | `p.team` menunjuk regu | `teamOf(p)`, `sameTeam(a, b)` |
 | Pembuat regu 👑 | Membuat regu (atau anggota tersisa pertama) | `team.leaderId`, tanpa hak tambahan |
 | Pemegang peran pos | Otomatis bergilir `(r + p − 1) mod n` | `NutraTeam.holder()` (klien) |
-| Guru | WS `admin-auth` + `NUTRANTARA_ADMIN_PIN` | `conn.role === 'admin'` |
+| Staf: Administrator / Guru / Pengamat (sejak 2.2) | WS `admin-auth` dengan akun staf (`db.staff`); PIN hanya selama belum ada akun, lalu untuk pemulihan | `conn.role === 'admin'` + `conn.staffRole`, hak per aksi di `ADMIN_PERMS` |
 | Operator | Akses Render / laptop guru | Di luar aplikasi |
 | Sistem | Proses server | `validateProgress`, `overlayTeam`, `refreshRpg`, aturan `*-core.js` |
 
@@ -60,6 +60,8 @@ Aturan emas: **klien hanya boleh menyembunyikan, server yang melarang.** Gerbang
 | Wardrobe, Kampung, PjBL pribadi | Siswa | Siswa, guru (detail/rekap) |
 | Obrolan | Kelas | Semua, guru (lengkap, termasuk yang dihapus dari tampilan) |
 | Pasangan alias ↔ nama asli | Guru, di luar server | Tidak pernah di server |
+
+> Sejak 2.2, kolom "Guru" di atas dipecah per peran staf; matriks lengkapnya ada di [16_AKUN_ADMIN.md](16_AKUN_ADMIN.md#163-matriks-hak-per-aksi). Usulan 1–3 di bawah sudah diterapkan di sana.
 
 ## 11.5 Celah dan usulan
 

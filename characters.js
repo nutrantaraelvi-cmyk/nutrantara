@@ -37,7 +37,12 @@ export function toon(color, { unique, ...opts } = {}) {
 export function colorFrom(value) {
   if (value instanceof THREE.Color) return value.clone();
   const m = /^hsl\(\s*([\d.]+)[\s,]+([\d.]+)%[\s,]+([\d.]+)%\s*\)$/i.exec(String(value).trim());
-  if (m) return new THREE.Color().setHSL(Number(m[1]) / 360, Number(m[2]) / 100, Number(m[3]) / 100, THREE.SRGBColorSpace);
+  if (m) return new THREE.Color().setHSL(
+    Number(m[1]) / 360,
+    Number(m[2]) / 100,
+    Number(m[3]) / 100,
+    THREE.SRGBColorSpace
+  );
   return new THREE.Color(value);
 }
 
@@ -91,7 +96,13 @@ export function createExplorer(color = PALETTE.cyan) {
   // Badan: kaus putih, celana, rompi warna pemain
   body.add(mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.2, 10), shorts, 0, 0.5, 0));
   body.add(mesh(new THREE.CylinderGeometry(0.27, 0.31, 0.42, 10), white, 0, 0.78, 0));
-  const vest = mesh(new THREE.CylinderGeometry(0.29, 0.33, 0.36, 10, 1, true, -Math.PI * 0.42, Math.PI * 1.84), accentMat, 0, 0.8, 0);
+  const vest = mesh(
+    new THREE.CylinderGeometry(0.29, 0.33, 0.36, 10, 1, true, -Math.PI * 0.42, Math.PI * 1.84),
+    accentMat,
+    0,
+    0.8,
+    0
+  );
   vest.material.side = THREE.DoubleSide;
   body.add(vest);
   // Saku rompi
@@ -104,12 +115,18 @@ export function createExplorer(color = PALETTE.cyan) {
   armL.add(mesh(armGeo, white, 0, -0.18, 0)); armR.add(mesh(armGeo, white, 0, -0.18, 0));
   armL.add(mesh(new THREE.SphereGeometry(0.08, 8, 6), skin, 0, -0.38, 0));
   armR.add(mesh(new THREE.SphereGeometry(0.08, 8, 6), skin, 0, -0.38, 0));
-  const scanner = mesh(new THREE.BoxGeometry(0.13, 0.08, 0.12), toon(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 0.9 }), 0, -0.28, 0.02);
+  const scanner = mesh(new THREE.BoxGeometry(0.13, 0.08, 0.12), toon(PALETTE.cyan, {
+    emissive: PALETTE.cyan,
+    emissiveIntensity: 0.9
+  }), 0, -0.28, 0.02);
   armR.add(scanner);
   body.add(armL, armR);
 
   // Syal tumpal
-  const scarf = mesh(new THREE.TorusGeometry(0.22, 0.07, 6, 14), new THREE.MeshToonMaterial({ map: tumpalTexture(`#${accent.getHexString()}`, PALETTE.gold), gradientMap: toonGradient() }), 0, 1.02, 0);
+  const scarf = mesh(new THREE.TorusGeometry(0.22, 0.07, 6, 14), new THREE.MeshToonMaterial({
+    map: tumpalTexture(`#${accent.getHexString()}`, PALETTE.gold),
+    gradientMap: toonGradient()
+  }), 0, 1.02, 0);
   scarf.rotation.x = Math.PI / 2;
   const tail = mesh(new THREE.BoxGeometry(0.1, 0.24, 0.04), scarf.material, 0.14, 0.9, -0.2);
   tail.rotation.z = -0.3;
@@ -122,7 +139,9 @@ export function createExplorer(color = PALETTE.cyan) {
   const head = new THREE.Group();
   head.position.set(0, 1.42, 0);
   head.add(mesh(new THREE.SphereGeometry(0.4, 16, 12), skin));
-  head.add(mesh(new THREE.SphereGeometry(0.41, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), ink, 0, 0.02, -0.01)); // rambut
+  head.add(
+    mesh(new THREE.SphereGeometry(0.41, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), ink, 0, 0.02, -0.01)
+  ); // rambut
   const eyeGeo = new THREE.SphereGeometry(0.055, 8, 6);
   const eyeL = mesh(eyeGeo, ink, -0.14, 0.02, 0.36); const eyeR = mesh(eyeGeo, ink, 0.14, 0.02, 0.36);
   eyeL.scale.y = eyeR.scale.y = 1.35;
@@ -154,7 +173,11 @@ export function createExplorer(color = PALETTE.cyan) {
   const pack = new THREE.Group();
   pack.position.set(0, 0.82, -0.36);
   const tierGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.14, 12);
-  [[PALETTE.coral, 0], [color, 0.15], [PALETTE.green, 0.3]].forEach(([c, y]) => pack.add(mesh(tierGeo, c === color ? accentMat : toon(c), 0, y - 0.12, 0)));
+  [
+    [PALETTE.coral, 0],
+    [color, 0.15],
+    [PALETTE.green, 0.3]
+  ].forEach(([c, y]) => pack.add(mesh(tierGeo, c === color ? accentMat : toon(c), 0, y - 0.12, 0)));
   pack.add(mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 12), toon('#c9d3cf'), 0, 0.27, 0));
   const handle = mesh(new THREE.TorusGeometry(0.13, 0.02, 4, 12, Math.PI), toon('#c9d3cf'), 0, 0.28, 0);
   pack.add(handle);
@@ -163,7 +186,12 @@ export function createExplorer(color = PALETTE.cyan) {
   body.add(backSlot);
 
   // Bayangan bulat (murah, selalu ada)
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({
+    color: 0x000000,
+    transparent: true,
+    opacity: 0.25,
+    depthWrite: false
+  }));
   blob.rotation.x = -Math.PI / 2;
   blob.position.y = 0.02;
   blob.renderOrder = 1;
@@ -215,8 +243,15 @@ export function createExplorer(color = PALETTE.cyan) {
       } else if (emote && speed < 0.2) {
         emoteT -= dt;
         const k = emoteT;
-        if (emote === 'wave') { armR.rotation.z = 2.5 + Math.sin(k * 14) * 0.45; head.rotation.z = Math.sin(k * 7) * 0.08; }
-        if (emote === 'cheer') { armL.rotation.z = -2.8; armR.rotation.z = 2.8; bodyY = Math.abs(Math.sin(k * 9)) * 0.35; }
+        if (emote === 'wave') {
+          armR.rotation.z = 2.5 + Math.sin(k * 14) * 0.45;
+          head.rotation.z = Math.sin(k * 7) * 0.08;
+        }
+        if (emote === 'cheer') {
+          armL.rotation.z = -2.8;
+          armR.rotation.z = 2.8;
+          bodyY = Math.abs(Math.sin(k * 9)) * 0.35;
+        }
         if (emote === 'dance') {
           body.rotation.y = Math.sin(k * 8) * 0.6;
           body.rotation.z = Math.sin(k * 16) * 0.12;
@@ -224,12 +259,21 @@ export function createExplorer(color = PALETTE.cyan) {
           legL.rotation.x = Math.max(0, Math.sin(k * 16)) * 0.7; legR.rotation.x = Math.max(0, -Math.sin(k * 16)) * 0.7;
           bodyY = Math.abs(Math.sin(k * 16)) * 0.08;
         }
-        if (emote === 'think') { armR.rotation.x = -2.0; armR.rotation.z = 0.45; head.rotation.z = 0.2; head.rotation.x = -0.1; }
+        if (emote === 'think') {
+          armR.rotation.x = -2.0;
+          armR.rotation.z = 0.45;
+          head.rotation.z = 0.2;
+          head.rotation.x = -0.1;
+        }
         if (emoteT <= 0) emote = null;
       } else if (emote && speed >= 0.2) emote = null;
 
       // Mendarat: tekan-pulih (squash & stretch)
-      if (squash > 0) { squash = Math.max(0, squash - dt * 3); const s = Math.sin(squash * Math.PI) * 0.28; body.scale.set(1 + s * 0.6, 1 - s, 1 + s * 0.6); } else body.scale.set(1, 1, 1);
+      if (squash > 0) {
+        squash = Math.max(0, squash - dt * 3);
+        const s = Math.sin(squash * Math.PI) * 0.28;
+        body.scale.set(1 + s * 0.6, 1 - s, 1 + s * 0.6);
+      } else body.scale.set(1, 1, 1);
       body.position.y = bodyY;
       blinkT -= dt;
       const blink = blinkT < 0.12;
@@ -303,16 +347,25 @@ export function createNara() {
     const pod = mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 18), toon('#f08a3c'), side * 0.43, 1.38, 0);
     pod.rotation.z = Math.PI / 2;
     bodyG.add(pod);
-    const ringEar = mesh(new THREE.TorusGeometry(0.08, 0.02, 6, 16), toon('#3fe6f5', { emissive: '#3fe6f5', emissiveIntensity: 0.8 }), side * 0.49, 1.38, 0);
+    const ringEar = mesh(new THREE.TorusGeometry(0.08, 0.02, 6, 16), toon('#3fe6f5', {
+      emissive: '#3fe6f5',
+      emissiveIntensity: 0.8
+    }), side * 0.49, 1.38, 0);
     ringEar.rotation.y = Math.PI / 2;
     bodyG.add(ringEar);
   });
   // Lambang berlian N
-  const emblem = mesh(new THREE.OctahedronGeometry(0.1, 0), toon(PALETTE.green, { emissive: PALETTE.green, emissiveIntensity: 0.8 }), 0, 0.98, 0.42);
+  const emblem = mesh(new THREE.OctahedronGeometry(0.1, 0), toon(PALETTE.green, {
+    emissive: PALETTE.green,
+    emissiveIntensity: 0.8
+  }), 0, 0.98, 0.42);
   emblem.scale.z = 0.4;
   bodyG.add(emblem);
   // Sabuk cyan
-  const belt = mesh(new THREE.TorusGeometry(0.43, 0.035, 6, 24), toon(PALETTE.cyan, { emissive: PALETTE.cyan, emissiveIntensity: 0.5 }), 0, 0.86, 0);
+  const belt = mesh(new THREE.TorusGeometry(0.43, 0.035, 6, 24), toon(PALETTE.cyan, {
+    emissive: PALETTE.cyan,
+    emissiveIntensity: 0.5
+  }), 0, 0.86, 0);
   belt.rotation.x = Math.PI / 2;
   bodyG.add(belt);
   // Tangan melayang
@@ -324,20 +377,38 @@ export function createNara() {
   antenna.position.set(0, 1.78, 0);
   antenna.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), toon(PALETTE.leaf), 0, 0.15, 0));
   const leafShape = new THREE.Shape();
-  leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(0.18, 0.12, 0, 0.42); leafShape.quadraticCurveTo(-0.18, 0.12, 0, 0);
+  leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(
+    0.18,
+    0.12,
+    0,
+    0.42
+  ); leafShape.quadraticCurveTo(-0.18, 0.12, 0, 0);
   const leaf = mesh(new THREE.ShapeGeometry(leafShape), toon(PALETTE.leaf, { side: THREE.DoubleSide }), 0.02, 0.22, 0);
   leaf.rotation.z = -0.7;
   antenna.add(leaf);
-  const grain = mesh(new THREE.SphereGeometry(0.07, 8, 6), toon(PALETTE.gold, { emissive: PALETTE.gold, emissiveIntensity: 0.6, unique: true }), 0, 0.33, 0);
+  const grain = mesh(new THREE.SphereGeometry(0.07, 8, 6), toon(PALETTE.gold, {
+    emissive: PALETTE.gold,
+    emissiveIntensity: 0.6,
+    unique: true
+  }), 0, 0.33, 0);
   grain.scale.y = 1.4;
   antenna.add(grain);
   bodyG.add(antenna);
   // Cincin hover
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.05, 6, 28), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.85 }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.05, 6, 28), new THREE.MeshBasicMaterial({
+    color: PALETTE.cyan,
+    transparent: true,
+    opacity: 0.85
+  }));
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.42;
   root.add(ring);
-  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), new THREE.MeshBasicMaterial({ color: PALETTE.cyan, transparent: true, opacity: 0.18, depthWrite: false }));
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), new THREE.MeshBasicMaterial({
+    color: PALETTE.cyan,
+    transparent: true,
+    opacity: 0.18,
+    depthWrite: false
+  }));
   glow.rotation.x = -Math.PI / 2;
   glow.position.y = 0.03;
   root.add(glow);
@@ -424,7 +495,10 @@ export function createBubble(text) {
   const words = String(text).split(' ');
   const lines = [];
   let line = '';
-  words.forEach((w) => { const test = line ? `${line} ${w}` : w; if (g.measureText(test).width > 420 && line) { lines.push(line); line = w; } else line = test; });
+  words.forEach((w) => {
+    const test = line ? `${line} ${w}` : w;
+    if (g.measureText(test).width > 420 && line) { lines.push(line); line = w; } else line = test;
+  });
   if (line) lines.push(line);
   const shown = lines.slice(0, 4);
   const w = Math.ceil(Math.max(...shown.map((l) => g.measureText(l).width))) + 36;
@@ -450,9 +524,48 @@ export function createBubble(text) {
  * userData.seat = tinggi pelana (penunggang digeser ke atas setinggi ini); userData.update(dt, speed 0..1) menggerakkan kaki.
  */
 const MOUNT_LOOK = {
-  kerbau: { body: '#4a4f57', belly: '#6b7078', leg: '#3a3e45', horn: '#efe6d2', saddle: '#b5452e', len: 1.7, wid: 0.95, hgt: 0.8, legH: 0.55, neck: 0.15, head: [0.55, 0.5, 0.6], stride: 0.45 },
-  kuda: { body: '#8a5a33', belly: '#a5714a', leg: '#5e3c22', mane: '#2b1d14', saddle: '#2f7f8c', len: 1.6, wid: 0.62, hgt: 0.62, legH: 0.85, neck: 0.55, head: [0.36, 0.38, 0.7], stride: 0.75 },
-  rusa: { body: '#b07a45', belly: '#e9d3b0', leg: '#7d5530', horn: '#d9c39a', saddle: '#e2a32b', len: 1.4, wid: 0.55, hgt: 0.55, legH: 0.85, neck: 0.5, head: [0.32, 0.34, 0.55], stride: 0.85 }
+  kerbau: {
+    body: '#4a4f57',
+    belly: '#6b7078',
+    leg: '#3a3e45',
+    horn: '#efe6d2',
+    saddle: '#b5452e',
+    len: 1.7,
+    wid: 0.95,
+    hgt: 0.8,
+    legH: 0.55,
+    neck: 0.15,
+    head: [0.55, 0.5, 0.6],
+    stride: 0.45
+  },
+  kuda: {
+    body: '#8a5a33',
+    belly: '#a5714a',
+    leg: '#5e3c22',
+    mane: '#2b1d14',
+    saddle: '#2f7f8c',
+    len: 1.6,
+    wid: 0.62,
+    hgt: 0.62,
+    legH: 0.85,
+    neck: 0.55,
+    head: [0.36, 0.38, 0.7],
+    stride: 0.75
+  },
+  rusa: {
+    body: '#b07a45',
+    belly: '#e9d3b0',
+    leg: '#7d5530',
+    horn: '#d9c39a',
+    saddle: '#e2a32b',
+    len: 1.4,
+    wid: 0.55,
+    hgt: 0.55,
+    legH: 0.85,
+    neck: 0.5,
+    head: [0.32, 0.34, 0.55],
+    stride: 0.85
+  }
 };
 export function createMount(id) {
   const L = MOUNT_LOOK[id] || MOUNT_LOOK.kerbau;
@@ -460,13 +573,34 @@ export function createMount(id) {
   root.name = `tunggangan-${id}`;
   const bodyY = L.legH + L.hgt / 2;
   root.add(mesh(new THREE.BoxGeometry(L.wid, L.hgt, L.len), toon(L.body), 0, bodyY, 0));
-  root.add(mesh(new THREE.BoxGeometry(L.wid * 0.9, L.hgt * 0.35, L.len * 0.8), toon(L.belly), 0, bodyY - L.hgt * 0.38, 0));
+  root.add(
+    mesh(new THREE.BoxGeometry(L.wid * 0.9, L.hgt * 0.35, L.len * 0.8), toon(L.belly), 0, bodyY - L.hgt * 0.38, 0)
+  );
   // Pelana bermotif warna khas + kain sisi.
   root.add(mesh(new THREE.BoxGeometry(L.wid * 1.04, 0.12, 0.62), toon(L.saddle), 0, L.legH + L.hgt + 0.04, -0.05));
-  [-1, 1].forEach((s) => root.add(mesh(new THREE.BoxGeometry(0.04, L.hgt * 0.6, 0.5), toon(L.saddle), s * (L.wid / 2 + 0.02), bodyY + L.hgt * 0.05, -0.05)));
+  [
+    -1,
+    1
+  ].forEach(
+    (s) => root.add(
+      mesh(
+        new THREE.BoxGeometry(0.04, L.hgt * 0.6, 0.5),
+        toon(L.saddle),
+        s * (L.wid / 2 + 0.02),
+        bodyY + L.hgt * 0.05,
+        -0.05
+      )
+    )
+  );
   // Leher + kepala (kepala diberi pivot agar bisa mengangguk saat berjalan).
   const neckTop = bodyY + L.hgt / 2 + L.neck;
-  const neck = mesh(new THREE.BoxGeometry(L.wid * 0.45, L.hgt * 0.5 + L.neck, 0.38), toon(L.body), 0, bodyY + L.neck / 2 + L.hgt * 0.15, L.len / 2 - 0.12);
+  const neck = mesh(
+    new THREE.BoxGeometry(L.wid * 0.45, L.hgt * 0.5 + L.neck, 0.38),
+    toon(L.body),
+    0,
+    bodyY + L.neck / 2 + L.hgt * 0.15,
+    L.len / 2 - 0.12
+  );
   neck.rotation.x = id === 'kerbau' ? 0.6 : 0.35;
   root.add(neck);
   const headPivot = new THREE.Group();
@@ -476,28 +610,66 @@ export function createMount(id) {
   headPivot.add(mesh(new THREE.BoxGeometry(hw, hh, hd), toon(L.body), 0, 0, hd / 2 - 0.05));
   headPivot.add(mesh(new THREE.BoxGeometry(hw * 0.8, hh * 0.5, 0.12), toon(L.belly), 0, -hh * 0.22, hd - 0.02));
   [-1, 1].forEach((s) => {
-    headPivot.add(mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), toon(PALETTE.ink), s * hw * 0.38, hh * 0.15, hd * 0.55));
+    headPivot.add(
+      mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), toon(PALETTE.ink), s * hw * 0.38, hh * 0.15, hd * 0.55)
+    );
     headPivot.add(mesh(new THREE.BoxGeometry(0.1, 0.16, 0.06), toon(L.body), s * (hw / 2 + 0.03), hh * 0.45, 0.05));
   });
   if (id === 'kerbau') {
     // Tanduk kerbau melengkung ke samping-belakang.
     [-1, 1].forEach((s) => {
-      const h1 = mesh(new THREE.BoxGeometry(0.45, 0.09, 0.09), toon(L.horn), s * (hw / 2 + 0.2), hh * 0.4, 0.05); h1.rotation.z = s * 0.25; headPivot.add(h1);
-      const h2 = mesh(new THREE.BoxGeometry(0.08, 0.28, 0.08), toon(L.horn), s * (hw / 2 + 0.4), hh * 0.55, -0.05); h2.rotation.x = -0.4; headPivot.add(h2);
+      const h1 = mesh(
+        new THREE.BoxGeometry(0.45, 0.09, 0.09),
+        toon(L.horn),
+        s * (hw / 2 + 0.2),
+        hh * 0.4,
+        0.05
+      ); h1.rotation.z = s * 0.25; headPivot.add(h1);
+      const h2 = mesh(
+        new THREE.BoxGeometry(0.08, 0.28, 0.08),
+        toon(L.horn),
+        s * (hw / 2 + 0.4),
+        hh * 0.55,
+        -0.05
+      ); h2.rotation.x = -0.4; headPivot.add(h2);
     });
   } else if (id === 'rusa') {
     // Ranggah bercabang.
     [-1, 1].forEach((s) => {
-      const a = mesh(new THREE.BoxGeometry(0.05, 0.45, 0.05), toon(L.horn), s * 0.12, hh / 2 + 0.2, 0); a.rotation.z = s * -0.35; headPivot.add(a);
-      const b = mesh(new THREE.BoxGeometry(0.04, 0.22, 0.04), toon(L.horn), s * 0.24, hh / 2 + 0.32, 0.08); b.rotation.set(0.5, 0, s * -0.9); headPivot.add(b);
+      const a = mesh(
+        new THREE.BoxGeometry(0.05, 0.45, 0.05),
+        toon(L.horn),
+        s * 0.12,
+        hh / 2 + 0.2,
+        0
+      ); a.rotation.z = s * -0.35; headPivot.add(a);
+      const b = mesh(
+        new THREE.BoxGeometry(0.04, 0.22, 0.04),
+        toon(L.horn),
+        s * 0.24,
+        hh / 2 + 0.32,
+        0.08
+      ); b.rotation.set(0.5, 0, s * -0.9); headPivot.add(b);
     });
   } else if (L.mane) {
     // Surai kuda di sepanjang leher.
-    const mane = mesh(new THREE.BoxGeometry(0.08, L.neck + 0.3, 0.3), toon(L.mane), 0, bodyY + L.hgt * 0.45 + L.neck / 2, L.len / 2 - 0.3);
+    const mane = mesh(
+      new THREE.BoxGeometry(0.08, L.neck + 0.3, 0.3),
+      toon(L.mane),
+      0,
+      bodyY + L.hgt * 0.45 + L.neck / 2,
+      L.len / 2 - 0.3
+    );
     mane.rotation.x = 0.35; root.add(mane);
   }
   // Ekor
-  const tail = mesh(new THREE.BoxGeometry(0.08, 0.5, 0.08), toon(L.mane || L.leg), 0, bodyY + L.hgt * 0.1, -L.len / 2 - 0.05);
+  const tail = mesh(
+    new THREE.BoxGeometry(0.08, 0.5, 0.08),
+    toon(L.mane || L.leg),
+    0,
+    bodyY + L.hgt * 0.1,
+    -L.len / 2 - 0.05
+  );
   tail.rotation.x = 0.35; root.add(tail);
   // Kaki dengan pivot di pinggul
   const legs = [];

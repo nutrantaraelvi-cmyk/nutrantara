@@ -1,0 +1,36 @@
+# NUTRANTARA di VPS sendiri (mis. Hostinger): server game + Caddy (HTTPS otomatis dari Let's Encrypt).
+# Pemakaian: salin .env.example menjadi .env, isi nilainya, lalu jalankan:
+#   docker compose up -d --build
+# Panduan lengkap: docs/DEPLOY.md bagian "D. VPS sendiri (Hostinger)".
+services:
+  nutrantara:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TRUST_PROXY: "1" # IP siswa dibaca dari header Caddy, untuk pembatas percobaan login
+    volumes:
+      - nutrantara-data:/data # akun, progres, dan cadangan otomatis (/data/backup) tetap ada setelah update
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - nutrantara
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Isi DOMAIN di berkas .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  nutrantara-data:
+  caddy-data:
+  caddy-config:

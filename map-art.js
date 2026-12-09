@@ -28,7 +28,9 @@
   let prev = {};
   const clouds = new Map();
 
-  const statusOf = (n) => (n.classList.contains('completed') ? 'done' : n.classList.contains('locked') ? 'locked' : 'ready');
+  const statusOf = (n) => (n.classList.contains('completed')
+      ? 'done'
+      : n.classList.contains('locked') ? 'locked' : 'ready');
   const labelOf = (n) => (n.querySelector('small') ? n.querySelector('small').textContent : '');
   const pad = (id) => String(id).padStart(2, '0');
 
@@ -47,7 +49,11 @@
     el.className = 'map-burst';
     el.style.left = `${PINS[id][0]}%`;
     el.style.top = `${PINS[id][1]}%`;
-    for (let i = 0; i < 12; i += 1) { const s = document.createElement('i'); s.style.setProperty('--a', `${i * 30}deg`); el.append(s); }
+    for (let i = 0; i < 12; i += 1) {
+      const s = document.createElement('i');
+      s.style.setProperty('--a', `${i * 30}deg`);
+      el.append(s);
+    }
     stage.append(el);
     setTimeout(() => el.remove(), 1400);
   }
@@ -74,7 +80,10 @@
       seg.dataset.state = next === 'done' ? 'done' : next === 'ready' ? 'open' : 'locked';
       if (next === 'ready' && !active) active = seg;
     });
-    if (active && motion) { motion.setAttribute('path', active.getAttribute('d')); traveler.style.display = ''; } else if (traveler) traveler.style.display = 'none';
+    if (active && motion) {
+      motion.setAttribute('path', active.getAttribute('d'));
+      traveler.style.display = '';
+    } else if (traveler) traveler.style.display = 'none';
 
     // Awan kunci: muncul di pulau terkunci, tersibak saat pos terbuka.
     Object.keys(st).forEach((key) => {
@@ -108,7 +117,9 @@
     const status = statusOf(node);
     const titleEl = document.getElementById('card-title');
     // Judul kartu memakai <br>, jadi gabungkan bagian-bagiannya dengan spasi.
-    const title = titleEl ? [...titleEl.childNodes].map((n) => n.textContent.trim()).filter(Boolean).join(' ') : labelOf(node);
+    const title = titleEl ? [
+      ...titleEl.childNodes
+    ].map((n) => n.textContent.trim()).filter(Boolean).join(' ') : labelOf(node);
     const note = (document.getElementById('card-note') || {}).textContent || '';
     const text = status === 'locked'
       ? `Pos ${pad(id)} masih tertutup awan. ${note.replace(/^⌑\s*/, '')}.`
@@ -149,8 +160,12 @@
     if (node) zoomTo(Number(node.dataset.node));
   });
   resetBtn.addEventListener('click', resetZoom);
-  board.addEventListener('click', (e) => { if (e.target === board || e.target.classList.contains('map-image')) resetZoom(); });
-  board.addEventListener('keydown', (e) => { if (e.key === 'Escape' && board.classList.contains('zoomed')) { resetZoom(); e.stopPropagation(); } });
+  board.addEventListener('click', (e) => {
+    if (e.target === board || e.target.classList.contains('map-image')) resetZoom();
+  });
+  board.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && board.classList.contains('zoomed')) { resetZoom(); e.stopPropagation(); }
+  });
 
   // ---------- Parallax mengikuti kursor ----------
   board.addEventListener('pointermove', (e) => {
@@ -159,7 +174,10 @@
     board.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
     board.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
   });
-  board.addEventListener('pointerleave', () => { board.style.setProperty('--mx', '0'); board.style.setProperty('--my', '0'); });
+  board.addEventListener('pointerleave', () => {
+    board.style.setProperty('--mx', '0');
+    board.style.setProperty('--my', '0');
+  });
 
   // Saat kembali ke layar Peta, mulai dari tampilan utuh.
   document.addEventListener('nutra:screen', (e) => { if (e.detail === 'map') resetZoom(); });

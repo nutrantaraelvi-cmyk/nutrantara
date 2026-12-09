@@ -38,7 +38,11 @@
     [0.34, 'Menanam jagung, kedelai, dan pepaya…'],
     [0.67, 'Menyalakan portal Nusantara…']
   ];
-  var LINES = ['Hihi, geli! Ayo kita berangkat!', 'Enam pos pangan menunggu regumu!', 'Racik menu juara bersamaku, ya!'];
+  var LINES = [
+    'Hihi, geli! Ayo kita berangkat!',
+    'Enam pos pangan menunggu regumu!',
+    'Racik menu juara bersamaku, ya!'
+  ];
 
   root.classList.add('splash-open');
   splash.hidden = false;
@@ -77,7 +81,11 @@
     fill.style.width = n + '%';
     pct.textContent = n + '%';
     bar.setAttribute('aria-valuenow', String(n));
-    if (n >= 100) { splash.classList.add('is-full'); text.textContent = 'Siap berangkat! Tekan MULAI GAME untuk masuk.'; return; }
+    if (n >= 100) {
+      splash.classList.add('is-full');
+      text.textContent = 'Siap berangkat! Tekan MULAI GAME untuk masuk.';
+      return;
+    }
     if (waiting) return;
     for (var s = STAGES.length - 1; s >= 0; s--) {
       if (p >= STAGES[s][0]) {
@@ -115,7 +123,12 @@
     if (reduce || !lids.length || !lids[0].animate) return;
     for (var i = 0; i < lids.length; i++) {
       lids[i].animate(
-        [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)', offset: 0.45 }, { transform: 'scaleY(1)', offset: 0.6 }, { transform: 'scaleY(0)' }],
+        [
+          { transform: 'scaleY(0)' },
+          { transform: 'scaleY(1)', offset: 0.45 },
+          { transform: 'scaleY(1)', offset: 0.6 },
+          { transform: 'scaleY(0)' }
+        ],
         { duration: 280, easing: 'ease-in-out' }
       );
     }
@@ -123,7 +136,11 @@
   function talk() {
     say.textContent = LINES[line++ % LINES.length];
     if (!reduce && say.animate) {
-      say.animate([{ transform: 'scale(.85)', opacity: 0.4 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'ease-out' });
+      say.animate([
+        { transform: 'scale(.85)', opacity: 0.4 },
+        { transform: 'scale(1.06)', opacity: 1, offset: 0.6 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 320, easing: 'ease-out' });
     }
     blink();
   }
@@ -136,10 +153,15 @@
     tx = (e.clientX / innerWidth) * 2 - 1;
     ty = (e.clientY / innerHeight) * 2 - 1;
     ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true;
-    if (e.pointerType === 'mouse' && e.timeStamp - lastTrail > 40) { lastTrail = e.timeStamp; spark(e.clientX, e.clientY, 0.35); }
+    if (e.pointerType === 'mouse' && e.timeStamp - lastTrail > 40) {
+      lastTrail = e.timeStamp;
+      spark(e.clientX, e.clientY, 0.35);
+    }
   });
   splash.addEventListener('pointerleave', function () { tx = ty = 0; ptr.on = false; });
-  splash.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') { tx = ty = 0; ptr.on = false; } });
+  splash.addEventListener('pointerup', function (e) {
+    if (e.pointerType !== 'mouse') { tx = ty = 0; ptr.on = false; }
+  });
   splash.addEventListener('pointerdown', function (e) {
     if (e.target === nara) { talk(); burst(e.clientX, e.clientY, 18, 0.8); return; }
     burst(e.clientX, e.clientY, 26, 1);
@@ -195,7 +217,16 @@
     if (!ctx || sparks.length > 220) return;
     var ang = Math.random() * 6.28, sp = (60 + Math.random() * 220) * power;
     var c = Math.random(), max = 0.55 + Math.random() * 0.55;
-    sparks.push({ x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 40 * power, r: 4 + Math.random() * 6 * power, c: c < 0.45 ? 'gold' : c < 0.85 ? 'cyan' : 'white', life: max, max: max });
+    sparks.push({
+      x: x,
+      y: y,
+      vx: Math.cos(ang) * sp,
+      vy: Math.sin(ang) * sp - 40 * power,
+      r: 4 + Math.random() * 6 * power,
+      c: c < 0.45 ? 'gold' : c < 0.85 ? 'cyan' : 'white',
+      life: max,
+      max: max
+    });
   }
   function burst(x, y, n, power) { for (var i = 0; i < n; i++) spark(x, y, power); }
   if (ctx) {

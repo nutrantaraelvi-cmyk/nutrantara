@@ -77,7 +77,12 @@ function makeNoise(seed) {
   }
   function fbm(x, z, oct = 3) {
     let s = 0; let amp = 0.5; let f = 1; let n = 0;
-    for (let k = 0; k < oct; k += 1) { s += amp * noise(x * f + k * 17.3, z * f - k * 9.1); n += amp; amp *= 0.5; f *= 2.03; }
+    for (let k = 0; k < oct; k += 1) {
+      s += amp * noise(x * f + k * 17.3, z * f - k * 9.1);
+      n += amp;
+      amp *= 0.5;
+      f *= 2.03;
+    }
     return s / n;
   }
   return { noise, fbm };
@@ -178,7 +183,13 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
   let quality = gfx;
   let radius = quality === 'low' ? 250 : 360;
   const material = toon('#ffffff', { unique: true, vertexColors: true, map: grainTexture(anisotropy) });
-  const waterMat = new THREE.MeshToonMaterial({ color: '#4fd0e6', emissive: '#1fa9c9', emissiveIntensity: 0.22, transparent: true, opacity: 0.82 });
+  const waterMat = new THREE.MeshToonMaterial({
+    color: '#4fd0e6',
+    emissive: '#1fa9c9',
+    emissiveIntensity: 0.22,
+    transparent: true,
+    opacity: 0.82
+  });
   const colors = MATS.map((m) => new THREE.Color(m.top));
   const rockCol = new THREE.Color('#9a958a');
 
@@ -210,15 +221,48 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
   /** Keterangan permukaan untuk penempatan tanaman: h = tinggi halus, level = tinggi kolom grid. */
   function surface(x, z) {
     const r = regionAt(x, z);
-    if (!r) return { h: 0, level: 0, mat: M.rumput, water: false, built: false, shore: false, sand: false, region: null };
+    if (!r) return {
+      h: 0,
+      level: 0,
+      mat: M.rumput,
+      water: false,
+      built: false,
+      shore: false,
+      sand: false,
+      region: null
+    };
     const i = Math.floor(x / BLOCK) - r.gx0; const j = Math.floor(z / BLOCK) - r.gz0; const k = j * r.nx + i;
-    if (!r.valid[k]) return { h: 0, level: 0, mat: M.rumput, water: false, built: false, shore: false, sand: false, region: r.id };
+    if (!r.valid[k]) return {
+      h: 0,
+      level: 0,
+      mat: M.rumput,
+      water: false,
+      built: false,
+      shore: false,
+      sand: false,
+      region: r.id
+    };
     const level = r.H[k];
     const wet = (kk) => r.valid[kk] && r.H[kk] < 0;
-    const shore = level >= 0 && ((i > 0 && wet(k - 1)) || (i < r.nx - 1 && wet(k + 1)) || (j > 0 && wet(k - r.nx)) || (j < r.nz - 1 && wet(k + r.nx)));
+    const shore = level >= 0
+        && ((i > 0 && wet(k - 1))
+            || (i < r.nx - 1 && wet(k + 1))
+            || (j > 0 && wet(k - r.nx))
+            || (j < r.nz - 1 && wet(k + r.nx)));
     const m = r.M[k];
     const h = heightIn(r, x, z);
-    return { h, level, mat: m, water: level < 0 || h < WATER_Y + 0.05, built: false, shore, sand: m === M.pasir, steep: r.S[k] > 0.55, locked: Boolean(r.locked[k]), region: r.id };
+    return {
+      h,
+      level,
+      mat: m,
+      water: level < 0 || h < WATER_Y + 0.05,
+      built: false,
+      shore,
+      sand: m === M.pasir,
+      steep: r.S[k] > 0.55,
+      locked: Boolean(r.locked[k]),
+      region: r.id
+    };
   }
 
   /**
@@ -251,8 +295,20 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
         if (test(cxOf(i), czOf(j)) && (!locked[k] || val === 1)) locked[k] = val;
       }
     };
-    points.forEach((p) => lockBox(p.x - p.r, p.z - p.r, p.x + p.r, p.z + p.r, (x, z) => Math.hypot(x - p.x, z - p.z) <= p.r, 1));
-    segs.forEach(([a, b]) => lockBox(Math.min(a.x, b.x) - 3.5, Math.min(a.z, b.z) - 3.5, Math.max(a.x, b.x) + 3.5, Math.max(a.z, b.z) + 3.5, (x, z) => distSeg(x, z, a, b) <= 3.2, 2));
+    points.forEach(
+      (p) => lockBox(p.x - p.r, p.z - p.r, p.x + p.r, p.z + p.r, (x, z) => Math.hypot(x - p.x, z - p.z) <= p.r, 1)
+    );
+    segs.forEach(([
+      a,
+      b
+    ]) => lockBox(
+      Math.min(a.x, b.x) - 3.5,
+      Math.min(a.z, b.z) - 3.5,
+      Math.max(a.x, b.x) + 3.5,
+      Math.max(a.z, b.z) + 3.5,
+      (x, z) => distSeg(x, z, a, b) <= 3.2,
+      2
+    ));
     // Jarak Manhattan (kolom) ke area terkunci: membatasi tinggi/dalam medan di sekitarnya.
     const D = new Uint16Array(n).fill(65535);
     for (let k = 0; k < n; k += 1) if (locked[k]) D[k] = 0;
@@ -270,7 +326,12 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
     let peakK = 0; let best = -1;
     for (let k = 0; k < n; k += 1) if (valid[k] && E[k] < 0.6 && D[k] > best) { best = D[k]; peakK = k; }
     const seed = 1000 + id * 7919;
-    const c = { N1: makeNoise(seed), N2: makeNoise(seed + 77), N3: makeNoise(seed + 151), peak: { x: cxOf(peakK % nx), z: czOf(Math.floor(peakK / nx)) } };
+    const c = {
+      N1: makeNoise(seed),
+      N2: makeNoise(seed + 77),
+      N3: makeNoise(seed + 151),
+      peak: { x: cxOf(peakK % nx), z: czOf(Math.floor(peakK / nx)) }
+    };
     const raw = RAW[biome.key];
     for (let j = 0; j < nz; j += 1) for (let i = 0; i < nx; i += 1) {
       const k = j * nx + i;
@@ -336,7 +397,25 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
       S[k] = Math.hypot((b + d - a - cc) / (2 * BLOCK), (cc + d - a - b) / (2 * BLOCK));
     }
 
-    const region = { id, biome, f, gx0, gz0, nx, nz, H, M: Mt, V: V2, S, valid, locked, minX: gx0 * BLOCK, maxX: gx1 * BLOCK, minZ: gz0 * BLOCK, maxZ: gz1 * BLOCK };
+    const region = {
+      id,
+      biome,
+      f,
+      gx0,
+      gz0,
+      nx,
+      nz,
+      H,
+      M: Mt,
+      V: V2,
+      S,
+      valid,
+      locked,
+      minX: gx0 * BLOCK,
+      maxX: gx1 * BLOCK,
+      minZ: gz0 * BLOCK,
+      maxZ: gz1 * BLOCK
+    };
     // Musim: bahan berumput dicampur ke warna rumput musim pulau ini; bentuk medan tidak berubah.
     if (tint) {
       const tc = new THREE.Color(tint[0]);
@@ -351,8 +430,16 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
       const h = H[k];
       if (locked[k] === 3) { Mt[k] = M.pasir; continue; }
       const wet = (kk) => valid[kk] && H[kk] < 0;
-      const shore = h >= 0 && ((i > 0 && wet(k - 1)) || (i < nx - 1 && wet(k + 1)) || (j > 0 && wet(k - nx)) || (j < nz - 1 && wet(k + nx)));
-      Mt[k] = surf(h, { shore, d: Math.hypot(cxOf(i) - c.peak.x, czOf(j) - c.peak.z), patch: c.N3.fbm(cxOf(i) / 70, czOf(j) / 70) });
+      const shore = h >= 0
+          && ((i > 0 && wet(k - 1))
+              || (i < nx - 1 && wet(k + 1))
+              || (j > 0 && wet(k - nx))
+              || (j < nz - 1 && wet(k + nx)));
+      Mt[k] = surf(h, {
+        shore,
+        d: Math.hypot(cxOf(i) - c.peak.x, czOf(j) - c.peak.z),
+        patch: c.N3.fbm(cxOf(i) / 70, czOf(j) / 70)
+      });
       if (locked[k] === 2 && Mt[k] === M.dasar) Mt[k] = M.tanah;
     }
 
@@ -382,13 +469,19 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
     const idxMap = new Int32Array(cw * ch).fill(-1);
     const tmp = new THREE.Color();
     let vc = 0;
-    const Vat = (i, j) => { const v = V[Math.min(nz, Math.max(0, j)) * vw + Math.min(nx, Math.max(0, i))]; return Number.isNaN(v) ? 0 : v; };
+    const Vat = (i, j) => {
+      const v = V[Math.min(nz, Math.max(0, j)) * vw + Math.min(nx, Math.max(0, i))];
+      return Number.isNaN(v) ? 0 : v;
+    };
     for (let j = j0; j <= j1; j += 1) for (let i = i0; i <= i1; i += 1) {
       const v = V[j * vw + i];
       if (Number.isNaN(v)) continue;
       const x = (gx0 + i) * BLOCK; const z = (gz0 + j) * BLOCK;
       P[vc * 3] = x; P[vc * 3 + 1] = v; P[vc * 3 + 2] = z;
-      const gx = (Vat(i + 1, j) - Vat(i - 1, j)) / (2 * BLOCK); const gz = (Vat(i, j + 1) - Vat(i, j - 1)) / (2 * BLOCK);
+      const gx = (Vat(
+        i + 1,
+        j
+      ) - Vat(i - 1, j)) / (2 * BLOCK); const gz = (Vat(i, j + 1) - Vat(i, j - 1)) / (2 * BLOCK);
       const len = Math.hypot(gx, 1, gz);
       N[vc * 3] = -gx / len; N[vc * 3 + 1] = 1 / len; N[vc * 3 + 2] = -gz / len;
       // warna = rata-rata bahan kolom di sekitarnya; lereng curam bercampur batu tebing
@@ -470,7 +563,13 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
   function dispose(key) {
     const c = chunks.get(key);
     if (!c) return;
-    [c.mesh, c.water].forEach((m) => { if (!m) return; group.remove(m); m.geometry.dispose(); const p = pick.indexOf(m); if (p >= 0) pick.splice(p, 1); });
+    [c.mesh, c.water].forEach((m) => {
+      if (!m) return;
+      group.remove(m);
+      m.geometry.dispose();
+      const p = pick.indexOf(m);
+      if (p >= 0) pick.splice(p, 1);
+    });
     chunks.delete(key);
   }
 
@@ -521,11 +620,75 @@ export function createTerrain({ scene, gfx = 'high', anisotropy = 1 }) {
     pending = true;
   }
 
+  // ---------- Gambar peta mini beresolusi tinggi (1 piksel = 1 kolom 2 m) ----------
+  // Warna bahan + air bergradasi kedalaman + jalan setapak + bayangan bukit (cahaya dari barat laut) + garis kontur 4
+  // m.
+  const MAP_PATH = [233, 210, 155]; const MAP_PLAZA = [243, 228, 191];
+  const MAP_SHALLOW = [127, 214, 236]; const MAP_DEEP = [47, 159, 200]; const MAP_ROCK = [154, 149, 138];
+  function paintRegion(r) {
+    if (r.map) return r.map;
+    const { nx, nz, H, M: Mt, V, S, valid, locked } = r;
+    const cv = document.createElement('canvas');
+    cv.width = nx; cv.height = nz;
+    const g = cv.getContext('2d');
+    const img = g.createImageData(nx, nz);
+    const d = img.data;
+    const tops = (r.tops || colors).map((c) => [c.r * 255, c.g * 255, c.b * 255]);
+    const vw = nx + 1;
+    const lerp = (a, b, t) => a + (b - a) * t;
+    for (let j = 0; j < nz; j += 1) for (let i = 0; i < nx; i += 1) {
+      const k = j * nx + i;
+      if (!valid[k]) continue;
+      const h = H[k];
+      let c;
+      let shade = 1;
+      if (h < 0) {
+        const t = Math.min(1, -h / 4);
+        c = [
+          lerp(MAP_SHALLOW[0], MAP_DEEP[0], t),
+          lerp(MAP_SHALLOW[1], MAP_DEEP[1], t),
+          lerp(MAP_SHALLOW[2], MAP_DEEP[2], t)
+        ];
+      } else if (locked[k] === 2) c = MAP_PATH;
+      else if (locked[k] === 1) c = MAP_PLAZA;
+      else {
+        const base = tops[Mt[k]];
+        const sk = smooth(0.42, 0.62, S[k]) * 0.75;
+        c = [lerp(base[0], MAP_ROCK[0], sk), lerp(base[1], MAP_ROCK[1], sk), lerp(base[2], MAP_ROCK[2], sk)];
+        const a = V[j * vw + i]; const dd = V[(j + 1) * vw + i + 1];
+        if (!Number.isNaN(a) && !Number.isNaN(dd)) shade += Math.max(-0.28, Math.min(0.22, (a - dd) * 0.16));
+        const band = Math.floor(h / 4);
+        if (h > 1
+            && ((i > 0 && valid[k - 1] && Math.floor(H[k - 1] / 4) !== band)
+                || (j > 0 && valid[k - nx] && Math.floor(H[k - nx] / 4) !== band))) shade *= 0.86;
+      }
+      shade *= 0.97 + ((((i * 73856093) ^ (j * 19349663)) >>> 0) / 4294967296) * 0.06;
+      const p = k * 4;
+      d[p] = Math.min(
+        255,
+        c[0] * shade
+      ); d[p + 1] = Math.min(255, c[1] * shade); d[p + 2] = Math.min(255, c[2] * shade); d[p + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    r.map = cv;
+    return cv;
+  }
+  /** Lapisan peta mini per wilayah (meter dunia). Paling banyak `budget` wilayah baru dilukis per panggilan. */
+  function mapLayers(budget = 1) {
+    const out = [];
+    regions.forEach((r) => {
+      if (!r.map) { if (budget <= 0) return; budget -= 1; paintRegion(r); }
+      out.push({ id: r.id, canvas: r.map, x: r.minX, z: r.minZ, w: r.nx * BLOCK, h: r.nz * BLOCK });
+    });
+    return out;
+  }
+
   return {
     group,
     heightAt,
     surface,
     addRegion,
+    mapLayers,
     update,
     prime,
     setQuality,

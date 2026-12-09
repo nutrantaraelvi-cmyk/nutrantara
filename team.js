@@ -10,7 +10,13 @@
 window.NutraTeam = (() => {
   const T = window.NUTRANTARA_TEAM || { roles: {}, tasks: {}, scenarios: {} };
   const net = window.NutraNet || null;
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
   const ROLES = [0, 1, 2, 3];
 
   const party = () => (net && net.online && net.party) || null;
@@ -34,7 +40,9 @@ window.NutraTeam = (() => {
   /** Peran yang memegang sebuah tugas. kind: terminal | distractor | station | lab | villi | card | ingredient | kitchen | stage | threads | colon. */
   function roleOf(pos, kind, key, index) {
     const t = T.tasks[pos] || {};
-    if (kind === 'terminal') return Array.isArray(t.terminal) ? t.terminal[index % t.terminal.length] : Number.isInteger(t.terminal) ? t.terminal : null;
+    if (kind === 'terminal') return Array.isArray(t.terminal)
+        ? t.terminal[index % t.terminal.length]
+        : Number.isInteger(t.terminal) ? t.terminal : null;
     if (kind === 'distractor') return Number.isInteger(t.distractor) ? t.distractor : null;
     if (kind === 'station') return t.station && Number.isInteger(t.station[key]) ? t.station[key] : null;
     if (kind === 'lab') return t.lab && Number.isInteger(t.lab[key]) ? t.lab[key] : null;
@@ -44,7 +52,9 @@ window.NutraTeam = (() => {
     if (kind === 'kitchen') return t.kitchen && Number.isInteger(t.kitchen[key]) ? t.kitchen[key] : null;
     if (kind === 'stage') return Number.isInteger(t.stage) ? t.stage : null;
     // Peta tugas lain berbentuk { kunci: peran }, mis. threads/colon di Pos 4.
-    if (t[kind] && typeof t[kind] === 'object' && !Array.isArray(t[kind])) return Number.isInteger(t[kind][key]) ? t[kind][key] : null;
+    if (t[kind]
+        && typeof t[kind] === 'object'
+        && !Array.isArray(t[kind])) return Number.isInteger(t[kind][key]) ? t[kind][key] : null;
     return null;
   }
 
@@ -53,8 +63,21 @@ window.NutraTeam = (() => {
     const info = roleInfo(pos, role);
     const h = holder(pos, role);
     if (!h || h.id === meId()) return { ok: true, mine: true, role, info };
-    if (!h.online) return { ok: true, takeover: true, role, info, holder: h, text: `${h.alias} sedang luring — kamu mengambil alih tugas ${info.icon} ${info.name}.` };
-    return { ok: false, role, info, holder: h, text: `Tugas ${info.icon} ${info.name} milik ${h.alias}. Ajak ${h.alias} mengerjakannya (dia sedang daring), atau kerjakan tugas peranmu sendiri.` };
+    if (!h.online) return {
+      ok: true,
+      takeover: true,
+      role,
+      info,
+      holder: h,
+      text: `${h.alias} sedang luring — kamu mengambil alih tugas ${info.icon} ${info.name}.`
+    };
+    return {
+      ok: false,
+      role,
+      info,
+      holder: h,
+      text: `Tugas ${info.icon} ${info.name} milik ${h.alias}. Ajak ${h.alias} mengerjakannya (dia sedang daring), atau kerjakan tugas peranmu sendiri.`
+    };
   }
   const check = (pos, kind, key, index) => gate(pos, roleOf(pos, kind, key, index));
 
@@ -90,7 +113,19 @@ window.NutraTeam = (() => {
   let hud = null;
   let lastLogAt = '';
   let lastCode = null; // regu yang log-nya sedang diikuti
+  // Panel regu terlipat/terbuka diingat (berbagi kunci dengan Pengaturan di world3d.js).
   let collapsed = false;
+  try {
+    const v = JSON.parse(localStorage.getItem('nutrantara-hud-v1'));
+    collapsed = Boolean(v && v.fold && v.fold.team);
+  } catch { /* abaikan */ }
+  const saveCollapsed = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem('nutrantara-hud-v1')) || {};
+      v.fold = Object.assign(v.fold || {}, { team: collapsed });
+      localStorage.setItem('nutrantara-hud-v1', JSON.stringify(v));
+    } catch { /* abaikan */ }
+  };
   let lastHtml = '';
   const currentPos = () => {
     const w = window.NutraWorld3D;
@@ -107,7 +142,9 @@ window.NutraTeam = (() => {
     hud.setAttribute('aria-label', 'Regu proyek');
     hud.hidden = true;
     stage.append(hud);
-    hud.addEventListener('click', (e) => { if (e.target.closest('[data-team-toggle]')) { collapsed = !collapsed; render(); } });
+    hud.addEventListener('click', (e) => {
+      if (e.target.closest('[data-team-toggle]')) { collapsed = !collapsed; saveCollapsed(); render(); }
+    });
     return hud;
   }
 
@@ -123,13 +160,23 @@ window.NutraTeam = (() => {
     const p = party();
     const sc = scenario();
     const mine = myRoles(pos);
-    const myRoleText = mine.map((r) => `<li><b>${esc(roleInfo(pos, r).icon)} ${esc(roleInfo(pos, r).name)}</b><span>${esc(roleInfo(pos, r).task)}</span></li>`).join('');
+    const myRoleText = mine.map(
+      (r) => `<li><b>${esc(roleInfo(
+        pos,
+        r
+      ).icon)} ${esc(roleInfo(pos, r).name)}</b><span>${esc(roleInfo(pos, r).task)}</span></li>`
+    ).join('');
     const memberRows = shared() ? members().map((m) => {
-      const roles = ROLES.filter((r) => { const h = holder(pos, r); return h && h.id === m.id; }).map((r) => roleInfo(pos, r).icon).join(' ');
+      const roles = ROLES.filter((r) => {
+        const h = holder(pos, r);
+        return h && h.id === m.id;
+      }).map((r) => roleInfo(pos, r).icon).join(' ');
       const n = (m.contrib && m.contrib[pos]) || 0;
       return `<li class="${m.online ? 'on' : 'off'}"><i style="background:${esc(m.color)}"></i><b>${esc(m.id === meId() ? `${m.alias} (kamu)` : m.alias)}</b><span class="team-roles" aria-label="Peran">${esc(roles)}</span><span class="team-dot">${m.online ? '● daring' : '○ luring'} · ${n} aksi</span></li>`;
     }).join('') : '';
-    const feed = p ? (p.log || []).filter((x) => !x.pos || x.pos === pos).slice(-3).reverse().map((x) => `<li><b>${esc(x.alias)}</b> ${esc(x.text)}</li>`).join('') : '';
+    const feed = p
+        ? (p.log || []).filter((x) => !x.pos || x.pos === pos).slice(-3).reverse().map((x) => `<li><b>${esc(x.alias)}</b> ${esc(x.text)}</li>`).join('')
+        : '';
     const html = `
       <button type="button" class="team-head" data-team-toggle aria-expanded="${!collapsed}">
         <span>🤝 ${p ? `REGU ${esc(p.code)}` : 'MAIN SENDIRI'}</span><b>${esc(sc.name)} · ${size()} orang</b><i aria-hidden="true">${collapsed ? '▸' : '▾'}</i>
@@ -140,7 +187,9 @@ window.NutraTeam = (() => {
         <ul class="team-mine">${myRoleText}</ul>
         ${memberRows ? `<p class="team-label">ANGGOTA &amp; PERAN</p><ul class="team-members">${memberRows}</ul>` : ''}
         ${feed ? `<p class="team-label">KABAR REGU</p><ul class="team-feed">${feed}</ul>` : ''}
-        ${!p && net && net.online ? '<p class="team-hint">Bentuk regu (maks. 4) di lobi agar tugas dibagi bersama.</p>' : ''}`}`;
+        ${!p && net && net.online
+            ? '<p class="team-hint">Bentuk regu (maks. 4) di lobi agar tugas dibagi bersama.</p>'
+            : ''}`}`;
     if (html === lastHtml) return;
     lastHtml = html;
     el.innerHTML = html;
@@ -168,5 +217,24 @@ window.NutraTeam = (() => {
   }
   setInterval(render, 1500);
 
-  return { holder, myRoles, roleInfo, roleOf, gate, check, tag, shared, size, members, voting, proposals, needVotes, vote, teamPost, render, scenario, get party() { return party(); } };
+  return {
+    holder,
+    myRoles,
+    roleInfo,
+    roleOf,
+    gate,
+    check,
+    tag,
+    shared,
+    size,
+    members,
+    voting,
+    proposals,
+    needVotes,
+    vote,
+    teamPost,
+    render,
+    scenario,
+    get party() { return party(); }
+  };
 })();

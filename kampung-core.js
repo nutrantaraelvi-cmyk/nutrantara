@@ -10,7 +10,16 @@ window.NUTRANTARA_KAMPUNG_CORE = (() => {
   const int = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0));
 
   function fresh() {
-    return { items: {}, dishes: {}, recipes: D.START_RECIPES.slice(), cooked: [], quests: {}, gathered: 0, cool: {}, lastGather: 0 };
+    return {
+      items: {},
+      dishes: {},
+      recipes: D.START_RECIPES.slice(),
+      cooked: [],
+      quests: {},
+      gathered: 0,
+      cool: {},
+      lastGather: 0
+    };
   }
 
   /** Bentuk tas yang sah: hanya id yang dikenal, jumlah dalam batas. Data rusak/asing dibuang. */
@@ -19,18 +28,32 @@ window.NUTRANTARA_KAMPUNG_CORE = (() => {
     const out = fresh();
     const src = (o) => (o && typeof o === 'object' ? o : {});
     Object.keys(D.ITEMS).forEach((id) => { const n = int(src(s.items)[id], D.ITEM_MAX); if (n) out.items[id] = n; });
-    Object.keys(D.RECIPES).forEach((id) => { const n = int(src(s.dishes)[id], D.DISH_MAX); if (n) out.dishes[id] = n; });
+    Object.keys(D.RECIPES).forEach((id) => {
+      const n = int(src(s.dishes)[id], D.DISH_MAX);
+      if (n) out.dishes[id] = n;
+    });
     const list = (v) => (Array.isArray(v) ? v : []);
     out.recipes = [...new Set([...D.START_RECIPES, ...list(s.recipes).filter((id) => D.RECIPES[id])])];
     out.cooked = [...new Set(list(s.cooked).filter((id) => D.RECIPES[id]))];
     Object.entries(src(s.quests)).forEach(([id, q]) => {
       if (!QUEST[id] || !q || typeof q !== 'object') return;
       const state = q.state === 'done' ? 'done' : q.state === 'active' ? 'active' : null;
-      if (state) out.quests[id] = { state, at: typeof q.at === 'string' ? q.at.slice(0, 30) : '', tries: int(q.tries, 99) };
+      if (state) out.quests[id] = {
+        state,
+        at: typeof q.at === 'string' ? q.at.slice(0, 30) : '',
+        tries: int(q.tries, 99)
+      };
     });
     out.gathered = int(s.gathered, 100000);
     const now = Date.now();
-    Object.entries(src(s.cool)).forEach(([id, t]) => { const n = Number(t); const node = nodeItem(id); if (node && Number.isFinite(n) && now - n < D.COOLDOWN_MS) out.cool[node.key] = Math.max(out.cool[node.key] || 0, n); });
+    Object.entries(src(s.cool)).forEach(([id, t]) => {
+      const n = Number(t);
+      const node = nodeItem(id);
+      if (node && Number.isFinite(n) && now - n < D.COOLDOWN_MS) out.cool[node.key] = Math.max(
+        out.cool[node.key] || 0,
+        n
+      );
+    });
     out.lastGather = Number.isFinite(Number(s.lastGather)) ? Number(s.lastGather) : 0;
     return out;
   }
@@ -62,7 +85,10 @@ window.NUTRANTARA_KAMPUNG_CORE = (() => {
   function missing(st, q, ctx = {}) {
     if (q.kind === 'visit') return (ctx.explored || []).includes(q.island) ? [] : [`temukan pulau tujuan`];
     if (q.kind !== 'bring') return [];
-    return Object.entries(q.needs).filter(([id, n]) => have(st, id) < n).map(([id, n]) => `${label(id)} ${have(st, id)}/${n}`);
+    return Object.entries(q.needs).filter(([
+      id,
+      n
+    ]) => have(st, id) < n).map(([id, n]) => `${label(id)} ${have(st, id)}/${n}`);
   }
 
   const fail = (message) => ({ ok: false, message });
@@ -92,7 +118,10 @@ window.NUTRANTARA_KAMPUNG_CORE = (() => {
       if (!r) return fail('Resep tidak dikenal.');
       if (!st.recipes.includes(msg.recipe)) return fail('Resep ini belum kamu pelajari. Bantu warga untuk mendapatkannya.');
       const lack = Object.entries(r.needs).filter(([id, n]) => (st.items[id] || 0) < n);
-      if (lack.length) return fail(`Bahan kurang: ${lack.map(([id, n]) => `${label(id)} ${st.items[id] || 0}/${n}`).join(', ')}.`);
+      if (lack.length) return fail(`Bahan kurang: ${lack.map(([
+        id,
+        n
+      ]) => `${label(id)} ${st.items[id] || 0}/${n}`).join(', ')}.`);
       if ((st.dishes[msg.recipe] || 0) >= D.DISH_MAX) return fail(`Rantang penuh untuk ${r.name}.`);
       Object.entries(r.needs).forEach(([id, n]) => { st.items[id] -= n; if (!st.items[id]) delete st.items[id]; });
       st.dishes[msg.recipe] = (st.dishes[msg.recipe] || 0) + 1;
@@ -120,7 +149,10 @@ window.NUTRANTARA_KAMPUNG_CORE = (() => {
       if (q.kind !== 'quiz') return fail('Quest ini bukan kuis.');
       if (s !== 'active') return fail(s === 'done' ? 'Kuis ini sudah tuntas.' : 'Terima dulu quest-nya.');
       st.quests[q.id].tries += 1;
-      if (msg.choice !== q.answer) return { ok: true, result: { quest: q.id, correct: false, tries: st.quests[q.id].tries } };
+      if (msg.choice !== q.answer) return {
+        ok: true,
+        result: { quest: q.id, correct: false, tries: st.quests[q.id].tries }
+      };
       return finish(st, q, now, { correct: true });
     }
     if (action === 'turnin') {
@@ -140,14 +172,24 @@ window.NUTRANTARA_KAMPUNG_CORE = (() => {
   function finish(st, q, now, extra) {
     st.quests[q.id] = { ...(st.quests[q.id] || {}), state: 'done', at: new Date(now).toISOString() };
     (q.recipes || []).forEach((id) => { if (!st.recipes.includes(id)) st.recipes.push(id); });
-    Object.entries(q.items || {}).forEach(([id, n]) => { st.items[id] = Math.min(D.ITEM_MAX, (st.items[id] || 0) + n); });
-    return { ok: true, result: { quest: q.id, state: 'done', xp: q.xp, recipes: q.recipes || [], items: q.items || {}, ...extra } };
+    Object.entries(q.items || {}).forEach(([id, n]) => {
+      st.items[id] = Math.min(D.ITEM_MAX, (st.items[id] || 0) + n);
+    });
+    return {
+      ok: true,
+      result: { quest: q.id, state: 'done', xp: q.xp, recipes: q.recipes || [], items: q.items || {}, ...extra }
+    };
   }
 
   /** Fakta untuk XP & lencana RPG. XP quest hanya dari quest berstatus done (yang selalu diputuskan apply). */
   function facts(st) {
     const done = D.QUESTS.filter((q) => st.quests[q.id] && st.quests[q.id].state === 'done');
-    return { questsDone: done.length, questXp: done.reduce((n, q) => n + q.xp, 0), cooked: st.cooked.length, gathered: st.gathered };
+    return {
+      questsDone: done.length,
+      questXp: done.reduce((n, q) => n + q.xp, 0),
+      cooked: st.cooked.length,
+      gathered: st.gathered
+    };
   }
 
   return { fresh, norm, apply, status, npcQuest, missing, have, label, nodeItem, facts, QUEST };

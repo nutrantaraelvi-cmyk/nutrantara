@@ -23,6 +23,7 @@ NUTRANTARA adalah game belajar Biologi kelas XI (sistem pencernaan) untuk Projec
 | 13 | [Arsitektur CTO](13_CTO.md) | Keputusan teknis yang mengikat, risiko, dan peta jalan teknis |
 | 14 | [Arsitektur CFO](14_CFO.md) | Struktur biaya, pendorong biaya, dan skenario anggaran |
 | 15 | [Arsitektur COO](15_COO.md) | Peran, prosedur sesi kelas, runbook, dan KPI operasional |
+| 16 | [Akun Administrator](16_AKUN_ADMIN.md) | Akun staf panel guru: Administrator, Guru, Pengamat, PIN penyiapan & pemulihan |
 
 ## Kajian mendalam (23 November 2026, versi 1.0)
 
