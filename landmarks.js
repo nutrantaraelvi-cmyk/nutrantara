@@ -307,11 +307,11 @@ const HEROES = {
     [-7, 7].forEach((dx) => box(2.2, 1.4, 2.2, px + dx, 0.7, pz, '#c79a63', { hard: true }));
     // Meja makan panjang di pelataran.
     [[-13, 19], [13, 19], [-13, 25], [13, 25]].forEach(([x, z]) => {
-      box(8, 0.2, 1.8, x, 0.85, z, '#c08a4a'); [
+      box(8, 0.2, 1.8, x, 0.85, z, '#c08a4a', { hard: true }); [
         -3.5,
         3.5
       ].forEach((dx) => box(0.25, 0.8, 1.4, x + dx, 0.4, z, '#8a5a35'));
-      [-1.4, 1.4].forEach((dz) => box(8, 0.15, 0.5, x, 0.5, z + dz, '#a0683e'));
+      [-1.4, 1.4].forEach((dz) => box(8, 0.15, 0.5, x, 0.5, z + dz, '#a0683e', { hard: true }));
       const corn = createCorn(1); corn.position.set(x - 2, 1.05, z); corn.rotation.z = 1.3; g.add(corn);
     });
     return 17;
@@ -321,7 +321,7 @@ const HEROES = {
   2({ g, box, cyl, sph, put, spiral, deck, label, glow, low, rand }) {
     const z0 = -42;
     // Balai pasar terbuka beratap joglo bertingkat.
-    box(42, 0.4, 24, 0, 0.2, z0, '#c79a63');
+    box(42, 0.4, 24, 0, 0.2, z0, '#c79a63', { hard: true }); // lantai balai: dipijak, bukan ditembus
     for (let i = 0; i < 6; i += 1) for (let j = 0; j < 3; j += 1) cyl(0.45, 0.5, 7, -17.5 + i * 7, 3.5, z0 - 9 + j * 9, '#8a5a35', {
       hard: true,
       seg: 8
@@ -390,7 +390,7 @@ const HEROES = {
       lz
     );
     knot.userData.spin = 0.5;
-    [[-4, 2], [4, 2], [0, -4]].forEach(([dx, dz]) => box(2.6, 1, 1.2, lx + dx, 1.5, lz + dz, '#ffffff'));
+    [[-4, 2], [4, 2], [0, -4]].forEach(([dx, dz]) => box(2.6, 1, 1.2, lx + dx, 1.5, lz + dz, '#ffffff', { hard: true }));
     label('LAB PENCERNAAN', lx, 10.6, lz, 0.045, '#1d6b74');
     // Menara jam pasar di barat dengan tangga melingkar ke puncak.
     const tx = -28; const tz = z0;
@@ -501,7 +501,7 @@ const HEROES = {
     label('GERBANG USUS HALUS', tx, 12, tz + 8, 0.06);
     // Tebing batu dengan air terjun dan kolam di timur
     box(12, 18, 10, 26, 9, tz + 2, '#8f8a80', { hard: true });
-    box(12.4, 1.2, 10.4, 26, 18.4, tz + 2, '#5fae5e');
+    box(12.4, 1.2, 10.4, 26, 18.4, tz + 2, '#5fae5e', { hard: true });
     const tex = ctx.waterfall();
     const fall = put(new THREE.Mesh(new THREE.PlaneGeometry(4, 18), new THREE.MeshBasicMaterial({
       map: tex,
@@ -781,7 +781,7 @@ const HEROES = {
       cyl(0.6, 0.5, 0.25, x, 6.5, z0 + 3, i % 2 ? '#3a3a3a' : '#b06a3a', { seg: 12 });
     }
     box(12, 0.25, 2.2, 0, 1.95, z0 + 1, '#c08a4a', { hard: true });
-    [-5.5, 5.5].forEach((x) => box(0.3, 0.9, 1.8, x, 1.45, z0 + 1, '#8a5a35'));
+    [-5.5, 5.5].forEach((x) => box(0.3, 0.9, 1.8, x, 1.45, z0 + 1, '#8a5a35', { hard: true }));
     ['#ffd17c', '#9bdc5a', '#e9d8a6', '#ff9f43', '#f5f0e6'].forEach((c, i) => sph(0.4, -4 + i * 2, 2.35, z0 + 1, c));
     // Portal daun emas di atas undakan batu (timur)
     const px = 28; const pz = z0 + 6;
@@ -809,7 +809,7 @@ const HEROES = {
     // Kebun bumbu di barat dan ondel-ondel di dekat gerbang
     for (let i = 0; i < 3; i += 1) {
       const x = -30; const z = z0 - 2 + i * 6;
-      box(9, 0.8, 3.6, x, 0.4, z, '#8a5a35');
+      box(9, 0.8, 3.6, x, 0.4, z, '#8a5a35', { hard: true }); // bedeng: dinaiki, bukan ditembus
       for (let k = 0; k < (low ? 3 : 8); k += 1) sph(
         0.45,
         x - 3.6 + k * 1.02,

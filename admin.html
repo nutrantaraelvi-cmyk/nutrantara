@@ -78,7 +78,7 @@
             <div class="panel-heading"><span id="setup-title">🛡 BUAT AKUN ADMINISTRATOR</span><span class="panel-id">LANGKAH WAJIB SEKALI</span></div>
             <p class="field-hint">Anda masuk dengan PIN server. Buat akun Administrator sekarang: setelah akun ini ada, panel hanya bisa dibuka dengan akun, setiap perintah tercatat atas nama pelakunya, dan PIN hanya dipakai untuk memulihkan kata sandi. Administrator bisa menambah akun Guru dan Pengamat.</p>
             <form id="setup-form" class="admin-staff-form">
-              <label>Nama pengguna <input id="setup-user" class="text-input" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" pattern="[a-z0-9._\-]{3,24}" required placeholder="mis. bu.elvi" /></label>
+              <label>Nama pengguna <input id="setup-user" class="text-input" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" pattern="[a-z0-9._\-]{3,24}" title="3–24 karakter: huruf kecil, angka, titik, _ atau -. Tanpa spasi/huruf besar, mis. bu.elvi" required placeholder="mis. bu.elvi" /></label>
               <label>Nama tampilan <input id="setup-name" class="text-input" maxlength="40" placeholder="mis. Bu Elvi" /></label>
               <label>Kata sandi <span class="optional">(min. 10)</span> <input id="setup-pass" class="text-input" type="password" autocomplete="new-password" minlength="10" maxlength="72" required /></label>
               <label>Ulangi kata sandi <input id="setup-pass2" class="text-input" type="password" autocomplete="new-password" minlength="10" maxlength="72" required /></label>
@@ -248,7 +248,7 @@
             <div class="panel-heading"><span id="staff-title">🛡 AKUN STAF PANEL GURU</span><span class="panel-id">HANYA ADMINISTRATOR</span></div>
             <p class="field-hint"><b>Administrator</b>: semua perintah, termasuk akun staf, log audit, hapus/atur ulang siswa, dan cadangan data. <b>Guru</b>: kendali kelas sehari-hari, moderasi, bos, rubrik, dan rekap. <b>Pengamat</b>: hanya melihat peta, siswa, dan rekap. Perintah berisiko meminta ulang kata sandi. Minimal selalu ada satu Administrator aktif.</p>
             <form id="staff-form" class="admin-staff-form">
-              <label>Nama pengguna <input id="staff-new-user" class="text-input" autocapitalize="off" spellcheck="false" maxlength="24" pattern="[a-z0-9._\-]{3,24}" required placeholder="mis. pak.budi" /></label>
+              <label>Nama pengguna <input id="staff-new-user" class="text-input" autocapitalize="off" spellcheck="false" maxlength="24" pattern="[a-z0-9._\-]{3,24}" title="3–24 karakter: huruf kecil, angka, titik, _ atau -. Tanpa spasi/huruf besar, mis. bu.elvi" required placeholder="mis. pak.budi" /></label>
               <label>Nama tampilan <input id="staff-new-name" class="text-input" maxlength="40" placeholder="mis. Pak Budi" /></label>
               <label>Peran <select id="staff-new-role" class="text-input"><option value="guru">📘 Guru</option><option value="pengamat">👁 Pengamat</option><option value="administrator">🛡 Administrator</option></select></label>
               <button class="button button-primary" type="submit">Tambah akun</button>

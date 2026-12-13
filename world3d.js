@@ -127,7 +127,7 @@ const inWater = (x, z) => terrainH(x, z) < WATER_Y + 0.1;
 // kaki (anak tangga), berdiri di atasnya, dan bisa lewat di bawahnya (teras, anak tangga melayang).
 const solids = [];
 const BODY_H = 1.6;
-const SOLID_PAD = 0.3;
+const SOLID_PAD = 0.4; // jari-jari badan penjelajah
 function solidHit(s, x, z, pad = SOLID_PAD) {
   const dx = x - s.x; const dz = z - s.z;
   if (s.round) return dx * dx + dz * dz < (s.hw + pad) * (s.hw + pad);
@@ -157,7 +157,8 @@ const solidsNear = (x, z) => solidGrid.get(`${Math.floor(x / SOLID_CELL)},${Math
 /** Apakah titik (x, z) terhalang benda padat untuk penjelajah setinggi kaki h? */
 function solidBlocks(x, z, h) {
   return solidsNear(x, z).some((s) => s.top > h + STEP_UP && s.y0 < h + BODY_H && solidHit(s, x, z)
-    && !solidHit(s, self.x, self.z)); // yang sudah ditempati (mis. muncul di dalamnya) boleh ditinggalkan
+    // Bila sudah terjebak di dalamnya (mis. muncul/teleport di sana), hanya langkah keluar yang boleh.
+    && (!solidHit(s, self.x, self.z) || Math.hypot(x - s.x, z - s.z) <= Math.hypot(self.x - s.x, self.z - s.z)));
 }
 /** Lantai tertinggi dari benda padat di (x, z) yang bisa dipijak dari ketinggian kaki h. */
 function solidFloor(x, z, h, reach) {
@@ -1930,6 +1931,120 @@ function collectStatic(o, out, box, sphere) {
   if (!o.isMesh && !o.isSprite) [...o.children].forEach((c) => collectStatic(c, out, box, sphere));
 }
 
+// ---------- Tabrakan otomatis untuk semua benda statis ----------
+// Selain bangunan landmark yang dicatat tangan (landmarks.js), SETIAP mesh statis yang setinggi badan
+// (rumah, gapura, candi, pohon, batu, tiang, kios, perahu, dsb.) mendapat benda padat dari kotak
+// pembatasnya: kotak berputar bila mesh hanya diputar di sumbu Y, silinder untuk bentuk bulat, kotak
+// sejajar sumbu untuk mesh yang miring. Yang dilewati: datar/tipis (lantai, cincin, tali, label),
+// transparan (portal, kubah kaca), yang bergerak jauh (layang-layang, perahu, awan, animasi), kepingan arsip.
+// Objek misi & target Kampung mendapat satu silinder saja yang cukup kecil agar tetap bisa dibuka (E).
+const FLAT_GEO = /Plane|Circle|Ring|Torus|Tube|Shape|Edges|Wireframe/;
+const ROUND_GEO = /Cylinder|Cone|Sphere|Icosahedron|Dodecahedron|Octahedron|Tetrahedron|Lathe|Capsule/;
+function buildAutoSolids(exempt) {
+  scene.updateMatrixWorld(true);
+  const skip = new Set();
+  const addSkip = (v) => {
+    if (v && v.isObject3D) v.traverse((o) => skip.add(o));
+    else if (Array.isArray(v)) v.forEach(addSkip);
+    else if (v && typeof v === 'object') Object.values(v).forEach(addSkip);
+  };
+  exempt.forEach((o) => addSkip(o));
+  shards.forEach(addSkip);
+  domes.forEach(addSkip);
+  animated.forEach(addSkip);
+  islandTops.forEach(addSkip);
+  regionTops.forEach(addSkip);
+  const start = solids.length;
+  const bb = new THREE.Box3();
+  const m = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  const ax = new THREE.Vector3(); const ay = new THREE.Vector3(); const az = new THREE.Vector3();
+  const add = (geo, mw) => {
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const gb = geo.boundingBox;
+    if (!gb || gb.isEmpty()) return;
+    mw.extractBasis(ax, ay, az);
+    const sx = ax.length(); const sy = ay.length(); const sz = az.length();
+    if (sx < 1e-6 || sy < 1e-6 || sz < 1e-6) return;
+    const upright = ay.y / sy > 0.995; // hanya diputar di sumbu Y
+    let x; let z; let hw; let hd; let y0; let top; let rot = 0;
+    if (upright) {
+      v.set((gb.min.x + gb.max.x) / 2, (gb.min.y + gb.max.y) / 2, (gb.min.z + gb.max.z) / 2).applyMatrix4(mw);
+      x = v.x; z = v.z;
+      hw = ((gb.max.x - gb.min.x) / 2) * sx; hd = ((gb.max.z - gb.min.z) / 2) * sz;
+      const hy = ((gb.max.y - gb.min.y) / 2) * sy;
+      y0 = v.y - hy; top = v.y + hy;
+      rot = Math.atan2(-ax.z, ax.x);
+    } else {
+      bb.copy(gb).applyMatrix4(mw);
+      x = (bb.min.x + bb.max.x) / 2; z = (bb.min.z + bb.max.z) / 2;
+      hw = ((bb.max.x - bb.min.x) / 2) * 0.85; hd = ((bb.max.z - bb.min.z) / 2) * 0.85;
+      y0 = bb.min.y; top = bb.max.y;
+    }
+    if (top - y0 < 0.15 || Math.max(hw, hd) < 0.12 || Math.max(hw, hd) > 90) return;
+    const ground = terrainH(x, z);
+    // Di bawah lutut (rumput, bunga, jamur, tunggul, kerikil) dilewati saja: bila dijadikan pijakan,
+    // penjelajah terangkat tiap melangkahi rumpun rumput. Hiasan tinggi di atas kepala juga dilewati.
+    if (top < ground + 0.75 || y0 > ground + 4) return;
+    const round = upright && ROUND_GEO.test(geo.type) && Math.abs(hw - hd) < 0.15 * Math.max(hw, hd);
+    if (round) {
+      const r = Math.max(hw, hd) * 0.85;
+      solids.push({ x, z, hw: r, hd: r, y0, top, round: true, auto: true });
+    } else solids.push({ x, z, hw, hd, y0, top, rot, auto: true });
+  };
+  const visibleChain = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const moving = (o) => {
+    for (let p = o; p; p = p.parent) if (p.userData.kite || p.userData.pinisi || p.userData.drift) return true;
+    return false;
+  };
+  scene.traverse((o) => {
+    if (!o.isMesh || skip.has(o) || o.userData.tembus || !visibleChain(o) || moving(o)) return;
+    const mat = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (!mat || (mat.transparent && mat.opacity < 0.95) || mat.alphaTest > 0 || mat.visible === false) return;
+    const geo = o.geometry;
+    if (!geo || !geo.attributes.position || FLAT_GEO.test(geo.type)) return;
+    if (geo.parameters && geo.parameters.openEnded) return;
+    // Geometri bebas (pita rute, jalan setapak, permukaan) mengikuti medan dan bukan benda: dilewati,
+    // kecuali bentuk gabungan yang di-instans (vegetasi blok region.js).
+    if (geo.type === 'BufferGeometry' && !o.isInstancedMesh) return;
+    if (o.isInstancedMesh) {
+      for (let i = 0; i < o.count; i += 1) {
+        o.getMatrixAt(i, m);
+        add(geo, m.premultiply(o.matrixWorld));
+      }
+    } else add(geo, o.matrixWorld);
+  });
+
+  // Objek interaktif (misi, warga, tungku): bagian-bagiannya (alas lebar, papan, lingkaran) diganti satu
+  // silinder ringkas di pusatnya, agar penjelajah tertahan tetapi tetap dalam jangkauan E
+  // (quest.js: 1,9 m + reach; Kampung: it.r). Titik bahan Kampung tidak padat (dipungut sambil lewat).
+  const interactive = [];
+  if (quests) quests.items.forEach((it) => interactive.push({ x: it.x, z: it.z, reach: 1.9 + (it.reach || 0) }));
+  if (kampung) kampung.targets.forEach((it) => interactive.push({ x: it.x, z: it.z, reach: it.r || 2, open: it.kind === 'node' }));
+  const own = new Map(); // solid otomatis → objek interaktif terdekat yang melingkupinya
+  for (let i = start; i < solids.length; i += 1) {
+    const sd = solids[i];
+    interactive.forEach((it) => {
+      const d = Math.hypot(sd.x - it.x, sd.z - it.z);
+      if (d < it.reach && (!own.has(sd) || d < own.get(sd).d)) own.set(sd, { it, d });
+    });
+  }
+  const parts = new Map();
+  own.forEach(({ it }, sd) => { if (!parts.has(it)) parts.set(it, []); parts.get(it).push(sd); });
+  const drop = new Set(own.keys());
+  const keep = solids.slice(start).filter((sd) => !drop.has(sd));
+  solids.length = start;
+  solids.push(...keep);
+  parts.forEach((list, it) => {
+    if (it.open) return;
+    // Objek lain yang berdekatan (mis. dua objek misi di satu titik) juga harus tetap terjangkau.
+    const cap = Math.min(...interactive.filter((k) => !k.open).map((k) => k.reach - 0.75 + Math.hypot(k.x - it.x, k.z - it.z)));
+    const r = Math.min(cap, Math.max(...list.map((sd) => Math.hypot(sd.x - it.x, sd.z - it.z) + Math.max(sd.hw, sd.hd))) * 0.8);
+    if (r < 0.15) return;
+    solids.push({ x: it.x, z: it.z, hw: r, hd: r, y0: Math.min(...list.map((sd) => sd.y0)), top: Math.max(...list.map((sd) => sd.top)), round: true, auto: true });
+  });
+}
+
 function bucketStatic(exempt) {
   scene.updateMatrixWorld(true);
   const out = [];
@@ -2188,6 +2303,8 @@ async function prepare(onProgress = () => {}) {
     () => buildShards(),
     () => {
       const exempt = new Set([...baseChildren, terrain.group, cloudSea, horizon, skyDome]);
+      buildAutoSolids(exempt); // sebelum diember/digabung: tiap mesh masih utuh
+      indexSolids();
       bucketStatic(exempt);
       mergeBuckets(protectedObjects());
       scene.matrixWorldAutoUpdate = false; // diganti updateCulling() di frameLoop
@@ -2764,6 +2881,7 @@ function bindInput(el, { canvasOnly = false } = {}) {
       if (p) {
         const c = W.clamp(toPx(p.x), toPy(p.z), allowedSet());
         walkTo.point = new THREE.Vector3(toX(c.x), 0, toZ(c.y));
+        walkTo.lastD = null; walkTo.stuck = 0;
         walkTo.point.y = groundAt(walkTo.point.x, walkTo.point.z);
         fx.ring({
           x: walkTo.point.x,
@@ -3313,17 +3431,31 @@ function updatePlay(dt) {
       self.x,
       self.z
     ) ? SWIM_SPEED : 1);
-    const c = W.clamp(toPx(self.x + mx * sp * dt), toPy(self.z + mz * sp * dt), allowed);
-    let nx = toX(c.x); let nz = toZ(c.y);
     // Medan & benda padat: lereng dan undakan ≤ STEP_UP di atas kaki bisa dimasuki; dinding yang lebih tinggi
-    // (bangunan landmark, karst) menahan, dan penjelajah menyusur sepanjang dinding.
+    // (bangunan, gapura, pohon, properti) menahan, dan penjelajah menyusur sepanjang dinding.
+    // Langkah dipecah ≤ 0,25 m agar frame yang lambat (atau tunggangan cepat) tidak melompati dinding tipis.
     const enter = (x, z) => groundAt(x, z) <= self.h + STEP_UP && !solidBlocks(x, z, self.h);
-    if (!enter(nx, nz)) {
-      if (enter(nx, self.z)) nz = self.z;
-      else if (enter(self.x, nz)) nx = self.x;
-      else { nx = self.x; nz = self.z; }
+    const dist = sp * dt;
+    const steps = Math.max(1, Math.ceil(dist / 0.25));
+    for (let k = 0; k < steps; k += 1) {
+      const c = W.clamp(toPx(self.x + (mx * dist) / steps), toPy(self.z + (mz * dist) / steps), allowed);
+      let nx = toX(c.x); let nz = toZ(c.y);
+      if (!enter(nx, nz)) {
+        if (enter(nx, self.z)) nz = self.z;
+        else if (enter(self.x, nz)) nx = self.x;
+        else break;
+      }
+      self.x = nx; self.z = nz;
     }
-    self.x = nx; self.z = nz;
+    // Klik-jalan yang tertahan (pohon, dinding): bila 0,6 s hampir tidak mendekati tujuan, berhenti,
+    // agar penjelajah tidak terus mendorong benda padat sampai pemain menekan tombol.
+    if (walkTo.point) {
+      const before = walkTo.lastD == null ? Infinity : walkTo.lastD;
+      const now = Math.hypot(walkTo.point.x - self.x, walkTo.point.z - self.z);
+      walkTo.stuck = before - now < dist * 0.2 ? (walkTo.stuck || 0) + dt : 0;
+      walkTo.lastD = now;
+      if (walkTo.stuck > 0.6) walkTo.point = null;
+    }
     if (faceMove && !turn && !camCtl.lock && !followsView()) {
       let diff = Math.atan2(mx, mz) - self.face;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -3525,7 +3657,7 @@ function drawMinimap() {
     g.fillStyle = 'rgba(122,74,40,.62)';
     g.strokeStyle = 'rgba(59,42,26,.75)'; g.lineWidth = 0.8 * u;
     solids.forEach((sd) => {
-      if (sd.top - sd.y0 < 0.6) return;
+      if (sd.auto || sd.top - sd.y0 < 0.6) return; // tabrakan otomatis (pohon, properti) tidak digambar
       const sx = toPx(sd.x); const sy = toPy(sd.z); const rr = (Math.hypot(sd.hw, sd.hd) / S);
       if (sx + rr < ox || sy + rr < oy || sx - rr > ox + viewW || sy - rr > oy + viewH) return;
       g.beginPath();
@@ -4403,7 +4535,13 @@ window.NutraWorld3D = {
   /** Untuk uji otomatis (QA): akses posisi pemain & interaksi. */
   debug: { get stats() {
     return sceneStats();
-  }, get scene() { return scene; }, get self() { return self; }, get nearby() { return nearby; }, ground: (
+  }, get solids() { return solids.length; }, solidsAt: (x, z, r = 4) => solidsNear(x, z).filter((s) => Math.hypot(s.x - x, s.z - z) < r + Math.max(s.hw, s.hd)),  // Uji jangkauan: bisakah penjelajah berkaki setinggi h melangkah ke (x, z)? → lantai baru, atau null.
+  step: (x, z, h) => {
+    if (groundAt(x, z) > h + STEP_UP) return null;
+    if (solidsNear(x, z).some((s) => s.top > h + STEP_UP && s.y0 < h + BODY_H && solidHit(s, x, z))) return null;
+    return Math.max(groundAt(x, z), solidFloor(x, z, h, STEP_UP));
+  },
+  get scene() { return scene; }, get self() { return self; }, get nearby() { return nearby; }, ground: (
     x,
     z
   ) => groundAt(
@@ -4432,7 +4570,7 @@ window.NutraWorld3D = {
       freeLook: camCtl.freeLook
     };
   }, interact: () => interact(), get items() {
-    return quests ? quests.items.map(({ kind, pos, row, x, z }) => ({ kind, pos, row, x, z })) : [];
+    return quests ? quests.items.map(({ kind, pos, row, x, z, reach }) => ({ kind, pos, row, x, z, reach })) : [];
   }, get kampung() {
     return kampung ? kampung.targets.map(({ kind, id, item, x, z }) => ({ kind, id, item, x, z })) : [];
   } },
