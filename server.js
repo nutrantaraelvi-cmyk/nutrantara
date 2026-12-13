@@ -31,9 +31,6 @@ if (PRODUCTION && process.env.NUTRANTARA_ADMIN_PIN.length < 10) console.warn(
 );
 const ADMIN_PIN = String(process.env.NUTRANTARA_ADMIN_PIN || crypto.randomInt(100000, 1000000));
 const MAX_PLAYERS = Number(process.env.NUTRANTARA_MAX_PLAYERS) || 60;
-const SEAL_POINTS = 20;
-const MIN_REASON = 20;
-const MIN_CONTRIBUTION = 10; // refleksi Pos 6: "kontribusimu" minimal 10 karakter (sama dengan game.js)
 
 // ---------- Data bersama (sama dengan yang dipakai peramban) ----------
 
@@ -55,7 +52,11 @@ const KAMPUNG = KAMPUNG_WIN.NUTRANTARA_KAMPUNG_CORE;
 // Bank soal Bos Mitos Gizi hanya dibaca server (tidak ada di STATIC), jadi kuncinya tidak sampai ke peramban.
 const BOSS = loadBrowserScript('boss-data.js').NUTRANTARA_BOSS;
 // Rekap Jawaban untuk guru (sejak 1.7): disusun di server, dikirim ke panel guru lewat `admin-rekap`.
-const REKAP = loadBrowserScript('rekap-core.js').NUTRANTARA_REKAP;
+const REKAP = loadBrowserScript('menu-core.js', 'rekap-core.js').NUTRANTARA_REKAP;
+// Aturan penilaian ulang Ekspedisi (sejak 2.3 di nilai-core.js): sama persis dengan Rekap offline guru.
+const NILAI = loadBrowserScript('nilai-core.js').NUTRANTARA_NILAI;
+const { SEAL_POINTS, MIN_REASON, MIN_CONTRIBUTION, awardForAttempt, isCorrect, challengesFor } = NILAI;
+const validateProgress = (state) => NILAI.validateProgress(state, MISSIONS);
 
 // Kunci jawaban hanya di server (sejak 2.0, utang #1): /missions.js di server kelas disajikan tanpa
 // `correct`, `success`, dan `hints` pada setiap tantangan (termasuk tantangan tiap varian kasus).
@@ -351,98 +352,7 @@ const allowedFor = (p) => WORLD.allowedIslands(sealedIds(p), db.settings.openPos
 
 // ---------- Validasi progres (server menghitung ulang skor) ----------
 
-const awardForAttempt = (attempts) => Math.max(10, 30 - 5 * Math.max(0, attempts - 1));
-
-function isCorrect(def, response) {
-  if (def.type === 'single') return typeof response === 'string' && response === def.correct;
-  if (def.type === 'multi') return Array.isArray(response)
-      && response.length === def.correct.length
-      && def.correct.every((v) => response.includes(v));
-  if (def.type === 'order') return Array.isArray(response) && response.length === def.correct.length && def.correct.every((
-    v,
-    i
-  ) => response[i] === v);
-  if (def.type === 'sort') return response
-      && typeof response === 'object'
-      && Object.keys(def.correct).every((k) => response[k] === def.correct[k]);
-  return false;
-}
-
-// Pos bervarian (Pos 1): kunci jawaban diambil dari varian milik siswa. Progres lama tanpa nomor = varian 0.
-function challengesFor(m, p, flags) {
-  if (!m.variants) return m.challenges;
-  if (p.variant === undefined) return m.variants[0].mission.challenges;
-  if (!Number.isInteger(p.variant) || !m.variants[p.variant]) {
-    flags.push(`Pos ${m.id}: nomor varian tidak sah, dikembalikan ke varian 1`);
-    p.variant = 0;
-  }
-  return m.variants[p.variant].mission.challenges;
-}
-
-function validateProgress(state) {
-  const flags = [];
-  let score = 0;
-  let seals = 0;
-  let prevSealed = true;
-  const posts = state.posts || {};
-  for (const m of MISSIONS) {
-    const p = posts[m.id];
-    if (!p || typeof p !== 'object') { prevSealed = false; continue; }
-    if (m.type === 'analysis') {
-      const list = Array.isArray(p.challenges) ? p.challenges : [];
-      let allDone = true;
-      challengesFor(m, p, flags).forEach((def, i) => {
-        const c = list[i];
-        if (!c || typeof c !== 'object' || !c.complete) { allDone = false; return; }
-        // Satu jawaban per tantangan: benar = poin, salah = 0 poin (tetap dianggap selesai).
-        // Kebenaran selalu dihitung ulang dari kunci, bukan dari klaim klien.
-        const empty = c.response === null
-            || c.response === undefined
-            || (Array.isArray(c.response) && !c.response.length);
-        if (empty) {
-          flags.push(`Pos ${m.id} tantangan ${i + 1}: ditandai selesai tanpa jawaban`);
-          c.complete = false;
-          c.points = 0;
-          allDone = false;
-          return;
-        }
-        c.attempts = 1; // satu jawaban per tantangan (sejak 0.7); jumlah percobaan dari klien diabaikan
-        c.correct = isCorrect(def, c.response);
-        c.points = c.correct ? awardForAttempt(c.attempts) : 0;
-        score += c.points;
-      });
-      const why = [];
-      if (!prevSealed) why.push(`Pos ${m.id - 1} belum tersegel`);
-      if (!allDone) why.push('belum semua tantangan dijawab');
-      if (String(p.reason || '').trim().length < MIN_REASON) why.push(`alasan kurang dari ${MIN_REASON} karakter`);
-      if (p.sealed && why.length) {
-        // Alasan syarat yang gagal ditulis setelah "dibatalkan:" (ditampilkan panel guru).
-        flags.push(`Pos ${m.id}: segel tidak memenuhi syarat dan dibatalkan: ${why.join('; ')}`);
-        p.sealed = false;
-        p.sealedAt = null;
-      }
-    } else if (p.sealed) {
-      // Sama dengan syarat tombol segel Dapur Juara di game.js: rancangan, telaah, revisi, dan refleksi individu.
-      const refl = isObj(p.reflection) ? p.reflection : {};
-      const why = [];
-      if (!prevSealed) why.push(`Pos ${m.id - 1} belum tersegel`);
-      if (!(p.initial && p.initial.savedAt)) why.push('rancangan awal belum disimpan');
-      if (!(p.review && p.review.savedAt)) why.push('telaah belum disimpan');
-      if (!(p.revision && p.revision.savedAt)) why.push('revisi belum disimpan');
-      if (String(refl.learned || '').trim().length < MIN_REASON) why.push(`refleksi "yang dipelajari" kurang dari ${MIN_REASON} karakter`);
-      if (String(refl.contribution || '').trim().length < MIN_CONTRIBUTION) why.push(`refleksi "kontribusi" kurang dari ${MIN_CONTRIBUTION} karakter`);
-      if (why.length) {
-        // Alasan syarat yang gagal ditulis setelah "dibatalkan:" (ditampilkan panel guru).
-        flags.push(`Pos ${m.id}: segel tidak memenuhi syarat dan dibatalkan: ${why.join('; ')}`);
-        p.sealed = false;
-        p.sealedAt = null;
-      }
-    }
-    if (p.sealed) { score += SEAL_POINTS; seals += 1; }
-    prevSealed = Boolean(p.sealed);
-  }
-  return { score, seals, flags };
-}
+// awardForAttempt, isCorrect, challengesFor, dan validateProgress ada di nilai-core.js (lihat atas).
 
 /**
  * Jawaban yang sudah tersimpan di server terkunci: tantangan yang sudah dijawab tidak bisa diganti
@@ -1448,6 +1358,7 @@ function adminSnapshot() {
     world: { width: WORLD.width, height: WORLD.height },
     boss: bossPublic(),
     analytics: Boolean(POSTHOG_KEY),
+    sheets: sheetsPublic(),
     serverTime: now()
   };
 }
@@ -1556,6 +1467,91 @@ function flushAnalytics() {
   }).catch(() => { /* tanpa internet: peristiwa dibuang */ });
 }
 setInterval(flushAnalytics, Number(process.env.NUTRANTARA_ANALYTICS_FLUSH_MS) || 30000).unref();
+
+// ---------- Nilai ke Google Sheets guru (sejak 2.3) ----------
+// Setiap kali siswa menyegel pos, server mengirim satu baris ke Apps Script Web App milik guru
+// (URL disimpan Administrator di panel guru, atau env NUTRANTARA_SHEETS_URL). Isinya hanya alias, regu, dan angka:
+// tanpa jawaban tertulis, obrolan, atau pesan pribadi. Baris menunggu di antrean (ikut tersimpan di classroom.json)
+// dan dicoba ulang tiap 30 detik, jadi server LAN tanpa internet tidak kehilangan baris.
+// Rahasia acak per server ikut dikirim; kode Apps Script dari panel guru menolak kiriman tanpa rahasia itu.
+const SHEETS_ENV_URL = String(process.env.NUTRANTARA_SHEETS_URL || '').trim();
+const SHEETS_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]{20,200}\/exec$/;
+const SHEETS_MAX_QUEUE = 2000;
+const SHEETS_BATCH = 200;
+const MAX_EXP = MISSIONS.reduce((n, m) => n + (m.type === 'analysis' ? m.challenges.length * awardForAttempt(1) : 0) + SEAL_POINTS, 0);
+const sheetsOf = () => {
+  if (!isObj(db.sheets)) db.sheets = {};
+  const s = db.sheets;
+  if (!Array.isArray(s.queue)) s.queue = [];
+  if (!s.secret) { s.secret = crypto.randomBytes(18).toString('base64url'); scheduleSave(); }
+  return s;
+};
+const sheetsUrl = () => sheetsOf().url || SHEETS_ENV_URL;
+const sheetsOn = () => Boolean(sheetsUrl()) && sheetsOf().on !== false;
+const sheetsPublic = () => {
+  const s = sheetsOf();
+  return {
+    configured: Boolean(sheetsUrl()), fromEnv: !s.url && Boolean(SHEETS_ENV_URL), on: sheetsOn(),
+    queued: s.queue.length, sent: s.sent || 0, lastOk: s.lastOk || null, lastError: s.lastError || ''
+  };
+};
+
+/** Satu baris nilai: waktu, alias, regu, peristiwa, pos, segel, skor /420, nilai 0–100, predikat, skor PjBL /500. */
+function sheetsRow(p, event, post) {
+  const score = Number(p.score) || 0;
+  const nilai = Math.round((score / MAX_EXP) * 100);
+  const team = teamOf(p);
+  let pjbl = 0;
+  try { pjbl = PJBL.summary(pjblGroup(p), pjblMine(p)).total || 0; } catch { /* data PjBL rusak: kirim 0 */ }
+  return {
+    waktu: new Date().toISOString(), alias: p.alias, regu: team ? team.code : '', peristiwa: event,
+    pos: post || '', segel: Number(p.seals) || 0, skor: score, skorMaks: MAX_EXP, nilai,
+    predikat: nilai >= 90 ? 'A' : nilai >= 75 ? 'B' : nilai >= 60 ? 'C' : 'D', pjbl, pjblMaks: 500
+  };
+}
+
+function queueSheets(row) {
+  if (!sheetsOn()) return;
+  const s = sheetsOf();
+  if (s.queue.length >= SHEETS_MAX_QUEUE) s.queue.shift();
+  s.queue.push(row);
+  scheduleSave();
+}
+
+let sheetsBusy = false;
+async function flushSheets() {
+  const s = sheetsOf();
+  if (sheetsBusy || !s.queue.length || typeof fetch !== 'function' || !sheetsOn()) return;
+  sheetsBusy = true;
+  const rows = s.queue.slice(0, SHEETS_BATCH);
+  try {
+    const res = await fetch(sheetsUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ app: 'nutrantara', secret: s.secret, rows }),
+      redirect: 'follow', // Apps Script menjawab 302 ke googleusercontent; doPost sudah berjalan sebelum itu
+      signal: AbortSignal.timeout(15000)
+    });
+    const text = await res.text().catch(() => '');
+    let reply = null;
+    try { reply = JSON.parse(text); } catch { /* bukan JSON */ }
+    if (!res.ok || !reply || reply.ok !== true) {
+      throw new Error(reply && reply.error ? String(reply.error).slice(0, 120)
+        : !res.ok ? `HTTP ${res.status}` : 'Jawaban bukan dari kode Apps Script NUTRANTARA');
+    }
+    s.queue.splice(0, rows.length);
+    s.sent = (s.sent || 0) + rows.length;
+    s.lastOk = now();
+    s.lastError = '';
+  } catch (err) {
+    s.lastError = cleanText(err && err.message, 160) || 'Gagal mengirim';
+  } finally {
+    sheetsBusy = false;
+    scheduleSave();
+    adminDirty = true;
+  }
+}
+setInterval(flushSheets, Number(process.env.NUTRANTARA_SHEETS_FLUSH_MS) || 30000).unref();
 
 // ---------- Penanganan pesan pemain ----------
 
@@ -2287,13 +2283,16 @@ function handleProgress(ws, conn, msg) {
   const { score, seals, flags: checkFlags } = validateProgress(state);
   const flags = [...lock.flags, ...checkFlags];
   const oldPosts = isObj(p.progress) && isObj(p.progress.posts) ? p.progress.posts : {};
+  const newlySealed = [];
   ALL_POSTS.forEach((id) => {
     const post = state.posts[id];
     if (isObj(post) && post.sealed && !(isObj(oldPosts[id]) && oldPosts[id].sealed)) {
+      newlySealed.push(id);
       track(p, 'pos_disegel', { post: id, seals, score, team: Boolean(teamOf(p)) });
     }
   });
-  if (seals === MISSIONS.length && !p.finishedAt) track(p, 'ekspedisi_tamat', { score });
+  const justFinished = seals === MISSIONS.length && !p.finishedAt;
+  if (justFinished) track(p, 'ekspedisi_tamat', { score });
   p.progress = state;
   p.progressUpdatedAt = now();
   p.screen = cleanText(msg.screen, 20) || p.screen;
@@ -2303,6 +2302,16 @@ function handleProgress(ws, conn, msg) {
   refreshRpg(p);
   p.seals = seals;
   if (seals === MISSIONS.length && !p.finishedAt) p.finishedAt = now();
+  // Nilai ke Google Sheets guru: satu baris per pos yang baru disegel (pos terakhir ditandai "Tamat").
+  // Tiap pos dilaporkan sekali saja (segel yang dibatalkan server lalu disegel lagi tidak menggandakan baris).
+  if (sheetsOn()) {
+    const reported = new Set(Array.isArray(p.sheetsPosts) ? p.sheetsPosts : []);
+    const fresh = newlySealed.filter((id) => !reported.has(id));
+    fresh.forEach((id, i) => queueSheets(sheetsRow(
+      p, seals === MISSIONS.length && i === fresh.length - 1 ? 'Tamat' : 'Pos disegel', id
+    )));
+    if (fresh.length) p.sheetsPosts = [...reported, ...fresh];
+  }
   // Alasan Paspor baru (pos baru disegel) dikirim ke anggota regu untuk telaah sejawat di Ruang Arsip.
   const reasonSig = JSON.stringify(reasonsOf(p));
   if (reasonSig !== p.reasonSig) {
@@ -2521,6 +2530,7 @@ const ADMIN_PERMS = {
   detail: 'agp', rekap: 'agp', dms: 'ag',
   'set-paused': 'ag', 'set-movement': 'ag', 'set-chat': 'ag', 'set-music': 'ag', 'set-rpg': 'ag', 'set-shop': 'ag',
   'set-social': 'ag', 'set-dm': 'ag', 'set-duel': 'ag', 'set-analytics': 'ag',
+  'set-sheets': 'ag', 'sheets-info': 'a', 'set-sheets-url': 'A', 'sheets-test': 'a', 'sheets-sync': 'a',
   'set-post': 'ag', 'set-posts': 'ag', announce: 'ag', message: 'ag', 'boss-start': 'ag', 'boss-stop': 'ag', 'pjbl-rubric': 'ag',
   teleport: 'ag', mute: 'ag', kick: 'ag', unblock: 'ag', 'delete-chat': 'ag', 'delete-dm': 'ag',
   'clear-chat': 'aG', 'team-dissolve': 'aG', 'reset-password': 'AG',
@@ -2884,6 +2894,48 @@ function handleAdmin(ws, msg, conn) {
       return done(s.analyticsOn
         ? 'Analitik PostHog dinyalakan (ID acak, tanpa alias).'
         : 'Analitik PostHog dimatikan; tidak ada data yang dikirim.');
+    case 'sheets-info': {
+      const sh = sheetsOf();
+      return send(ws, { type: 'admin-sheets', url: sh.url || '', fromEnv: !sh.url && Boolean(SHEETS_ENV_URL), secret: sh.secret, ...sheetsPublic() });
+    }
+    case 'set-sheets-url': {
+      const url = String(msg.url || '').trim();
+      if (url && !SHEETS_URL_RE.test(url)) return send(ws, {
+        type: 'admin-error',
+        message: 'URL harus URL Web App Apps Script: https://script.google.com/macros/s/…/exec'
+      });
+      const sh = sheetsOf();
+      if (url !== (sh.url || '')) { sh.queue = []; sh.lastError = ''; sh.lastOk = null; sh.sent = 0; }
+      sh.url = url;
+      if (url) sh.on = true;
+      settingsChanged();
+      return done(url ? 'URL Google Sheets disimpan. Nilai dikirim setiap kali siswa menyegel pos.'
+        : SHEETS_ENV_URL ? 'URL dari panel dihapus; server kembali memakai NUTRANTARA_SHEETS_URL.' : 'URL Google Sheets dihapus.');
+    }
+    case 'set-sheets':
+      if (!sheetsUrl()) return send(ws, { type: 'admin-error', message: 'Google Sheets belum dihubungkan (URL Web App kosong).' });
+      sheetsOf().on = Boolean(msg.value);
+      if (!sheetsOf().on) sheetsOf().queue = [];
+      settingsChanged();
+      return done(sheetsOf().on ? 'Kiriman nilai ke Google Sheets dinyalakan.' : 'Kiriman nilai ke Google Sheets dimatikan; antrean dikosongkan.');
+    case 'sheets-test':
+    case 'sheets-sync': {
+      if (!sheetsOn()) return send(ws, { type: 'admin-error', message: 'Google Sheets belum dihubungkan atau sedang dimatikan.' });
+      let n = 0;
+      if (msg.action === 'sheets-test') {
+        queueSheets({ ...sheetsRow({ alias: '(uji koneksi)', score: 0, seals: 0 }, 'Uji koneksi', ''), pjbl: 0 });
+        n = 1;
+      } else {
+        Object.values(db.players).filter((p) => p && (Number(p.seals) || 0) > 0)
+          .sort((a, b) => a.alias.localeCompare(b.alias, 'id'))
+          .forEach((p) => { queueSheets(sheetsRow(p, 'Rekap', '')); n += 1; });
+      }
+      flushSheets();
+      settingsChanged();
+      return done(msg.action === 'sheets-test'
+        ? 'Baris uji dikirim. Periksa tab "Nilai" di spreadsheet dalam beberapa detik.'
+        : `${n} baris rekap (siswa yang sudah menyegel minimal 1 pos) dimasukkan ke antrean.`);
+    }
     case 'dms':
       return send(ws, { type: 'admin-dms', list: dmList().slice(-1000) });
     case 'delete-dm': {
@@ -2991,6 +3043,7 @@ function handleAdmin(ws, msg, conn) {
       target.score = 0;
       target.seals = 0;
       target.finishedAt = null;
+      target.sheetsPosts = null; // pos yang sudah dilaporkan ke Google Sheets: dilaporkan lagi setelah disegel ulang
       target.flags = [];
       target.wardrobe = null; // poin yang dipakai berbelanja ikut hilang, jadi lemari dikosongkan
       target.pjbl = null; // pilihan & refleksi PjBL pribadi ikut diatur ulang (data kelompok milik regu tetap)
@@ -3103,11 +3156,11 @@ function handleAdmin(ws, msg, conn) {
 const STATIC = {
   '/': 'index.html', '/index.html': 'index.html', '/play': 'play.html', '/play.html': 'play.html', '/admin': 'admin.html', '/admin.html': 'admin.html',
   '/styles.css': 'styles.css', '/admin.css': 'admin.css', '/landing.css': 'landing.css',
-  '/missions.js': 'missions.js', '/world-data.js': 'world-data.js', '/net.js': 'net.js', '/team.js': 'team.js', '/game.js': 'game.js', '/world.js': 'world.js', '/admin.js': 'admin.js', '/admin-rekap.js': 'admin-rekap.js', '/admin-staff.js': 'admin-staff.js', '/xlsx.js': 'xlsx.js', '/pdf-mini.js': 'pdf-mini.js',
+  '/missions.js': 'missions.js', '/world-data.js': 'world-data.js', '/net.js': 'net.js', '/team.js': 'team.js', '/game.js': 'game.js', '/world.js': 'world.js', '/admin.js': 'admin.js', '/admin-rekap.js': 'admin-rekap.js', '/admin-staff.js': 'admin-staff.js', '/admin-sheets.js': 'admin-sheets.js', '/xlsx.js': 'xlsx.js', '/pdf-mini.js': 'pdf-mini.js', '/menu-core.js': 'menu-core.js', '/nilai-core.js': 'nilai-core.js', '/menu-pdf.js': 'menu-pdf.js',
   '/characters.js': 'characters.js', '/world3d.js': 'world3d.js', '/landing.js': 'landing.js', '/peta3d.js': 'peta3d.js',
   '/app.js': 'app.js', '/app.css': 'app.css', '/quest.js': 'quest.js', '/fx.js': 'fx.js', '/culture.js': 'culture.js', '/lab.js': 'lab.js', '/absorb.js': 'absorb.js', '/causal.js': 'causal.js', '/claims.js': 'claims.js', '/archive.js': 'archive.js', '/theme.css': 'theme.css',
   '/map-art.js': 'map-art.js', '/island-data.js': 'island-data.js', '/islands.js': 'islands.js', '/sky.js': 'sky.js', '/region.js': 'region.js', '/terrain.js': 'terrain.js', '/landmarks.js': 'landmarks.js', '/weather.js': 'weather.js', '/shop-data.js': 'shop-data.js', '/fashion.js': 'fashion.js', '/shop.js': 'shop.js', '/pjbl-data.js': 'pjbl-data.js', '/pjbl-core.js': 'pjbl-core.js', '/pjbl.js': 'pjbl.js', '/rpg-data.js': 'rpg-data.js', '/rpg.js': 'rpg.js', '/boss3d.js': 'boss3d.js', '/kampung-data.js': 'kampung-data.js', '/kampung-core.js': 'kampung-core.js', '/kampung.js': 'kampung.js', '/social.js': 'social.js', '/kampung3d.js': 'kampung3d.js', '/music-data.js': 'music-data.js', '/music.js': 'music.js', '/assets/peta-nusantara.webp': 'assets/peta-nusantara.webp', '/assets/peta-nusantara-960.webp': 'assets/peta-nusantara-960.webp',
-  '/splash.js': 'splash.js', '/assets/layar-muat.webp': 'assets/layar-muat.webp', '/assets/layar-muat-960.webp': 'assets/layar-muat-960.webp',
+  '/splash.js': 'splash.js', '/tujuan-awal.js': 'tujuan-awal.js', '/assets/layar-muat.webp': 'assets/layar-muat.webp', '/assets/layar-muat-960.webp': 'assets/layar-muat-960.webp',
   '/vendor/three/three.module.min.js': 'vendor/three/three.module.min.js',
   '/vendor/fonts/dm-sans.woff2': 'vendor/fonts/dm-sans.woff2', '/vendor/fonts/manrope.woff2': 'vendor/fonts/manrope.woff2', '/vendor/fonts/baloo-2.woff2': 'vendor/fonts/baloo-2.woff2', '/vendor/fonts/dm-mono-400.woff2': 'vendor/fonts/dm-mono-400.woff2', '/vendor/fonts/dm-mono-500.woff2': 'vendor/fonts/dm-mono-500.woff2'
 };
@@ -3171,20 +3224,29 @@ function serveMissions(req, res) {
   return res.end(out.body);
 }
 
-const authAttempts = new Map(); // ip -> { count, reset }
-function authLimited(ip) {
+const authAttempts = new Map(); // ip  atau  ip|nama -> { count, pending, reset }
+// Hanya percobaan GAGAL yang menghabiskan jatah: satu kelas di balik NAT sekolah memakai satu IP, jadi
+// 20 siswa yang mendaftar serentak atau beberapa yang salah ketik tidak boleh mengunci seisi kelas.
+// Batas: 10 gagal per menit untuk satu nama pengguna (menahan tebak sandi), 40 per menit untuk satu IP,
+// dan paling banyak 30 permintaan yang sedang di-hash bersamaan per IP.
+function authRec(k) {
   const t = Date.now();
-  const rec = authAttempts.get(ip) || { count: 0, reset: t + 60000 };
+  const rec = authAttempts.get(k) || { count: 0, pending: 0, reset: t + 60000 };
   if (t > rec.reset) { rec.count = 0; rec.reset = t + 60000; }
-  rec.count += 1;
-  authAttempts.set(ip, rec);
-  return rec.count > 12;
+  authAttempts.set(k, rec);
+  return rec;
 }
-// Masuk/daftar yang berhasil tidak dihitung: satu kelas di balik NAT sekolah memakai satu IP, jadi hanya
-// percobaan gagal yang boleh menghabiskan jatah 12 per menit.
-function authSucceeded(ip) {
-  const rec = authAttempts.get(ip);
-  if (rec) rec.count = Math.max(0, rec.count - 1);
+function authLimited(ip, key) {
+  const r = authRec(ip);
+  return r.count >= 40 || r.pending >= 30 || authRec(ip + '|' + key).count >= 10;
+}
+function authTrack(ip, key, res) {
+  const r = authRec(ip), u = authRec(ip + '|' + key);
+  r.pending += 1;
+  res.on('close', () => {
+    r.pending = Math.max(0, r.pending - 1);
+    if (res.statusCode >= 400 && res.statusCode !== 429) { r.count += 1; u.count += 1; }
+  });
 }
 
 // Di balik satu proksi tepercaya (Render), IP asli ditambahkan proksi di ujung KANAN X-Forwarded-For.
@@ -3415,11 +3477,12 @@ async function handleApi(req, res, url) {
   const body = await readJson(req);
   // Daftar dengan tiket Google tidak dihitung: tiketnya acak 192-bit dan sekali pakai, jadi tak bisa ditebak.
   const viaGoogle = route === '/api/register' && body && body.googleTicket;
-  if (!viaGoogle && authLimited(clientIp(req))) return json(res, 429, { error: 'Terlalu banyak percobaan. Tunggu satu menit.' });
   if (!body) return json(res, 400, { error: 'Data tidak valid.' });
   const username = String(body.username || '').trim();
   const password = String(body.password || '');
   const key = username.toLocaleLowerCase('id');
+  if (!viaGoogle && authLimited(clientIp(req), key)) return json(res, 429, { error: 'Terlalu banyak percobaan. Tunggu satu menit.' });
+  if (!viaGoogle) authTrack(clientIp(req), key, res);
 
   if (route === '/api/register') {
     // Daftar lewat Google: tiket dari callback menggantikan kata sandi.
@@ -3456,7 +3519,6 @@ async function handleApi(req, res, url) {
     const token = issueSession(player);
     adminDirty = true;
     scheduleSave();
-    if (!viaGoogle) authSucceeded(clientIp(req));
     return json(res, 201, { token, user: accountView(player) });
   }
 
@@ -3471,7 +3533,6 @@ async function handleApi(req, res, url) {
   if (player.blocked) return json(res, 403, { error: 'Akun ini sedang dikeluarkan oleh guru.' });
   const token = issueSession(player);
   scheduleSave();
-  authSucceeded(clientIp(req));
   return json(res, 200, { token, user: accountView(player) });
 }
 

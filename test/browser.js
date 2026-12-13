@@ -331,6 +331,16 @@ async function waitServer() {
         'Menu: tab Pengaturan memuat KAMERA & GRAFIS'
       );
       await shotHud('hud-pengaturan.png');
+      // Tombol ⚙ kanan atas: membuka Menu langsung di tab Pengaturan, volume musik langsung terlihat.
+      await evaluate('document.querySelector("#w3-menu .w3-menu-close").click(), true');
+      await sleep(200);
+      await evaluate('document.querySelector("#w3-gear").click(), true');
+      await sleep(300);
+      ok(
+        await evaluate(visible('#w3-menu')) && await evaluate(visible('#music-vol')) && await evaluate(visible('[data-cam="orbit"]')),
+        'tombol ⚙: Menu terbuka di Pengaturan dengan volume musik'
+      );
+      await shotHud('hud-gerigi.png');
       await evaluate("document.querySelector('[data-tab=obrolan]').click(), true");
       ok(
         await evaluate(visible('#chat-log')) && await evaluate(visible('#chat-input')),

@@ -17,8 +17,10 @@
     <script src="admin.js" defer></script>
     <script src="xlsx.js" defer></script>
     <script src="pdf-mini.js" defer></script>
+    <script src="menu-pdf.js" defer></script>
     <script src="admin-rekap.js" defer></script>
     <script src="admin-staff.js" defer></script>
+    <script src="admin-sheets.js" defer></script>
   </head>
   <body>
     <div class="shell">
@@ -196,6 +198,36 @@
             <div class="panel-heading"><span id="teams-title">REGU PROYEK</span><span class="panel-id">KEMAJUAN BERSAMA &amp; KONTRIBUSI ANGGOTA</span></div>
             <p class="field-hint">Siswa membentuk regu sendiri (maks. 4). Jawaban Papan Laporan dikunci regu lewat voting; alasan dan refleksi di Paspor tetap ditulis masing-masing. Angka "aksi" adalah jumlah kontribusi tercatat (bukti, misi, usulan jawaban).</p>
             <div class="admin-teams" id="admin-teams"></div>
+          </section>
+
+          <section class="admin-section sheets-admin" id="sheets" data-tab="rekap" data-perm="set-sheets" aria-labelledby="sheets-title">
+            <div class="panel-heading"><span id="sheets-title">📗 NILAI OTOMATIS KE GOOGLE SHEETS</span><span class="panel-id" id="sh-state">BELUM TERHUBUNG</span></div>
+            <p class="field-hint">Setiap kali siswa menyegel pos, server menambahkan satu baris ke tab <b>Nilai</b> di spreadsheet Anda: waktu, alias, regu, peristiwa (Pos disegel / Tamat), pos, jumlah segel, skor ekspedisi (/420), nilai 0–100, predikat, dan skor PjBL (/500). Jawaban tertulis, obrolan, dan pesan pribadi <b>tidak</b> dikirim. Butuh internet; bila terputus, baris menunggu di antrean lalu dikirim ulang otomatis. Siswa mode tamu (tanpa server) tidak ikut terkirim.</p>
+            <p class="sh-status" id="sh-status" role="status" aria-live="polite"></p>
+            <div class="admin-controls">
+              <button type="button" class="button" id="sh-toggle" data-perm="set-sheets"></button>
+              <button type="button" class="button button-secondary" id="sh-test" data-perm="sheets-test">Kirim baris uji</button>
+              <button type="button" class="button button-secondary" id="sh-sync" data-perm="sheets-sync" title="Satu baris per siswa yang sudah menyegel minimal 1 pos, untuk siswa yang bermain sebelum spreadsheet dihubungkan.">Kirim rekap semua siswa sekarang</button>
+            </div>
+            <details class="sh-setup" data-perm="sheets-info" id="sh-setup">
+              <summary>Hubungkan spreadsheet (hanya Administrator)</summary>
+              <ol class="sh-steps">
+                <li>Buat Google Sheet baru dengan akun Google Anda, lalu buka <b>Ekstensi → Apps Script</b>.</li>
+                <li>Hapus isi editor, tempelkan kode di bawah (sudah berisi kode rahasia server ini), lalu simpan.</li>
+                <li>Klik <b>Terapkan → Deployment baru</b>, jenis <b>Aplikasi web</b>. Jalankan sebagai: <b>Saya</b>. Yang memiliki akses: <b>Siapa saja</b>. Klik Terapkan dan izinkan aksesnya.</li>
+                <li>Salin <b>URL aplikasi web</b> (berakhiran <code>/exec</code>), tempel di bawah, lalu Simpan, kemudian tekan <b>Kirim baris uji</b>.</li>
+              </ol>
+              <label class="field-label" for="sh-code">Kode Apps Script</label>
+              <textarea id="sh-code" class="admin-input sh-code" rows="8" readonly spellcheck="false"></textarea>
+              <div class="admin-controls"><button type="button" class="button button-secondary" id="sh-copy">📋 Salin kode</button></div>
+              <form id="sh-form" class="admin-controls">
+                <label class="field-label" for="sh-url">URL aplikasi web</label>
+                <input id="sh-url" class="admin-input" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" />
+                <button type="submit" class="button button-primary">Simpan</button>
+                <button type="button" class="button button-secondary" id="sh-clear">Putuskan</button>
+              </form>
+              <p class="field-hint">Siapa pun yang memegang URL dan kode rahasia dapat menambah baris ke spreadsheet Anda: jangan bagikan keduanya. Spreadsheet dan data di dalamnya menjadi tanggung jawab pemilik akun Google tersebut.</p>
+            </details>
           </section>
 
           <section class="admin-section" aria-labelledby="chat-admin-title" data-tab="pesan">

@@ -102,59 +102,17 @@ Yang dikirim: peristiwa `masuk`, `pos_disegel`, `ekspedisi_tamat`, `bos_selesai`
 
 Unggah semua berkas kecuali `server.js`, `node_modules/`, `data/`, dan `test/`. Bisa juga dengan mengaktifkan GitHub Pages dari branch `main`. Landing page ada di `index.html`, game di `play.html`. Tanpa server kelas, game otomatis berjalan dalam mode satu pemain, dan progres hanya tersimpan di browser.
 
-## D. VPS sendiri (Hostinger)
+## D. VPS sendiri
 
-Cocok bila ingin biaya tetap per bulan dan server dekat dengan siswa. Repo sudah berisi `docker-compose.yml` (server game + Caddy untuk HTTPS otomatis), `Caddyfile`, dan `.env.example`.
+Panduan lengkap, termasuk pindah data dari Render, cadangan ke luar VPS, update, pemantauan, dan rencana kapasitas: **[DEPLOY_VPS.md](DEPLOY_VPS.md)**. Ringkasnya:
 
-**Yang dibeli**
-
-- **VPS** (bukan "Web Hosting"/"Cloud Hosting" biasa, karena keduanya tidak bisa menjalankan server Node dengan WebSocket). Paket terkecil (KVM 1) sudah cukup untuk satu kelas ±60 siswa.
-  - *Lokasi server*: pilih yang paling dekat dengan Indonesia yang tersedia di Hostinger saat membeli.
-  - *Sistem operasi*: **Ubuntu 24.04 with Docker** bila ada di pilihan template; bila tidak, Ubuntu 24.04 biasa.
-- **Domain** (bisa dibeli di Hostinger juga, atau memakai subdomain sekolah). HTTPS dan login Google butuh domain, bukan alamat IP.
-
-**Langkah pemasangan**
-
-1. **DNS**: di pengelola domain, buat record **A** untuk nama yang dipakai (mis. `nutrantara`) yang mengarah ke **IP VPS** (terlihat di hPanel → VPS). Tunggu beberapa menit sampai aktif.
-2. **Firewall** (hPanel → VPS → Firewall, bila diaktifkan): izinkan port **22** (SSH), **80**, dan **443**.
-3. **Masuk ke VPS** dari komputer: `ssh root@IP-VPS` (kata sandi root diatur di hPanel). Bisa juga memakai *Browser terminal* di hPanel.
-4. **Pasang Docker** (lewati bila memilih template Docker):
-   ```bash
-   curl -fsSL https://get.docker.com | sh
-   ```
-5. **Ambil kode game**:
-   ```bash
-   git clone https://github.com/<akun>/<repo>.git nutrantara && cd nutrantara
-   ```
-   Repo privat: buat *Personal access token* (read-only) di GitHub dan pakai sebagai kata sandi saat diminta, atau unggah folder proyek dengan `scp`.
-6. **Isi pengaturan**:
-   ```bash
-   cp .env.example .env && nano .env
-   ```
-   Isi `DOMAIN`, `PUBLIC_URL`, `NUTRANTARA_ADMIN_PIN`, dan (bila dipakai) variabel Google. Simpan dengan Ctrl+O, Enter, Ctrl+X.
-7. **Jalankan**:
-   ```bash
-   docker compose up -d --build
-   ```
-   Buka `https://DOMAIN/health`: `"ok": true` dan `"storage": true` berarti siap. Siswa membuka `https://DOMAIN/play`, guru `https://DOMAIN/admin`.
-8. **Login Google**: di Google Cloud Console, isi *Authorized redirect URI* dengan `https://DOMAIN/api/auth/google/callback`.
-
-**Perawatan**
-
-- **Update versi game**: `cd nutrantara && git pull && docker compose up -d --build` (server berhenti beberapa detik; lakukan di luar jam pelajaran).
-- **Log**: `docker compose logs -f nutrantara`.
-- **Cadangan**: server menyimpan cadangan otomatis tiap 30 menit di volume data (`/data/backup`). Salin ke luar VPS secara berkala, misalnya:
-  ```bash
-  docker compose cp nutrantara:/data ./cadangan-$(date +%F)
-  ```
-  Aktifkan juga fitur *snapshot/backup* VPS di hPanel bila tersedia.
-- **Pindah dari Render**: unduh `classroom.json` dari disk Render (Render Shell: `/data/classroom.json`), lalu di VPS:
-  ```bash
-  docker compose stop nutrantara        # server dihentikan dulu, kalau tidak ia menimpa berkas saat berhenti
-docker compose cp classroom.json nutrantara:/data/classroom.json
-docker compose start nutrantara
-  ```
-- Keamanan dasar: pakai kata sandi root yang kuat atau kunci SSH, dan jalankan `apt update && apt upgrade` sebulan sekali.
+```bash
+git clone <repo> /opt/nutrantara && cd /opt/nutrantara
+sudo bash deploy/siapkan-vps.sh      # sekali: Docker, firewall, SSH, cron cadangan & cek sehat
+nano .env                            # DOMAIN, PUBLIC_URL (PIN sudah dibuat acak)
+docker compose up -d --build         # server game + Caddy (HTTPS otomatis)
+bash deploy/pulihkan.sh classroom.json   # opsional: data dari Render
+```
 
 ## Daftar periksa rilis
 

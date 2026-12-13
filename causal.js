@@ -619,7 +619,7 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
           save((k) => { k.mistakes = (k.mistakes || 0) + 1; });
           nara('shake');
           shake(el.querySelector('.cl-conclude'));
-          readout.innerHTML = `<b class="warn">Belum tepat.</b> ${esc((C.conclusion.wrong || {})[pick.value]
+          readout.innerHTML = `<b class="warn">✗ Salah.</b> ${esc((C.conclusion.wrong || {})[pick.value]
               || 'Baca lagi Buku Uji regu.')}`;
           return;
         }
@@ -629,7 +629,7 @@ export function createCausal({ game, openPanel, closePanel, shake, say, nara, on
           k.done = true;
           a.stations.kolon = true;
         }, `menyimpulkan uji adil Simulator Usus Besar${g.takeover ? ' (mengambil alih)' : ''}`);
-        readout.innerHTML = '<b class="ok">✓ Tepat!</b> Uji adil memisahkan faktor yang terpaut, dan kesimpulannya tetap menyebut batasnya.';
+        readout.innerHTML = '<b class="ok">✓ Benar!</b> Uji adil memisahkan faktor yang terpaut, dan kesimpulannya tetap menyebut batasnya.';
         if (sim) sim.celebrate();
         if (!already) onDone(it, ks().stars, 'kolon');
         render();

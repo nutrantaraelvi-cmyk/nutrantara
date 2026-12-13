@@ -692,8 +692,16 @@ async function dropTo(id) {
 // Halaman awal: Tujuan Pembelajaran selalu tampil lebih dulu, sebelum login/daftar atau sesi dilanjutkan.
 function showTujuan() {
   return new Promise((resolve) => {
-    phase('tujuan');
     const btn = $('#tujuan-next');
+    const early = window.NUTRA_TUJUAN; // dari tujuan-awal.js: halaman sudah tampil sebelum modul siap
+    if (early) {
+      early.ready = true;
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+      btn.textContent = early.label;
+      if (early.done) { resolve(); return; } // pemain sudah menekan "lanjut" saat modul masih dimuat
+    }
+    phase('tujuan');
     setTimeout(() => btn.focus({ preventScroll: true }), 50);
     btn.addEventListener('click', resolve, { once: true });
   });

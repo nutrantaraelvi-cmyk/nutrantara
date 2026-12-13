@@ -443,7 +443,7 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
         if (pick.value !== V.conclusion.correct) {
           mistake();
           shake(el.querySelector('.vl-conclude'));
-          readout.innerHTML = `<b class="warn">Belum tepat.</b> Lihat meter "Terbentuk": kedua model sama-sama 100 unit. Bagian mana yang berbeda?`;
+          readout.innerHTML = `<b class="warn">✗ Salah.</b> Lihat meter "Terbentuk": kedua model sama-sama 100 unit. Bagian mana yang berbeda?`;
           return;
         }
         save((s, a) => {
@@ -452,7 +452,7 @@ export function createAbsorption({ game, openPanel, closePanel, shake, say, nara
           s.done = true;
           a.stations.vili = true;
         }, 'menyimpulkan eksperimen Simulator Vili');
-        readout.innerHTML = '<b class="ok">✓ Tepat!</b> Pencernaan sama, penyerapan berbeda.';
+        readout.innerHTML = '<b class="ok">✓ Benar!</b> Pencernaan sama, penyerapan berbeda.';
         if (sim) { sim.setModel('P'); sim.celebrate(); } // vili tumbuh kembali: gerbang pulih
         onDone(it, vs().stars, 'vili');
         render();

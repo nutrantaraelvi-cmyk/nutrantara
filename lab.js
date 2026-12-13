@@ -282,7 +282,7 @@ export function createLab({ game, openPanel, closePanel, shake, say, nara, onSol
           );
           nara('shake');
           shake(el);
-          fb.innerHTML = `<b class="warn">Tuduhan belum cocok dengan bukti.</b> ${esc(L.cases[pick.value].predict)} Apakah Jurnal Bukti menunjukkan itu? Bandingkan lagi dengan kontrol Ruang X.`;
+          fb.innerHTML = `<b class="warn">✗ Salah.</b> Tuduhan belum cocok dengan bukti. ${esc(L.cases[pick.value].predict)} Apakah Jurnal Bukti menunjukkan itu? Bandingkan lagi dengan kontrol Ruang X.`;
           return;
         }
         const missing = cs.need.filter((group) => !group.some((t) => log.some((x) => x.room === 'y' && x.tool === t)));

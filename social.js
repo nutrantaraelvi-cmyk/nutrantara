@@ -344,7 +344,7 @@
     } else if (d.state === 'reveal' && d.reveal) {
       const r = d.reveal;
       body = `<p class="boss-statement">“${esc(d.q ? d.q.text : '')}”</p>
-        <div class="boss-result ${r.ok[me] ? 'ok' : 'no'}" role="status"><b>${r.ok[me] ? '✓ Tepat!' : '✗ Belum tepat.'} Jawabannya: ${r.answer === 'mitos' ? 'MITOS' : 'FAKTA'}</b><span>${esc(r.explain)}</span></div>
+        <div class="boss-result ${r.ok[me] ? 'ok' : 'no'}" role="status"><b>${r.ok[me] ? '✓ Benar!' : '✗ Salah.'} Jawabannya: ${r.answer === 'mitos' ? 'MITOS' : 'FAKTA'}</b><span>${esc(r.explain)}</span></div>
         <ul class="sc-picks"><li>Kamu: ${pickLabel(r.picks[me])} ${mark(r.ok[me])}</li><li>${esc(pb.alias)}: ${pickLabel(r.picks[them])} ${mark(r.ok[them])}</li></ul>
         <p class="boss-hint">${d.round < d.rounds ? 'Soal berikutnya sebentar lagi…' : 'Menghitung hasil…'}</p>`;
     } else if (d.state === 'end' && d.result) {

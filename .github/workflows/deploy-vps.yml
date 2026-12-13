@@ -1,0 +1,33 @@
+# Deploy ke VPS lewat SSH. SENGAJA hanya manual (tab Actions → "Deploy VPS" → Run workflow):
+# update membuat server berhenti beberapa detik, jadi pilih waktu di luar jam pelajaran.
+# Secret repo yang dibutuhkan (Settings → Secrets and variables → Actions), lihat docs/DEPLOY_VPS.md:
+#   VPS_HOST         IP atau domain VPS
+#   VPS_USER         user SSH (nutrantara)
+#   VPS_SSH_KEY      kunci privat SSH khusus deploy (isi berkas, termasuk baris BEGIN/END)
+#   VPS_KNOWN_HOSTS  keluaran `ssh-keyscan IP-VPS` (mencegah server palsu)
+#   VPS_APP_DIR      opsional, bawaan /opt/nutrantara
+name: Deploy VPS
+
+on:
+  workflow_dispatch:
+
+concurrency: deploy-vps
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Siapkan kunci SSH
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+      - name: Perbarui game di VPS
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          DIR: ${{ secrets.VPS_APP_DIR || '/opt/nutrantara' }}
+        run: ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes "$USER@$HOST" "cd '$DIR' && bash deploy/perbarui.sh -y"

@@ -83,9 +83,9 @@
     const r = msg.result;
     if (msg.action === 'lock' && r) {
       if (!r.correct && window.NutraMusic) window.NutraMusic.sting('salah');
-      if (r.correct) toast(`Benar! +${r.points} poin untuk kelompok.`);
-      else if (!r.done) toast('Belum tepat. Baca feedback, diskusikan, lalu coba sekali lagi.');
-      else toast('Belum tepat di percobaan kedua. Kunci jawaban dan penjelasannya sekarang terbuka.');
+      if (r.correct) toast(`✓ Benar! +${r.points} poin untuk kelompok.`);
+      else if (!r.done) toast('✗ Salah. Baca feedback, diskusikan, lalu coba sekali lagi.');
+      else toast('✗ Salah di percobaan kedua. Kunci jawaban dan penjelasannya sekarang terbuka.');
     }
     if (msg.action === 'logbook') toast('Logbook kelompok tersimpan.');
     if (msg.action === 'menu') { draftDirty = false; toast('Rancangan menu kelompok tersimpan.'); }
@@ -317,7 +317,8 @@
             <label for="pjbl-reason">Alasan (2–3 kalimat, kaitkan dengan masalah POS 1)</label><textarea class="text-input" id="pjbl-reason" rows="3" maxlength="800" data-pjbl-field="reason">${esc(d.reason)}</textarea>
           </div>
           <div class="pjbl-row"><button type="button" class="button button-secondary" id="pjbl-save-menu">Simpan rancangan kelompok</button>
-            <button type="button" class="button button-primary" id="pjbl-present" ${check.allOk ? '' : 'disabled'}>Sajikan kepada Kepala Kantin</button></div>
+            <button type="button" class="button button-primary" id="pjbl-present" ${check.allOk ? '' : 'disabled'}>Sajikan kepada Kepala Kantin</button>
+            ${v.group.menu ? '<button type="button" class="button button-secondary" data-menu-pdf>Unduh kartu menu (PDF) <span aria-hidden="true">📄</span></button>' : ''}</div>
           ${presented
               ? `<p class="pjbl-fb ok"><b>Sudah disajikan:</b> “${esc(presented.name)}” oleh ${esc(presented.by)}. Kepala Kantin: “Menu ini memenuhi semua kriteria. Terima kasih sudah memakai data POS 1–5!”</p>`
               : check.allOk
@@ -339,6 +340,38 @@
           ? ''
           : '<p class="field-hint">Refleksi terbuka setelah kelompok menyajikan menu.</p>'}<ol>${reflections}</ol></section>`;
   }
+
+  // ---------- Kartu Menu Juara (PDF) untuk siswa, sejak 2.2 ----------
+  // Tombol [data-menu-pdf] ada di Dapur Juara (play.html) dan di POS 6 PjBL. Satu PDF berisi Menu Juara Dapur Juara
+  // dan prototype menu PjBL regu, dengan tata letak yang sama seperti kartu di rekap guru (menu-pdf.js).
+  function downloadMenuPdf() {
+    if (!window.NutraMenuPdf || !window.NutraPdf || !window.NUTRANTARA_MENU) { toast('Penulis PDF belum termuat. Muat ulang halaman.'); return; }
+    const v = view();
+    const project = game.missions.find((m) => m.type === 'project');
+    const st = game.state || {};
+    let bytes = null;
+    try {
+      bytes = window.NutraMenuPdf.forStudent({
+        alias: alias(), regu: v.team || '', members: (v.members || []).map((m) => m.alias),
+        post6: project && st.posts ? st.posts[project.id] : null, project, pjblGroup: v.group, pjblMine: v.mine
+      });
+    } catch (err) {
+      console.error(err);
+      toast('Kartu menu gagal dibuat. Coba lagi.');
+      return;
+    }
+    if (!bytes) { toast('Belum ada menu tersimpan. Simpan rancangan Dapur Juara atau menu PjBL POS 6 dulu.'); return; }
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kartu-menu-juara-${(v.team || alias() || 'saya').replace(/[^\w-]+/g, '-').toLowerCase()}.pdf`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Kartu menu (PDF) diunduh.');
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-menu-pdf]')) downloadMenuPdf(); });
 
   // ---------- Interaksi ----------
 
@@ -466,6 +499,8 @@
   window.NutraPjbl = {
     open(pos) { if (pos) activePos = Number(pos); game.goTo('pjbl'); },
     summary() { const v = view(); return C.summary(v.group, v.mine); },
+    /** Data PjBL yang sedang dipakai ({ mine, group }) untuk berkas hasil (game.js). */
+    data() { const v = view(); return { mine: v.mine, group: v.group }; },
     render
   };
 })();

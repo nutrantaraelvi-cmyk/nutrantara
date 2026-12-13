@@ -109,7 +109,7 @@
     if (action === 'answer' && r.correct === false) {
       if (window.NutraMusic) window.NutraMusic.sting('salah'); note = {
         kind: 'warn',
-        html: '<b>Belum tepat.</b> <span>Baca lagi pertanyaannya, lalu coba pilihan lain.</span>'
+        html: '<b>✗ Salah.</b> <span>Baca lagi pertanyaannya, lalu coba pilihan lain.</span>'
       }; return; }
     if (r.state === 'done') {
       note = {

@@ -1152,7 +1152,7 @@ export function createQuests(ctx) {
       <div class="scan-rows">${bars}</div>
       <p class="holo-note">${esc(m.stimulus.title)} · Data simulasi untuk tantangan, bukan rekomendasi gizi.</p>
       ${decide
-          ? `<p class="holo-label">MISI: ${esc(m.activity.title).toUpperCase()}</p><p class="holo-ask">Apakah data ini bisa menguji perbedaan <b>komposisi gizi</b> kedua menu?</p><div class="holo-feedback" role="status" aria-live="polite"></div><div class="holo-duo"><button type="button" class="button button-primary" data-act="relevant" data-autofocus>✦ Bukti relevan</button><button type="button" class="button button-secondary" data-act="reject">✗ Informasi pengalih</button></div>`
+          ? `<p class="holo-label">MISI: ${esc(m.activity.title).toUpperCase()}</p><p class="holo-ask">Benar atau salah: <i>data ini bisa dipakai menguji perbedaan <b>komposisi gizi</b> kedua menu.</i></p><div class="holo-feedback" role="status" aria-live="polite"></div><div class="holo-duo"><button type="button" class="button button-primary" data-act="relevant" data-autofocus>✓ Benar</button><button type="button" class="button button-secondary" data-act="reject">✗ Salah</button></div>`
           : `<button type="button" class="button button-primary" data-act="keep" data-autofocus>${already ? 'Tutup' : 'Simpan sebagai bukti ✦'}</button>`}`, (el) => {
       el.querySelectorAll('[data-count]').forEach((b) => {
         const target = Number(b.dataset.count);
@@ -1171,8 +1171,8 @@ export function createQuests(ctx) {
           ctx.nara('shake');
           shake(el);
           el.querySelector('.holo-feedback').innerHTML = it.distractor
-              ? `<b class="warn">Coba lagi.</b> Apakah harga atau kemasan menunjukkan kandungan protein, serat, atau energi?`
-              : `<b class="warn">Coba lagi.</b> Data "${esc(row.label)}" adalah angka zat gizi. Bisakah dipakai membandingkan komposisi menu?`;
+              ? `<b class="warn">✗ Salah, coba lagi.</b> Apakah harga atau kemasan menunjukkan kandungan protein, serat, atau energi?`
+              : `<b class="warn">✗ Salah, coba lagi.</b> Data "${esc(row.label)}" adalah angka zat gizi. Bisakah dipakai membandingkan komposisi menu?`;
           return;
         }
         if (it.distractor) {
@@ -1181,7 +1181,7 @@ export function createQuests(ctx) {
           }, `menolak terminal pengalih ${m.activity.distractor.label}`);
           fx.ring({ x: it.x, y: 0, z: it.z }, { color: '#e2553f', from: 0.4, to: 2.2, life: 0.5 });
           floatText('✗ PENGALIH DITOLAK', it.x, 2.6, it.z, '#ffffff');
-          ctx.say(`Tepat! ${m.activity.explain}`, 'celebrate');
+          ctx.say(`Benar! ${m.activity.explain}`, 'celebrate');
         } else {
           const ev = game.scanEvidence(it.pos, it.row);
           fx.sparkle({ x: it.x, y: 2, z: it.z }, PALETTE.green);
@@ -1293,8 +1293,8 @@ export function createQuests(ctx) {
           ctx.nara('shake');
           shake(el);
           fb.innerHTML = n >= 2
-              ? `<b class="warn">Belum tepat. Petunjuk:</b> ${esc(st.explain)}`
-              : `<b class="warn">Belum tepat — coba lagi.</b> Bagian yang ditandai merah perlu diperiksa ulang.`;
+              ? `<b class="warn">✗ Salah. Petunjuk:</b> ${esc(st.explain)}`
+              : `<b class="warn">✗ Salah — coba lagi.</b> Bagian yang ditandai merah perlu diperiksa ulang.`;
           return;
         }
         game.updateActivity(it.pos, (a) => { a.stations[st.id] = true; }, `menuntaskan ${st.label}`);
@@ -1586,7 +1586,7 @@ export function createQuests(ctx) {
           index
         )}
         <form class="holo-form" novalidate>${challengeBody(def, draft, done)}
-          <div class="holo-feedback" role="status" aria-live="polite">${done ? (c.correct !== false ? `<b class="ok">✓ ${esc(def.success)} +${c.points} poin</b>` : `<div class="holo-wrong"><b>Belum tepat — tidak apa-apa, lanjut ke tugas berikutnya!</b><span>Jawaban yang tepat: <i>${esc(game.responseText(
+          <div class="holo-feedback" role="status" aria-live="polite">${done ? (c.correct !== false ? `<b class="ok">✓ Benar! ${esc(String(def.success || '').replace(/^Tepat\.\s*/, ''))} +${c.points} poin</b>` : `<div class="holo-wrong"><b>✗ Salah — tidak apa-apa, lanjut ke tugas berikutnya!</b><span>Jawaban yang benar: <i>${esc(game.responseText(
             def,
             def.correct
           ))}</i></span><span>${esc(String(def.success || '').replace(
@@ -1687,15 +1687,15 @@ export function createQuests(ctx) {
         }
         if (res.correct) {
           fx.confetti({ x: it.x, y: 2.2, z: it.z });
-          floatText(`+${res.points} POIN`, it.x, 3, it.z);
+          floatText(`✓ BENAR +${res.points} POIN`, it.x, 3, it.z);
           ctx.nara('celebrate');
           refresh();
           rerender();
           return;
         }
         ctx.nara('shake');
-        floatText('0 POIN · TETAP LANJUT', it.x, 3, it.z, '#ffffff');
-        ctx.say('Tidak apa-apa! Lihat jawaban yang tepat dan penjelasannya, lalu lanjut ke tugas berikutnya.', 'talk');
+        floatText('✗ SALAH · 0 POIN', it.x, 3, it.z, '#ffffff');
+        ctx.say('Jawabanmu salah. Tidak apa-apa! Lihat jawaban yang benar dan penjelasannya, lalu lanjut ke tugas berikutnya.', 'talk');
         refresh();
         rerender();
       };
@@ -1724,9 +1724,9 @@ export function createQuests(ctx) {
         const c = P().challenges[index];
         if (c.correct) {
           fx.confetti({ x: it.x, y: 2.2, z: it.z });
-          floatText(`+${c.points} POIN REGU`, it.x, 3, it.z);
+          floatText(`✓ BENAR +${c.points} POIN REGU`, it.x, 3, it.z);
           ctx.nara('celebrate');
-        } else { floatText('0 POIN · TETAP LANJUT', it.x, 3, it.z, '#ffffff'); ctx.nara('shake'); }
+        } else { floatText('✗ SALAH · 0 POIN', it.x, 3, it.z, '#ffffff'); ctx.nara('shake'); }
         refresh();
       }
       wasDone = nowDone;
@@ -1808,7 +1808,7 @@ export function createQuests(ctx) {
       <ul class="result-items">${ev.items.map(
         (x) => `<li class="${x.correct ? 'ok' : 'no'}"><b>${x.correct ? '✓' : '✗'} ${esc(x.label)} · ${x.points} poin</b>${x.correct
             ? ''
-            : `<span>Jawabanmu: ${esc(x.yourText)}</span><span>Jawaban tepat: ${esc(x.correctText)}</span>`}<em>${esc(x.explanation)}</em></li>`
+            : `<span>Jawabanmu: ${esc(x.yourText)}</span><span>Jawaban benar: ${esc(x.correctText)}</span>`}<em>${esc(x.explanation)}</em></li>`
       ).join('')}</ul>
       <p class="holo-quote">${esc(ev.advice)}</p>
       <button type="button" class="button button-primary" data-act="close" data-autofocus>Lanjut menjelajah ↗</button>`, (el) => el.querySelector('[data-act="close"]').addEventListener(

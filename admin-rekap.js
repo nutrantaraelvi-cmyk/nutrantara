@@ -537,103 +537,22 @@
    * Di tampilan Menu Juara / Menu PjBL, filter regu & siswa ikut berlaku; di tampilan lain semua menu dicetak.
    */
   function exportMenuPdf() {
-    if (!window.NutraPdf) { admin().toast('Penulis PDF belum termuat. Muat ulang halaman.'); return; }
+    if (!window.NutraPdf || !window.NutraMenuPdf) { admin().toast('Penulis PDF belum termuat. Muat ulang halaman.'); return; }
     const byFilter = view === 'menu' || view === 'menuPjbl';
     const pick = (list) => (list || []).filter((r) => !byFilter || ((!F.regu || (F.regu === '-' ? !r.regu : r.regu === F.regu)) && (!F.siswa || r.sid === F.siswa)));
     const rows = pick(R.menu);
     const rowsPj = pick(R.menuPjbl);
     if (!rows.length && !rowsPj.length) { admin().toast('Belum ada Menu Juara atau prototype menu PjBL yang tersimpan.'); return; }
-    const group = (list, shared) => {
-      const cards = new Map();
-      list.forEach((r) => {
-        const key = shared(r) && r.regu ? `regu:${r.regu}` : r.sid;
-        if (!cards.has(key)) cards.set(key, { ...r, anggota: [] });
-        const c = cards.get(key);
-        c.anggota.push(r);
-        if (r.status === 'Tersegel') c.status = 'Tersegel';
-      });
-      return [...cards.values()];
-    };
-    const list = group(rows, (r) => r.rancanganRegu);
-    const listPj = group(rowsPj, () => true); // menu PjBL selalu milik kelompok (regu) bila siswa punya regu
-    const nama = (c, shared) => (shared && c.regu
-        ? `Regu ${c.regu}: ${c.anggota.map((a) => a.siswa).join(', ')}`
-        : c.siswa + (c.regu ? ` (regu ${c.regu})` : ''));
-    const n1 = (v) => (v === null || v === undefined ? '?' : String(v).replace('.', ','));
-    const rp = (v) => `Rp${Number(v || 0).toLocaleString('id-ID')}`;
-    const doc = window.NutraPdf.create({
+    const list = window.NutraMenuPdf.group(rows, (r) => r.rancanganRegu);
+    const listPj = window.NutraMenuPdf.group(rowsPj, () => true); // menu PjBL selalu milik kelompok (regu) bila siswa punya regu
+    const bytes = window.NutraMenuPdf.build({
+      list, listPj,
       title: 'NUTRANTARA - Rekap Menu Juara',
-      footer: `NUTRANTARA · Rekap Menu Juara · data server ${stamp(R.meta.dibuat)} · angka gizi Dapur Juara dari data yang ditulis siswa`
+      footer: `NUTRANTARA · Rekap Menu Juara · data server ${stamp(R.meta.dibuat)} · angka gizi Dapur Juara dari data yang ditulis siswa`,
+      heading: 'Rekap Menu Juara · Pos 6',
+      info: `${R.meta.kelas ? `Kelas ${R.meta.kelas} · ` : ''}Dapur Juara: ${list.length} menu · PjBL POS 6: ${listPj.length} menu · ${byFilter ? describeFilters() : 'Semua data'} · data server ${stamp(R.meta.dibuat)} · diunduh ${stamp(new Date().toISOString())}`
     });
-    const part = (judul, isi) => {
-      if (!isi) return;
-      doc.text(judul, { size: 10, bold: true, color: '#0f766e', gap: 1 });
-      doc.text(isi, { size: 9.5, gap: 6 });
-    };
-    doc.text('NUTRANTARA', { size: 9, bold: true, color: '#0f766e', gap: 0 });
-    doc.text('Rekap Menu Juara · Pos 6', { size: 18, bold: true, gap: 2 });
-    doc.text(`${R.meta.kelas ? `Kelas ${R.meta.kelas} · ` : ''}Dapur Juara: ${list.length} menu · PjBL POS 6: ${listPj.length} menu · ${byFilter ? describeFilters() : 'Semua data'} · data server ${stamp(R.meta.dibuat)} · diunduh ${stamp(new Date().toISOString())}`, { size: 9, color: '#475569', gap: 8 });
-
-    // ---------- Ringkasan ----------
-    if (list.length) {
-      doc.text('A. Menu Juara · Dapur Juara (Ekspedisi Pos 6)', { size: 12, bold: true, gap: 4 });
-      const wd = [22, 130, 135, 50, 52, 46, 40];
-      wd.push(doc.contentWidth - wd.reduce((a, b) => a + b, 0));
-      doc.row(['No', 'Menu', 'Siswa / regu', 'Status', 'Energi', 'Protein', 'Serat', 'Versi'], wd, { bold: true, fill: '#e2f3f1' });
-      list.forEach((c, i) => doc.row([`A${i + 1}`, c.menu, nama(c, c.rancanganRegu), c.status, `${n1(c.energi)} kkal`, `${n1(c.protein)} g`, `${n1(c.serat)} g`, c.versi.startsWith('Revisi') ? 'Revisi' : 'Awal'], wd));
-      doc.gap(12);
-    }
-    if (listPj.length) {
-      doc.text('B. Prototype Menu PjBL POS 6 (Isi Piringku)', { size: 12, bold: true, gap: 4 });
-      const wp = [22, 125, 130, 55, 50, 46, 48];
-      wp.push(doc.contentWidth - wp.reduce((a, b) => a + b, 0));
-      doc.row(['No', 'Menu', 'Kelompok', 'Status', 'Energi', 'Protein', 'Harga', 'Kriteria'], wp, { bold: true, fill: '#e2f3f1' });
-      listPj.forEach((c, i) => doc.row([`B${i + 1}`, c.menu, nama(c, true), c.status, `${n1(c.energi)} kkal`, `${n1(c.protein)} g`, rp(c.harga), c.kriteria], wp));
-    }
-
-    // ---------- Kartu Menu Juara Dapur Juara ----------
-    list.forEach((c, i) => {
-      doc.newPage();
-      doc.band(`A${i + 1}. ${c.menu}`, { color: c.status === 'Tersegel' ? '#0f766e' : '#b45309' });
-      doc.text(`Dapur Juara · ${nama(c, c.rancanganRegu)} · ${c.versi} · ${c.status === 'Tersegel' ? 'Tersegel' : 'Draf (belum disegel)'} · ${stamp(c.waktu)}`, { size: 9, color: '#475569', gap: 6 });
-      doc.text(`Sasaran: ${c.sasaran || '—'}${c.waktuMakan ? ` · Waktu makan: ${c.waktuMakan}` : ''}`, { bold: true, gap: 6 });
-      const bw = [130, 52, 40, 54, 54, 46];
-      bw.push(doc.contentWidth - bw.reduce((a, b) => a + b, 0));
-      doc.row(['Bahan', 'Bentuk', 'Berat', 'Energi', 'Protein', 'Serat', 'Sumber data'], bw, { bold: true, fill: '#f1f5f9' });
-      c.bahan.forEach((b) => doc.row([b.nama, b.bentuk, `${n1(b.gram)} g`, `${n1(b.kontribusi[0])} kkal`, `${n1(b.kontribusi[1])} g`, `${n1(b.kontribusi[2])} g`, b.sumber || '(belum ditulis)'], bw));
-      doc.row(['Total satu porsi', '', `${n1(c.berat)} g`, `${n1(c.energi)} kkal`, `${n1(c.protein)} g`, `${n1(c.serat)} g`, c.dataKurang ? `${c.dataKurang} data gizi belum diisi` : ''], bw, { bold: true, fill: '#fef9c3' });
-      doc.gap(8);
-      part('Alasan berbasis bukti', c.alasan);
-      part('Data yang belum tersedia', c.dataBelum);
-      part('Telaah', [c.telaah, c.penelaah && `penelaah: ${c.penelaah}`].filter(Boolean).join(' · ') + (c.telaahCatatan ? `\n${c.telaahCatatan}` : '') + (c.telaahTidak.length ? `\nBelum terpenuhi: ${c.telaahTidak.join(' ')}` : ''));
-      part('Revisi', [c.alasanUbah, c.selisih && `Perubahan gizi dari versi 1: ${c.selisih}`].filter(Boolean).join('\n'));
-      c.anggota.forEach((a) => { if (a.refleksi[0] || a.refleksi[1]) part(`Refleksi ${a.siswa}`, `Yang dipelajari: ${a.refleksi[0] || '—'}\nKontribusi: ${a.refleksi[1] || '—'}`); });
-    });
-
-    // ---------- Kartu prototype menu PjBL POS 6 ----------
-    listPj.forEach((c, i) => {
-      doc.newPage();
-      doc.band(`B${i + 1}. ${c.menu}`, { color: c.status === 'Disajikan' ? '#0f766e' : '#b45309' });
-      doc.text(`PjBL POS 6 · ${nama(c, true)} · ${c.status === 'Disajikan' ? `disajikan ${c.disajikan.replace(/^Ya · /, '').split(' · ')[0]}` : 'Draf (belum disajikan)'}${c.disusun ? ` · disusun ${c.disusun}` : ''} · ${stamp(c.waktu)}`, { size: 9, color: '#475569', gap: 6 });
-      doc.text(`Sasaran: ${c.sasaran || '—'}`, { bold: true, gap: 6 });
-      const iw = [120, 60, 30, 50, 46, 40, 40, 44];
-      iw.push(doc.contentWidth - iw.reduce((a, b) => a + b, 0));
-      doc.row(['Isi piring', 'Cara olah', 'Porsi', 'Energi', 'Protein', 'Lemak', 'Gula', 'Natrium', 'Harga'], iw, { bold: true, fill: '#f1f5f9' });
-      c.isi.forEach((x) => doc.row([x.nama, x.olah, `${x.porsi}×`, `${n1(x.energi)} kkal`, `${n1(x.protein)} g`, `${n1(x.lemak)} g`, `${n1(x.gula)} g`, `${n1(x.natrium)} mg`, rp(x.harga)], iw));
-      doc.row(['Total', '', '', `${n1(c.energi)} kkal`, `${n1(c.protein)} g`, `${n1(c.lemak)} g`, `${n1(c.gula)} g`, `${n1(c.natrium)} mg`, rp(c.harga)], iw, { bold: true, fill: '#fef9c3' });
-      doc.text(`Sayur & buah ${c.sayurBuah}% piring · ${c.lemakPersen}% energi dari lemak${c.selingan ? ` · Selingan: ${c.selingan}` : ''}`, { size: 9, color: '#475569', gap: 8 });
-      doc.text(`Kriteria menu POS 6: ${c.kriteria} terpenuhi`, { size: 10, bold: true, color: '#0f766e', gap: 2 });
-      const kw = [38, 190];
-      kw.push(doc.contentWidth - kw.reduce((a, b) => a + b, 0));
-      c.kriteriaList.forEach((k) => doc.row([k.ok ? 'Ya' : 'Belum', k.nama, k.nilai], kw, { color: k.ok ? '#0f172a' : '#b45309' }));
-      doc.gap(8);
-      part('Bahan lokal', c.lokal);
-      part('Alergen', c.alergen);
-      part('Alasan menu', c.alasan);
-      part('Rubrik prototype', `${c.rubrik.map((x) => `${x.nama}: ${x.nilai ?? '—'}/4${x.sumber ? ` (${x.sumber})` : ''}`).join('\n')}${c.rubrikTotal ? `\nTotal: ${c.rubrikTotal}` : ''}`);
-      c.anggota.forEach((a) => { if (a.refleksi.length) part(`Refleksi PjBL ${a.siswa}`, a.refleksi.map((x, j) => `${j + 1}. ${x.q}\n   -> ${x.a}`).join('\n')); });
-    });
-    download(`nutrantara-menu-juara-${fileStamp()}.pdf`, doc.build(), 'application/pdf');
+    download(`nutrantara-menu-juara-${fileStamp()}.pdf`, bytes, 'application/pdf');
     admin().toast(`PDF Menu Juara diunduh: ${list.length} menu Dapur Juara, ${listPj.length} menu PjBL.`);
   }
 

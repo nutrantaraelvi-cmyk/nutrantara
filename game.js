@@ -475,6 +475,8 @@
     const online = Boolean(net && net.online);
     chip.dataset.online = String(online);
     chip.title = online ? 'Tersambung ke server kelas' : 'Mode satu pemain (tidak tersambung ke server kelas)';
+    // Petunjuk & tombol khusus mode tanpa server (berkas hasil untuk dikumpulkan ke guru, impor di perangkat lain).
+    $$('[data-hanya-luring]').forEach((el) => { el.hidden = online; });
     const privacy = $('.privacy-note');
     if (privacy) privacy.lastChild.textContent = net && net.status().connected
         ? ' Progres tersimpan di perangkat ini dan di server kelas guru. Jangan gunakan nama lengkap.'
@@ -748,8 +750,8 @@
       : `<button class="button button-primary full-width" type="submit">Kirim keputusan <span aria-hidden="true">↗</span></button>`;
     const feedback = done
       ? (isRight(c)
-        ? `<div class="feedback success" role="status" aria-live="polite">✓ ${escapeHtml(def.success)} <b>+${c.points} poin</b></div>`
-        : `<div class="feedback wrong" role="status" aria-live="polite"><b>Belum tepat — tidak apa-apa, lanjutkan!</b> Jawaban yang tepat: <i>${escapeHtml(responseText(
+        ? `<div class="feedback success" role="status" aria-live="polite"><b>✓ Benar!</b> ${escapeHtml(explanation(def))} <b>+${c.points} poin</b></div>`
+        : `<div class="feedback wrong" role="status" aria-live="polite"><b>✗ Salah — tidak apa-apa, lanjutkan!</b> Jawaban yang benar: <i>${escapeHtml(responseText(
           def,
           def.correct
         ))}</i>. ${escapeHtml(explanation(def))} <b>0 poin</b></div>`)
@@ -837,8 +839,8 @@
       if (state.activePos !== m.id || challengeView !== view) return;
       renderChallenge(m, view);
       $('#nara-message').textContent = res.correct
-          ? (view === 0 ? m.nara.afterOne : m.nara.afterTwo)
-          : 'Tidak apa-apa! Baca penjelasannya, lalu lanjut ke tugas berikutnya.';
+          ? `Benar! ${view === 0 ? m.nara.afterOne : m.nara.afterTwo}`
+          : 'Jawabanmu salah. Tidak apa-apa! Baca penjelasannya, lalu lanjut ke tugas berikutnya.';
       updatePlayerChip();
       const next = $('#challenge-next');
       if (next) next.focus();
@@ -1438,7 +1440,27 @@
     return parts.length ? `<div class="compare-grid">${parts.join('')}</div>` : '<p>Rancangan awal belum disimpan.</p>';
   }
 
-  $('#export-passport').addEventListener('click', () => {
+  // ---------- Berkas hasil (sejak 2.3) ----------
+  // Untuk hosting statis tanpa server kelas: siswa mengunduh satu berkas JSON berisi seluruh progres (Ekspedisi,
+  // PjBL, Kampung, pecahan arsip, lemari Butik) lalu mengunggahnya ke tautan dari guru. Guru membukanya di
+  // rekap-offline.html, yang menilai ulang semua jawaban dengan kunci (nilai-core.js), jadi angka skor di berkas
+  // hanya informasi. Berkas yang sama bisa diimpor lagi di perangkat lain (mode tanpa server) untuk melanjutkan.
+  const NILAI = window.NUTRANTARA_NILAI || null;
+  const aliasSlug = () => (state.alias || 'penjelajah').toLocaleLowerCase('id').replace(/[^a-z0-9-]+/g, '-');
+  const localKey = (prefix) => `${prefix}${(state.alias || '').toLocaleLowerCase('id')}`;
+  const readLocal = (prefix) => {
+    try { return JSON.parse(localStorage.getItem(localKey(prefix))); } catch { return null; }
+  };
+  const LOCAL_PARTS = {
+    pjbl: 'nutrantara-pjbl-v1:',
+    kampung: 'nutrantara-kampung-v1:',
+    shards: 'nutrantara-shards-v1:',
+    islands: 'nutrantara-pulau-v1:',
+    wardrobe: 'nutrantara-lemari-v1:'
+  };
+
+  /** Ringkasan Paspor yang mudah dibaca manusia (bagian `missions` berkas). */
+  function passportSummary() {
     const missions = {};
     MISSIONS.forEach((m) => {
       const p = post(m.id);
@@ -1467,30 +1489,133 @@
         };
       }
     });
-    const payload = {
-      schemaVersion: SCHEMA_VERSION,
+    return missions;
+  }
+
+  function resultFile() {
+    const pj = window.NutraPjbl && window.NutraPjbl.data ? window.NutraPjbl.data() : readLocal(LOCAL_PARTS.pjbl);
+    const kampung = window.NutraKampung ? window.NutraKampung.state : readLocal(LOCAL_PARTS.kampung);
+    const list = (v) => (Array.isArray(v) ? v.filter(Number.isInteger) : []);
+    let pjblTotal = null;
+    try { pjblTotal = window.NutraPjbl ? window.NutraPjbl.summary().total : null; } catch { pjblTotal = null; }
+    const rpg = window.NutraRPG && window.NutraRPG.view ? window.NutraRPG.view : null;
+    const { currentScreen, ...progress } = state;
+    const file = {
       game: 'NUTRANTARA',
+      kind: NILAI ? NILAI.FILE_KIND : 'nutrantara-hasil',
+      format: NILAI ? NILAI.FILE_FORMAT : 1,
+      schemaVersion: SCHEMA_VERSION,
       appVersion: APP_VERSION,
       exportedAt: new Date().toISOString(),
       alias: state.alias || null,
-      score: computeScore(),
-      seals: sealCount(),
+      mode: net && net.online ? 'server kelas' : 'tanpa server',
+      // Angka klaim perangkat siswa; rekap guru menghitung ulang dari jawaban.
+      ringkasan: {
+        score: computeScore(),
+        seals: sealCount(),
+        pjbl: pjblTotal,
+        level: rpg ? rpg.level : null,
+        xp: rpg ? rpg.xp : null
+      },
       badges: MISSIONS.filter((m) => post(m.id).sealed).map((m) => `pos-${pad(m.id)}`),
-      missions
+      progress,
+      pjbl: pj && typeof pj === 'object' ? { mine: pj.mine || {}, group: pj.group || {} } : null,
+      kampung: kampung || null,
+      explore: { shards: list(readLocal(LOCAL_PARTS.shards)), islands: list(readLocal(LOCAL_PARTS.islands)) },
+      wardrobe: readLocal(LOCAL_PARTS.wardrobe),
+      missions: passportSummary()
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
+    const clean = JSON.parse(JSON.stringify(file));
+    if (NILAI) clean.seal = NILAI.fileSeal(clean);
+    return clean;
+  }
+
+  function downloadResult() {
+    if (!state.alias) { showToast('Masuk dulu sebelum mengunduh berkas hasil.'); return; }
+    let file;
+    try { file = resultFile(); } catch (err) {
+      console.error(err);
+      showToast('Berkas hasil gagal dibuat. Coba lagi.');
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `nutrantara-paspor-${(state.alias || 'penjelajah').toLowerCase().replace(
-      /[^a-z0-9-]+/g,
-      '-'
-    )}.json`;
+    link.download = `nutrantara-hasil-${aliasSlug()}.json`;
     document.body.append(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
-    showToast('Paspor JSON berhasil diunduh. Simpan sebelum berganti perangkat.');
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Berkas hasil diunduh. Unggah berkas ini ke tautan dari guru, dan simpan cadangannya.');
+  }
+
+  /** Muat berkas hasil ke perangkat ini (hanya tanpa server kelas), lalu muat ulang halaman. */
+  function importResult(text) {
+    if (net && net.online) {
+      showToast('Impor berkas hanya untuk mode tanpa server. Di server kelas, progres sudah tersimpan di akunmu.');
+      return;
+    }
+    if (!state.alias) { showToast('Masuk dulu (nama penjelajah) sebelum mengimpor berkas.'); return; }
+    let file = null;
+    try { file = JSON.parse(text); } catch { file = null; }
+    if (!file || file.game !== 'NUTRANTARA') { showToast('Ini bukan berkas hasil NUTRANTARA.'); return; }
+    if (!file.progress || typeof file.progress !== 'object') {
+      showToast('Berkas Paspor lama (tanpa data progres) tidak bisa diimpor. Unduh berkas hasil yang baru.');
+      return;
+    }
+    if (file.progress.schemaVersion !== SCHEMA_VERSION) {
+      showToast('Versi berkas tidak cocok dengan versi game ini, jadi tidak bisa diimpor.');
+      return;
+    }
+    const owner = String(file.alias || '');
+    const msg = [
+      `Muat berkas hasil milik “${owner || 'tanpa nama'}” (diunduh ${String(file.exportedAt || '').slice(0, 10) || 'tanggal tidak diketahui'})?`,
+      owner && owner.toLocaleLowerCase('id') !== state.alias.toLocaleLowerCase('id')
+        ? `Perhatian: kamu sedang masuk sebagai “${state.alias}”. Progres akan dimuat ke nama ini.`
+        : '',
+      hasLocalProgress() ? 'Progres yang ada di perangkat ini untuk nama ini akan DIGANTI.' : ''
+    ].filter(Boolean).join('\n\n');
+    if (!window.confirm(msg)) return;
+    const next = normalizeState(file.progress);
+    if (!MISSIONS.some((m) => next.posts[m.id] && next.posts[m.id].started) && hasLocalProgress()) {
+      if (!window.confirm('Berkas ini tidak berisi progres. Tetap ganti progres di perangkat ini?')) return;
+    }
+    next.alias = state.alias;
+    next.currentScreen = 'passport';
+    try {
+      localStorage.setItem(saveKey(), JSON.stringify(next));
+      const put = (prefix, value) => {
+        if (value === null || value === undefined) localStorage.removeItem(localKey(prefix));
+        else localStorage.setItem(localKey(prefix), JSON.stringify(value));
+      };
+      put(LOCAL_PARTS.pjbl, file.pjbl && typeof file.pjbl === 'object' ? file.pjbl : null);
+      put(LOCAL_PARTS.kampung, file.kampung && typeof file.kampung === 'object' ? file.kampung : null);
+      const ex = file.explore && typeof file.explore === 'object' ? file.explore : {};
+      put(LOCAL_PARTS.shards, Array.isArray(ex.shards) ? ex.shards.filter(Number.isInteger) : []);
+      put(LOCAL_PARTS.islands, Array.isArray(ex.islands) ? ex.islands.filter(Number.isInteger) : []);
+      put(LOCAL_PARTS.wardrobe, file.wardrobe && typeof file.wardrobe === 'object' ? file.wardrobe : null);
+    } catch {
+      showToast('Penyimpanan perangkat penuh atau tidak tersedia. Berkas belum dimuat.');
+      return;
+    }
+    showToast('Berkas hasil dimuat. Halaman dimuat ulang…');
+    // Modul lain (PjBL, Kampung, Butik, dunia 3D) membaca simpanan saat mulai: muat ulang agar semuanya sama.
+    setTimeout(() => window.location.reload(), 900);
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-unduh-hasil]')) downloadResult();
+    else if (e.target.closest('[data-impor-hasil]')) {
+      const input = $('#impor-hasil-file');
+      if (input) { input.value = ''; input.click(); }
+    }
+  });
+  const importInput = $('#impor-hasil-file');
+  if (importInput) importInput.addEventListener('change', () => {
+    const f = importInput.files && importInput.files[0];
+    if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { showToast('Berkas terlalu besar untuk berkas hasil NUTRANTARA.'); return; }
+    f.text().then(importResult, () => showToast('Berkas tidak bisa dibaca.'));
   });
 
   // ---------- Peringkat ----------
@@ -1951,7 +2076,7 @@
               : `${x.correct}/${x.total} langkah proyek`}${x.sealed ? ' · ✦ tersegel' : ''}</p>
           ${x.type === 'analysis' ? `<ul class="report-items">${x.items.map(
             (it) => `<li class="${it.answered ? (it.correct ? 'ok' : 'no') : 'skip'}"><b>${it.answered ? (it.correct ? '✓' : '✗') : '·'} ${escapeHtml(it.label)}</b>${it.answered && !it.correct
-                ? `<span>Jawabanmu: ${escapeHtml(it.yourText)}</span><span>Jawaban tepat: ${escapeHtml(it.correctText)}</span>`
+                ? `<span>Jawabanmu: ${escapeHtml(it.yourText)}</span><span>Jawaban benar: ${escapeHtml(it.correctText)}</span>`
                 : ''}${it.answered ? `<em>${escapeHtml(it.explanation)}</em>` : '<span>Belum dijawab</span>'}</li>`
           ).join('')}</ul>` : `<ul class="report-items">${x.checks.map(
             (c) => `<li class="${c.ok ? 'ok' : 'no'}"><b>${c.ok ? '✓' : '○'} ${escapeHtml(c.text)}</b></li>`
@@ -2001,6 +2126,7 @@
     begin, end, openPos, isUnlocked, posStatus, showToast, goTo, renderPassport, evaluatePost, evaluateAll,
     activityState, activityDone, updateActivity, prefillKitchen, teamVotesHtml, agreeVote, noteTeam,
     computeScore, sealCount, missionById, scanEvidence, submitAnswer, sealPost, responseText, lockMessage,
+    downloadResult, importResult,
     missions: MISSIONS,
     get state() { return state; },
     get visibleScreen() { return visibleScreen(); },

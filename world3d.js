@@ -172,6 +172,9 @@ function solidFloor(x, z, h, reach) {
 const stage = document.querySelector('.world-stage');
 const canvas2d = document.getElementById('world-canvas');
 const promptEl = document.getElementById('world-prompt');
+// Di layar sentuh tidak ada keyboard: petunjuk "tekan E" diganti tombol AKSI di layar (teks misi/kampung tetap satu sumber).
+const coarsePointer = matchMedia('(pointer: coarse)');
+const forTouch = (text) => (coarsePointer.matches ? String(text).replace(/(?<![A-Za-z])([Tt])ekan E(?![A-Za-z])/g, (_, t) => `${t === 'T' ? 'K' : 'k'}etuk AKSI`) : text);
 const actionBtn = document.getElementById('world-action');
 
 const wrap = document.createElement('div');
@@ -180,6 +183,7 @@ wrap.innerHTML = `
   <div class="w3-hud">
     <div class="w3-chip w3-goal" id="w3-goal" aria-live="polite"></div>
   </div>
+  <button type="button" class="w3-gear" id="w3-gear" title="Pengaturan: musik, kamera, grafis, tampilan" aria-label="Buka pengaturan (musik, kamera, grafis, tampilan)" aria-haspopup="dialog" aria-controls="w3-menu"><span aria-hidden="true">⚙</span></button>
   <button type="button" class="w3-minimap" id="w3-minimap" title="Peta mini (M untuk memperbesar)" aria-label="Peta mini kepulauan. Tekan untuk memperbesar atau memperkecil."><canvas width="240" height="150"></canvas></button>
   <ol class="w3-chatfeed" id="w3-chatfeed" aria-hidden="true"></ol>
   <div class="w3-hotbar w3-hud-left" role="toolbar" aria-label="Hotbar: tas, teman, perjalanan, emote, obrolan, menu">
@@ -433,12 +437,14 @@ function openMenu(tab) {
   borrow(document.querySelector('.world-stage > .team-hud'), pane('regu'));
   borrow(document.querySelector('[data-hud-card="chat"]'), pane('obrolan'));
   borrow(document.querySelector('[data-hud-card="roster"]'), pane('penjelajah'));
-  borrow(setPanel, pane('atur'));
+  // Musik di urutan pertama: yang paling sering dicari siswa adalah volume.
   borrow(document.querySelector('body > .music-ctl'), pane('atur'));
+  borrow(setPanel, pane('atur'));
   borrow(keysHelp, pane('atur'));
   menu.querySelectorAll('.world-card.folded').forEach((c) => c.classList.remove('folded'));
   menu.hidden = false;
   menuSlot.setAttribute('aria-expanded', 'true');
+  wrap.querySelector('#w3-gear').setAttribute('aria-expanded', 'true');
   keys.clear();
   exitFreeLook();
   showTab(tab || menuTab);
@@ -451,9 +457,12 @@ function closeMenu(refocus = true) {
   document.querySelectorAll('[data-hud-card]').forEach((c) => c.hudPaint && c.hudPaint());
   menu.hidden = true;
   menuSlot.setAttribute('aria-expanded', 'false');
+  wrap.querySelector('#w3-gear').setAttribute('aria-expanded', 'false');
   if (refocus && renderer) renderer.domElement.focus();
 }
 menuSlot.addEventListener('click', () => (menuOpen() ? closeMenu() : openMenu()));
+const gearBtn = wrap.querySelector('#w3-gear');
+gearBtn.addEventListener('click', () => (menuOpen() && menuTab === 'atur' ? closeMenu() : openMenu('atur')));
 chatSlot.addEventListener('click', () => (menuOpen() && menuTab === 'obrolan' ? closeMenu() : openMenu('obrolan')));
 menu.querySelector('.w3-menu-close').addEventListener('click', () => closeMenu());
 menu.addEventListener('click', (e) => {
@@ -3133,7 +3142,10 @@ function startDrop(id, px, py) {
   drop.t = 0; drop.island = id; drop.openLeaf = false; drop.phase = 'fall';
   mode = 'drop';
   landed = true;
-  document.getElementById('w3-drophint').hidden = false;
+  const dropHint = document.getElementById('w3-drophint');
+  if (coarsePointer.matches) dropHint.textContent = 'Ketuk LOMPAT untuk membuka daun pisang';
+  promptEl.textContent = forTouch(promptEl.textContent); // teks awal bawaan play.html tampil sampai mendarat
+  dropHint.hidden = false;
   document.getElementById('w3-place').textContent = placeName(id);
   if (camera) camera.position.set(tx + 6, 70, tz + 14);
   // Medan di sekitar titik pendaratan dibangun dulu agar tanah sudah ada saat tiba.
@@ -3723,13 +3735,13 @@ function updateNearby() {
   nearby = found;
   if (found && found.kind === 'kampung') {
     const h = kampung.hint(found.target);
-    promptEl.textContent = h.text;
+    promptEl.textContent = forTouch(h.text);
     actionBtn.textContent = h.button;
     actionBtn.hidden = false;
     return;
   }
   if (found && found.kind === 'item') {
-    promptEl.textContent = quests.hint(found.item);
+    promptEl.textContent = forTouch(quests.hint(found.item));
     actionBtn.textContent = {
       terminal: 'Pindai',
       board: 'Buka papan',
@@ -3743,17 +3755,17 @@ function updateNearby() {
   }
   if ((found ? found.key : 'none') === prev) return;
   if (!found) {
-    promptEl.textContent = 'Jelajahi pulau. Ikuti panah emas ke tujuan berikutnya, dekati objek bercahaya, lalu tekan E.';
+    promptEl.textContent = forTouch('Jelajahi pulau. Ikuti panah emas ke tujuan berikutnya, dekati objek bercahaya, lalu tekan E.');
     actionBtn.hidden = true;
     return;
   }
   if (found.kind === 'shop') {
-    promptEl.textContent = 'Butik Nusantara: tukar poin hasil belajarmu dengan busana khas daerah. Tekan E untuk membuka toko.';
+    promptEl.textContent = forTouch('Butik Nusantara: tukar poin hasil belajarmu dengan busana khas daerah. Tekan E untuk membuka toko.');
     actionBtn.textContent = 'Buka toko';
     actionBtn.hidden = false;
     return;
   }
-  promptEl.textContent = 'Nara ada di sampingmu. Tekan E untuk meminta arahan.';
+  promptEl.textContent = forTouch('Nara ada di sampingmu. Tekan E untuk meminta arahan.');
   actionBtn.textContent = 'Tanya Nara';
   actionBtn.hidden = false;
 }

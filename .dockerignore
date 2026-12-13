@@ -21,3 +21,4 @@ Caddyfile
 tools/
 riset/
 graphify-out/
+deploy/

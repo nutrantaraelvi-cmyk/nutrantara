@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>NUTRANTARA — Rekap Offline Guru</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="theme.css" />
+    <script src="missions.js" defer></script>
+    <script src="shop-data.js" defer></script>
+    <script src="pjbl-data.js" defer></script>
+    <script src="pjbl-core.js" defer></script>
+    <script src="rpg-data.js" defer></script>
+    <script src="kampung-data.js" defer></script>
+    <script src="kampung-core.js" defer></script>
+    <script src="menu-core.js" defer></script>
+    <script src="nilai-core.js" defer></script>
+    <script src="rekap-core.js" defer></script>
+    <script src="xlsx.js" defer></script>
+    <script src="pdf-mini.js" defer></script>
+    <script src="menu-pdf.js" defer></script>
+    <script src="rekap-offline.js" defer></script>
+    <script src="admin-rekap.js" defer></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <a class="wordmark" href="index.html" aria-label="Buka halaman depan">
+          <span class="wordmark-mark" aria-hidden="true">N</span>
+          <span><strong>NUTRANTARA</strong><small>REKAP OFFLINE GURU</small></span>
+        </a>
+      </header>
+
+      <main>
+        <section class="admin-section" aria-labelledby="ro-title">
+          <div class="panel-heading"><span id="ro-title">📥 BERKAS HASIL SISWA</span><span class="panel-id" id="ro-count">BELUM ADA BERKAS</span></div>
+          <p class="field-hint">Untuk kelas yang bermain dari <b>hosting statis tanpa server</b>. Siswa mengunduh <b>berkas hasil (JSON)</b> dari Paspor, Rapor, atau Dapur Juara, lalu mengunggahnya ke tautan pengumpulan Anda (mis. Google Form dengan unggah file). Unduh semua berkas itu, lalu masukkan di sini: boleh banyak <code>.json</code> sekaligus atau berkas <code>.zip</code> unduhan folder Google Drive.</p>
+          <p class="field-hint">Semua jawaban <b>dinilai ulang dengan kunci jawaban</b> memakai aturan yang sama dengan server kelas; angka skor yang tertulis di berkas diabaikan. Tanda ⚠ berarti berkas diubah setelah diunduh atau skornya tidak cocok. <b>Batas:</b> tanpa server, kunci jawaban ikut terkirim ke peramban siswa, jadi nilai dari hosting statis tetap bisa dicurangi oleh siswa yang paham teknik. Pakai sebagai nilai latihan, atau cocokkan dengan pengamatan di kelas.</p>
+          <p class="feedback" id="ro-error" role="alert" hidden></p>
+          <div class="admin-controls">
+            <button type="button" class="button button-primary" id="ro-pick">📂 Pilih berkas (.json / .zip)</button>
+            <input type="file" id="ro-file" accept=".json,.zip,application/json,application/zip" multiple hidden />
+            <label class="ro-kelas">Nama kelas <span class="optional">(opsional, tampil di Excel/PDF)</span> <input id="ro-kelas" class="text-input" maxlength="24" placeholder="mis. XI-2" /></label>
+            <button type="button" class="button button-secondary" id="ro-clear" disabled>🗑 Hapus semua berkas</button>
+          </div>
+          <div class="ro-drop" id="ro-drop" tabindex="-1">atau seret &amp; lepas berkas ke sini</div>
+          <p class="field-hint">Berkas disimpan hanya di peramban perangkat ini agar tidak perlu dimuat ulang; tidak dikirim ke mana pun. Tekan <b>Hapus semua berkas</b> setelah selesai bila perangkat dipakai bersama.</p>
+          <div class="table-scroll"><table class="admin-table" id="ro-table"></table></div>
+        </section>
+
+        <section class="admin-section rekap" id="rekap" data-tab="rekap" aria-labelledby="rekap-title">
+          <div class="panel-heading"><span id="rekap-title">REKAP JAWABAN SISWA</span><span class="panel-id" id="rk-time">BELUM DIMUAT</span></div>
+          <p class="field-hint"><b>Excel</b> berisi semua data dalam beberapa lembar (termasuk matriks 1/0 per butir); <b>CSV</b> dan <b>Cetak</b> mengikuti tampilan dan filter yang sedang dipilih. <b>PDF Menu Juara</b> berisi kartu semua rancangan menu Dapur Juara (Pos 6) dan prototype menu PjBL POS 6. Regu, Bos Mitos Gizi, dan duel tidak ada di mode tanpa server.</p>
+          <div class="admin-controls rk-actions">
+            <button type="button" class="button button-primary" id="rk-load">⟳ Muat rekap</button>
+            <button type="button" class="button button-secondary" id="rk-xlsx" disabled>⬇ Unduh Excel (.xlsx) · semua data</button>
+            <button type="button" class="button button-secondary" id="rk-csv" disabled>⬇ CSV tampilan ini</button>
+            <button type="button" class="button button-secondary" id="rk-print" disabled>🖨 Cetak tampilan ini</button>
+            <button type="button" class="button button-secondary" id="rk-pdf" disabled>📄 PDF Menu Juara</button>
+          </div>
+          <div class="rk-views" role="group" aria-label="Pilih tampilan rekap">
+            <button type="button" class="rk-view" data-rk-view="nilai" aria-pressed="true">Ringkasan nilai</button>
+            <button type="button" class="rk-view" data-rk-view="jawaban" aria-pressed="false">Jawaban per soal</button>
+            <button type="button" class="rk-view" data-rk-view="menu" aria-pressed="false">Menu Juara</button>
+            <button type="button" class="rk-view" data-rk-view="menuPjbl" aria-pressed="false">Menu PjBL</button>
+            <button type="button" class="rk-view" data-rk-view="analisis" aria-pressed="false">Analisis butir soal</button>
+            <button type="button" class="rk-view" data-rk-view="tulisan" aria-pressed="false">Tulisan siswa</button>
+          </div>
+          <div class="rk-filters">
+            <label id="rk-w-bagian">Bagian <select id="rk-f-bagian" class="text-input"></select></label>
+            <label id="rk-w-pos">Pos <select id="rk-f-pos" class="text-input"></select></label>
+            <label id="rk-w-regu">Regu <select id="rk-f-regu" class="text-input"></select></label>
+            <label id="rk-w-siswa">Siswa <select id="rk-f-siswa" class="text-input"></select></label>
+            <label id="rk-w-hasil">Hasil <select id="rk-f-hasil" class="text-input"></select></label>
+            <label id="rk-w-urut">Urutkan <select id="rk-f-urut" class="text-input"></select></label>
+          </div>
+          <p class="field-hint" id="rk-hint"></p>
+          <p class="rk-count" id="rk-count" role="status" aria-live="polite"></p>
+          <div class="table-scroll rk-scroll"><table class="admin-table rk-table" id="rk-table"></table></div>
+          <button type="button" class="button button-secondary admin-small" id="rk-more" hidden></button>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div id="rekap-print" class="rekap-print"></div>
+  </body>
+</html>

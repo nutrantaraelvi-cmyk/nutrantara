@@ -29,10 +29,20 @@ const fakeGoogle = require('http').createServer((req, res) => {
 // PostHog tiruan: mengumpulkan isi setiap /batch/ yang dikirim server.
 const HPORT = 3997;
 const posthogBodies = [];
+const sheetsBodies = [];
 const fakePosthog = require('http').createServer((req, res) => {
   let body = '';
   req.on('data', (c) => { body += c; });
-  req.on('end', () => { if (req.url === '/batch/') posthogBodies.push(body); res.writeHead(200); res.end('{}'); });
+  req.on('end', () => {
+    if (req.url === '/batch/') posthogBodies.push(body);
+    // Apps Script tiruan untuk "Nilai ke Google Sheets": menjawab seperti kode dari panel guru.
+    if (req.url === '/sheets') {
+      sheetsBodies.push(body);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true, n: (JSON.parse(body).rows || []).length }));
+    }
+    res.writeHead(200); res.end('{}');
+  });
 }).listen(HPORT);
 const server = spawn(process.execPath, [path.join(ROOT, 'server.js')], {
   env: {
@@ -47,7 +57,9 @@ const server = spawn(process.execPath, [path.join(ROOT, 'server.js')], {
     NUTRANTARA_GOOGLE_TOKEN_URL: `http://localhost:${GPORT}/token`,
     POSTHOG_KEY: 'phc_uji',
     POSTHOG_HOST: `http://localhost:${HPORT}`,
-    NUTRANTARA_ANALYTICS_FLUSH_MS: '200'
+    NUTRANTARA_ANALYTICS_FLUSH_MS: '200',
+    NUTRANTARA_SHEETS_URL: `http://localhost:${HPORT}/sheets`,
+    NUTRANTARA_SHEETS_FLUSH_MS: '200'
   },
   stdio: ['ignore', 'pipe', 'inherit']
 });
@@ -158,7 +170,7 @@ const PJ = (() => {
   const RK = (() => {
     const sb = { window: {} };
     vm.createContext(sb);
-    vm.runInContext(fs.readFileSync(path.join(ROOT, 'rekap-core.js'), 'utf8'), sb);
+    ['menu-core.js', 'rekap-core.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sb));
     return sb.window.NUTRANTARA_REKAP;
   })();
   const pres = { ...menu, by: 'Penjelajah07', at: '2026-12-08T03:00:00.000Z' };
@@ -170,6 +182,16 @@ const PJ = (() => {
   const vt = PJ.validateMenu(menu).totals;
   ok(rk.menuPjbl.length === 1 && mp.menu === 'Piring Nara Nusantara' && mp.status === 'Disajikan' && mp.energi === vt.energy && mp.harga === vt.price && mp.kriteria === '10/10' && mp.isi.length === menu.items.length, 'Rekap: prototype menu PjBL POS 6 lengkap dengan gizi, harga, dan 10 kriteria');
   ok(mp.rubrik.find((r) => r.nama === PJ.data.pos6.rubric.find((x) => x.id === 'gizi').name).sumber === 'guru' && mp.refleksi.length === 1 && mp.refleksi[0].a.includes('50 g'), 'Rekap: rubrik guru diutamakan, refleksi PjBL ikut');
+  // Kartu menu siswa (play.html): Dapur Juara + menu PjBL regu dalam satu PDF, tata letak sama dengan rekap guru.
+  const sbPdf = { window: {} };
+  vm.createContext(sbPdf);
+  ['pjbl-data.js', 'pjbl-core.js', 'menu-core.js', 'pdf-mini.js', 'menu-pdf.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), sbPdf));
+  const MP = sbPdf.window.NutraMenuPdf;
+  const proj = MISSIONS.find((m) => m.type === 'project');
+  const post6 = { sealed: true, initial: { menuName: 'Nasi Jagung (Pepes)', savedAt: pres.at, ingredients: [{ name: 'Jagung', grams: '150', energy: '100', protein: '3,4', fiber: '2' }] }, reflection: { learned: 'Porsi penting.\nSumber data juga.', contribution: 'Menghitung.' } };
+  const own = Buffer.from(MP.forStudent({ alias: 'Penjelajah07', regu: 'AB12CD', members: ['Penjelajah07', 'TimTempe'], post6, project: proj, pjblGroup: { menu: pres }, pjblMine: {} })).toString('latin1');
+  ok(own.startsWith('%PDF-1.4') && /\/Count 2\b/.test(own) && own.includes('(A1. Nasi Jagung \\(Pepes\\)) Tj') && own.includes('(B1. Piring Nara Nusantara) Tj') && own.includes('Regu AB12CD: Penjelajah07, TimTempe') && own.includes('(Sumber data juga.) Tj'), 'Kartu menu siswa: PDF 2 halaman berisi Menu Juara & menu PjBL regu');
+  ok(MP.forStudent({ alias: 'Baru', post6: {}, project: proj, pjblGroup: {}, pjblMine: {} }) === null, 'Kartu menu siswa: tanpa menu tersimpan tidak ada PDF');
   ok(
     PJ.reflectFeedback(
       0,
@@ -203,6 +225,39 @@ const PJ = (() => {
         && text.includes('name="Uji   1"')
         && text.includes('<autoFilter ref="A1:B3"/>'),
     'Excel: teks siswa tetap teks (bukan rumus), angka tetap angka, nama lembar aman, filter otomatis'
+  );
+})();
+
+// ---------- Berkas hasil & penilaian ulang untuk hosting statis (2.3, nilai-core.js) ----------
+(() => {
+  const N = loadBrowser('nilai-core.js').NUTRANTARA_NILAI;
+  const m1 = MISSIONS.find((m) => m.id === 1);
+  const defs = N.challengesFor(m1, { variant: 3 }, []);
+  const progress = {
+    posts: {
+      1: {
+        variant: 3, sealed: true, reason: 'Bukti dari dua menu menunjukkan perbedaan gizi.',
+        challenges: [
+          { complete: true, correct: true, points: 30, response: defs[0].correct },
+          { complete: true, correct: true, points: 30, response: null }
+        ]
+      },
+      2: { sealed: true, reason: 'x', challenges: [] }
+    }
+  };
+  const r = N.validateProgress(progress, MISSIONS);
+  ok(
+    r.score === 30 && r.seals === 0 && progress.posts[1].challenges[1].complete === false
+        && r.flags.some((f) => /tanpa jawaban/.test(f)) && r.flags.some((f) => /Pos 2: segel tidak memenuhi/.test(f)),
+    'Nilai: kunci varian siswa dipakai, klaim benar tanpa jawaban & segel tak sah dibatalkan'
+  );
+  const file = { game: 'NUTRANTARA', alias: 'Ana', progress: { b: 1, a: [1, { y: 2, x: undefined }] } };
+  file.seal = N.fileSeal(file);
+  const reordered = { seal: file.seal, progress: { a: [1, { y: 2 }], b: 1 }, alias: 'Ana', game: 'NUTRANTARA' };
+  ok(
+    /^[0-9a-f]{28}$/.test(file.seal) && N.fileSeal(JSON.parse(JSON.stringify(file))) === file.seal
+        && N.fileSeal(reordered) === file.seal && N.fileSeal({ ...file, alias: 'Budi' }) !== file.seal,
+    'Berkas hasil: segel tetap setelah JSON & urutan kunci berubah, berubah bila isi diedit'
   );
 })();
 
@@ -1496,6 +1551,41 @@ async function adminProbe() {
     adm.send({ type: 'admin', action: 'set-analytics', value: true });
     a2.ws.close();
 
+    // ---------- Nilai ke Google Sheets guru (setiap pos disegel) ----------
+    await sleep(400);
+    const shRows = sheetsBodies.flatMap((t) => JSON.parse(t).rows);
+    const shSecret = JSON.parse(sheetsBodies[0] || '{}').secret;
+    ok(sheetsBodies.length > 0 && /^[\w-]{20,}$/.test(shSecret || '') && sheetsBodies.every((t) => JSON.parse(t).secret === shSecret),
+      'Sheets: baris dikirim ke Apps Script dengan kode rahasia server');
+    const tempe = shRows.filter((r) => r.alias === 'TimTempe');
+    // TimTempe diatur ulang guru berkali-kali (tiap atur ulang membuat pos dilaporkan lagi); lihat putaran yang tamat.
+    const tamatAt = tempe.findIndex((r) => r.peristiwa === 'Tamat');
+    const lastRun = tamatAt >= 0 ? tempe.slice(tamatAt - MISSIONS.length + 1, tamatAt + 1) : [];
+    ok(lastRun.length === MISSIONS.length && new Set(lastRun.map((r) => r.pos)).size === MISSIONS.length
+        && lastRun.every((r, i) => (i < MISSIONS.length - 1 ? r.peristiwa === 'Pos disegel' : true))
+        && tempe[tamatAt].skor === 420 && tempe[tamatAt].nilai === 100 && tempe[tamatAt].predikat === 'A' && tempe[tamatAt].segel === MISSIONS.length,
+      'Sheets: satu baris per pos disegel, pos terakhir "Tamat" dengan skor 420 / nilai 100 / A');
+    ok(shRows.every((r) => Object.keys(r).sort().join() === 'alias,nilai,peristiwa,pjbl,pjblMaks,pos,predikat,regu,segel,skor,skorMaks,waktu'),
+      'Sheets: hanya kolom nilai yang dikirim (tanpa jawaban, tulisan, atau pesan)');
+    adm.send({ type: 'admin', action: 'set-sheets-url', url: 'http://contoh.local/curi' });
+    ok(/script\.google\.com/.test((await adm.wait(type('admin-error'))).message), 'Sheets: URL selain Apps Script ditolak');
+    adm.send({ type: 'admin', action: 'sheets-info' });
+    const shInfo = await adm.wait(type('admin-sheets'));
+    ok(shInfo.fromEnv && shInfo.secret === shSecret && shInfo.on && shInfo.sent >= shRows.length, 'Sheets: info admin (URL dari env, rahasia, jumlah terkirim)');
+    adm.send({ type: 'admin', action: 'sheets-test' });
+    await adm.wait(type('admin-ok'));
+    await sleep(400);
+    ok(sheetsBodies.flatMap((t) => JSON.parse(t).rows).some((r) => r.peristiwa === 'Uji koneksi'), 'Sheets: baris uji terkirim');
+    adm.send({ type: 'admin', action: 'set-sheets', value: false });
+    await adm.wait(type('admin-ok'));
+    const shBefore = sheetsBodies.length;
+    adm.send({ type: 'admin', action: 'sheets-test' });
+    ok(/dimatikan/.test((await adm.wait(type('admin-error'))).message), 'Sheets: dimatikan guru, baris uji ditolak');
+    await sleep(400);
+    ok(sheetsBodies.length === shBefore, 'Sheets: dimatikan guru, tidak ada yang dikirim');
+    adm.send({ type: 'admin', action: 'set-sheets', value: true });
+    await adm.wait(type('admin-ok'));
+
     // ---------- Sosial 2.1: teman, pesan pribadi, hadiah, duel Adu Fakta ----------
     ok(
       (await fetch(`http://localhost:${PORT}/social.js`)).status === 200
@@ -1725,7 +1815,7 @@ async function adminProbe() {
     );
 
     // Menu Juara (Pos 6): tersimpan → panel guru diberi tahu → lembar Menu Juara di rekap memuat totalnya.
-    const pdfStatus = await fetch(`http://localhost:${PORT}/pdf-mini.js`).then((r) => r.status);
+    const pdfStatus = Math.max(...(await Promise.all(['pdf-mini.js', 'menu-core.js', 'menu-pdf.js'].map((f) => fetch(`http://localhost:${PORT}/${f}`).then((r) => r.status)))));
     const mjState = fakeState();
     const mjAt = new Date().toISOString();
     mjState.posts[6] = { started: true, sealed: false, step: 'review', reached: 2,
@@ -1874,6 +1964,17 @@ async function adminProbe() {
       ok(f6.get('g-new') === '1' && me6.status === 200 && me6.user.username === 'googler12' && me6.user.google === 'googler1@contoh.sch.id',
         'Google: tanpa kode kelas akun baru otomatis masuk dengan alias dari email (diberi angka bila sudah dipakai)');
     }
+
+    // ---------- Pembatas masuk (kode kelas sudah dikosongkan di atas) ----------
+    {
+      // Pembatas masuk: satu kelas satu IP. Pendaftaran serentak tidak saling blokir; tebak sandi dibatasi per akun.
+      const serentak = await Promise.all(Array.from({ length: 14 }, (_, i) => api('register', { username: 'Serentak' + i, password: 'serentak123' })));
+      ok(serentak.every((r) => r.status === 201), '14 pendaftaran serentak dari satu IP semuanya berhasil');
+      const tebak = [];
+      for (let i = 0; i < 11; i++) tebak.push((await api('login', { username: 'Serentak0', password: 'tebak' + i })).status);
+      ok(tebak.slice(0, 10).every((s) => s === 401) && tebak[10] === 429, 'tebak sandi satu akun dikunci setelah 10 kali gagal');
+      ok((await api('login', { username: 'Serentak1', password: 'serentak123' })).status === 200, 'akun lain di IP yang sama tetap bisa masuk');
+      }
 
     // ---------- Akun staf panel guru (2.2). Harus paling akhir: setelah akun pertama ada, PIN tidak membuka panel. ----------
     {

@@ -21,7 +21,11 @@
     <script src="pjbl-core.js" defer></script>
     <script src="net.js" defer></script>
     <script src="team.js" defer></script>
+    <script src="nilai-core.js" defer></script>
     <script src="game.js" defer></script>
+    <script src="pdf-mini.js" defer></script>
+    <script src="menu-core.js" defer></script>
+    <script src="menu-pdf.js" defer></script>
     <script src="pjbl.js" defer></script>
     <script src="rpg.js" defer></script>
     <script src="kampung.js" defer></script>
@@ -378,18 +382,22 @@
             <textarea id="reflection-contribution" rows="3" maxlength="400" placeholder="Contoh: Saya mencari data serat dari TKPI dan menghitung kontribusi sayur…"></textarea>
             <div class="feedback" id="reflection-feedback" role="status" aria-live="polite" hidden></div>
             <button class="button button-primary" id="seal-kitchen">Simpan &amp; segel Dapur Juara <span aria-hidden="true">✦</span></button>
+            <button type="button" class="button button-secondary" data-menu-pdf>Unduh kartu menu (PDF) <span aria-hidden="true">📄</span></button>
+            <button type="button" class="button button-secondary" data-unduh-hasil>Unduh berkas hasil (JSON) <span aria-hidden="true">↓</span></button>
+            <p class="field-hint" data-hanya-luring>Main tanpa server kelas? Setelah menyegel, unduh <b>kartu menu (PDF)</b> dan <b>berkas hasil (JSON)</b>, lalu unggah keduanya ke tautan pengumpulan dari guru.</p>
           </div>
         </section>
 
         <section class="screen passport-screen" id="screen-passport" hidden aria-labelledby="passport-title">
-          <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> ARSIP PENJELAJAH</div><h1 id="passport-title">Paspor <em>ekspedisi.</em></h1></div><button class="button button-secondary" id="export-passport">Unduh JSON <span aria-hidden="true">↓</span></button></div>
+          <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> ARSIP PENJELAJAH</div><h1 id="passport-title">Paspor <em>ekspedisi.</em></h1></div><div class="report-actions"><button type="button" class="button button-secondary" id="export-passport" data-unduh-hasil>Unduh berkas hasil <span aria-hidden="true">↓</span></button><button type="button" class="button button-secondary" data-impor-hasil data-hanya-luring>Impor berkas hasil <span aria-hidden="true">↑</span></button><input type="file" id="impor-hasil-file" accept=".json,application/json" hidden></div></div>
+          <p class="field-hint" data-hanya-luring>Main tanpa server kelas: progres hanya tersimpan di peramban ini. <b>Unduh berkas hasil</b> untuk dikumpulkan ke guru atau sebagai cadangan; <b>Impor berkas hasil</b> untuk melanjutkan di perangkat lain.</p>
           <div class="passport-summary"><div><span>PENJELAJAH</span><strong id="passport-alias">—</strong></div><div><span>SKOR</span><strong id="passport-score">0 <small>POIN</small></strong></div><div><span>LENCANA</span><strong id="passport-seals">0 <small>/ 6</small></strong></div><div><span>STATUS EKSPEDISI</span><strong id="passport-status">Belum dimulai</strong></div></div>
           <div id="passport-records" class="passport-records"></div>
           <button class="back-button passport-back" data-screen="map">← <span>Kembali ke peta</span></button>
         </section>
 
         <section class="screen report-screen" id="screen-report" hidden aria-labelledby="report-title">
-          <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> HASIL PENILAIAN &amp; EVALUASI</div><h1 id="report-title">Rapor <em>ekspedisi.</em></h1></div><div class="report-actions"><button class="button button-secondary" id="report-print" type="button">Cetak / simpan PDF</button><button class="button button-secondary" data-screen="passport" type="button">Paspor &amp; unduh JSON</button></div></div>
+          <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> HASIL PENILAIAN &amp; EVALUASI</div><h1 id="report-title">Rapor <em>ekspedisi.</em></h1></div><div class="report-actions"><button class="button button-secondary" id="report-print" type="button">Cetak / simpan PDF</button><button class="button button-secondary" data-unduh-hasil type="button">Unduh berkas hasil</button><button class="button button-secondary" data-screen="passport" type="button">Paspor</button></div></div>
           <div id="report-body"></div>
           <button class="back-button passport-back" data-screen="world">← <span>Kembali ke dunia</span></button>
         </section>
@@ -446,5 +454,6 @@
       <div class="travel-mounts" id="travel-mounts" role="group" aria-label="Pilih tunggangan"></div>
       <p class="travel-msg" id="travel-msg" role="status" aria-live="polite"></p>
     </dialog>
+    <script src="tujuan-awal.js"></script>
   </body>
 </html>

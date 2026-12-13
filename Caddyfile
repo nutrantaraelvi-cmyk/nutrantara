@@ -1,5 +1,7 @@
 # Caddy mengurus sertifikat HTTPS otomatis untuk domain di .env (DOMAIN) dan meneruskan
 # semua lalu lintas, termasuk WebSocket /ws, ke server game.
 {$DOMAIN} {
+	# Browser selalu memakai HTTPS untuk domain ini (kata sandi siswa tidak pernah lewat HTTP biasa).
+	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy nutrantara:3000
 }

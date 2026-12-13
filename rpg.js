@@ -361,7 +361,7 @@
           : '<div class="boss-end"><b>Event selesai.</b><span>Tunggu event berikutnya dari guru.</span></div>';
     } else if (result) {
       box.innerHTML = `<div class="boss-result ${result.correct ? 'ok' : 'no'}" role="status">
-        <b>${result.correct ? `✓ Tepat! −${result.dmg} HP` : '✗ Terkecoh mitos! Bos pulih 3 HP'}</b>
+        <b>${result.correct ? `✓ Benar! −${result.dmg} HP` : '✗ Salah, terkecoh mitos! Bos pulih 3 HP'}</b>
         <span>Jawabannya: <strong>${result.answer === 'mitos' ? 'MITOS' : 'FAKTA'}</strong>. ${esc(result.explain)}</span>
         ${result.streak >= 2 ? `<em>🔥 Combo ×${result.streak}</em>` : ''}</div>
         <button type="button" class="button button-primary boss-next">Soal berikutnya ↗</button>`;

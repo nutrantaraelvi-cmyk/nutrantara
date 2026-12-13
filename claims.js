@@ -326,7 +326,7 @@ export function createClaims({ game, openPanel, closePanel, shake, say, nara, on
         if (c.pieces[i].kind !== kind) {
           mistake();
           shake(row);
-          fb.innerHTML = `<b class="warn">Belum tepat.</b> ${kind === 'data'
+          fb.innerHTML = `<b class="warn">✗ Salah.</b> ${kind === 'data'
               ? 'Pernyataan ini adalah klaim akhir yang ingin dipercaya penonton, bukan fakta tercatat.'
               : 'Pernyataan ini fakta atau angka yang bisa diperiksa, bukan klaim akhir.'}`;
           return;
@@ -514,7 +514,7 @@ export function createClaims({ game, openPanel, closePanel, shake, say, nara, on
           save((k) => { k.wrong = (k.wrong || 0) + 1; });
           nara('shake');
           shake(el.querySelector('.pk-side'));
-          fb.innerHTML = `<b class="warn">Belum tepat.</b> ${wrongPick.length
+          fb.innerHTML = `<b class="warn">✗ Salah.</b> ${wrongPick.length
               ? `${wrongPick.map((i) => esc(p.facts[i].why)).join(' ')} `
               : ''}${missed.length
               ? `Masih ada ${missed.length} informasi penting yang belum ditandai.`
@@ -630,7 +630,7 @@ export function createClaims({ game, openPanel, closePanel, shake, say, nara, on
         if (i !== p.answer) {
           save((k) => { k.wrong = (k.wrong || 0) + 1; });
           nara('shake'); shake(btn); btn.disabled = true;
-          fb.innerHTML = `<b class="warn">Belum tepat.</b> Itu tidak menunjukkan apa yang dibutuhkan tubuh ${esc(p.name.split(',')[0])}. Lihat lagi kegiatannya.`;
+          fb.innerHTML = `<b class="warn">✗ Salah.</b> Itu tidak menunjukkan apa yang dibutuhkan tubuh ${esc(p.name.split(',')[0])}. Lihat lagi kegiatannya.`;
           return;
         }
         answered[id] = true;
