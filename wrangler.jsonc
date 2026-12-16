@@ -1,0 +1,15 @@
+// Hosting statis NUTRANTARA di Cloudflare Workers (https://nutrantara.nutrantaraelvi.workers.dev/):
+// versi satu pemain untuk PR/latihan siswa di rumah. Tanpa server kelas: tanpa regu, bos, duel, obrolan.
+// `npx wrangler deploy` menjalankan tools/bangun-statis.js lalu mengunggah HANYA folder dist-statis/.
+// Panduan: docs/DEPLOY.md bagian C.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nutrantara",
+  "compatibility_date": "2025-09-01",
+  "build": { "command": "node tools/bangun-statis.js" },
+  "assets": {
+    "directory": "./dist-statis",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

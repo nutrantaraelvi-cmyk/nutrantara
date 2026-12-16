@@ -15,3 +15,7 @@ ui-ux-pro-max-skill/
 riset/
 # Hasil graf pengetahuan graphify (alat pengembang, bukan bagian game)
 graphify-out/
+
+# Hasil build hosting statis (tools/bangun-statis.js) dan cache Wrangler
+dist-statis/
+.wrangler/

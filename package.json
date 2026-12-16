@@ -8,7 +8,9 @@
     "start": "node server.js",
     "test": "node test/smoke.js",
     "test:browser": "node test/browser.js",
-    "vendor": "node -e \"require('fs').copyFileSync('node_modules/three/build/three.module.min.js','vendor/three/three.module.min.js')\""
+    "vendor": "node -e \"require('fs').copyFileSync('node_modules/three/build/three.module.min.js','vendor/three/three.module.min.js')\"",
+    "build:statis": "node tools/bangun-statis.js",
+    "deploy:statis": "npx wrangler@4 deploy"
   },
   "engines": {
     "node": ">=18"

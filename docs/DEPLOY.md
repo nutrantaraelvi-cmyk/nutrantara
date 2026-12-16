@@ -100,7 +100,31 @@ Yang dikirim: peristiwa `masuk`, `pos_disegel`, `ekspedisi_tamat`, `bos_selesai`
 
 ## C. Hosting statis (satu pemain)
 
-Unggah semua berkas kecuali `server.js`, `node_modules/`, `data/`, dan `test/`. Bisa juga dengan mengaktifkan GitHub Pages dari branch `main`. Landing page ada di `index.html`, game di `play.html`. Tanpa server kelas, game otomatis berjalan dalam mode satu pemain, dan progres hanya tersimpan di browser.
+Tanpa server kelas, game otomatis berjalan dalam mode satu pemain, dan progres hanya tersimpan di browser. Cocok untuk **PR/latihan di rumah**; untuk penilaian resmi tetap pakai server kelas (kunci jawaban ada di peramban, jadi nilai bisa dicurangi).
+
+**Jangan unggah seluruh repo.** Jalankan `npm run build:statis`: `tools/bangun-statis.js` menyalin hanya berkas game (daftar `STATIC` di `server.js`, tanpa panel guru online) ditambah `rekap-offline.html`, ke folder `dist-statis/`, lengkap dengan `_headers` (CSP dan cache seperti server kelas). `server.js`, `boss-data.js`, `data/`, `docs/`, `test/`, dan catatan pengembang tidak ikut. Tombol "Panel guru" di halaman depan diganti "Rekap guru".
+
+### Cloudflare Workers (https://nutrantara.nutrantaraelvi.workers.dev/)
+
+Konfigurasi ada di `wrangler.jsonc` (Worker `nutrantara`, hanya aset statis dari `dist-statis/`, build dijalankan otomatis).
+
+```bash
+npx wrangler@4 login          # sekali, buka browser dan masuk ke akun Cloudflare
+npm run deploy:statis         # build dist-statis/ lalu unggah
+npx wrangler@4 deploy --dry-run   # cek tanpa mengunggah
+```
+
+Bila Worker terhubung ke GitHub (Workers Builds di dasbor Cloudflare), cukup push ke `main`: perintah deploy `npx wrangler deploy` akan membaca `wrangler.jsonc`. Kosongkan *Build command* di dasbor (build sudah diatur di `wrangler.jsonc`).
+
+### Alur PR siswa
+
+1. Bagikan tautan `https://nutrantara.nutrantaraelvi.workers.dev/` dan batas waktu. Minta siswa memakai alias, bukan nama lengkap, dan memakai peramban yang sama setiap kali bermain (progres tersimpan di peramban itu).
+2. Setelah selesai (atau di batas waktu), siswa menekan **Unduh berkas hasil** di Paspor, Rapor, atau Dapur Juara, lalu mengunggah `nutrantara-hasil-<alias>.json` ke folder Google Drive/LMS dari guru.
+3. Guru mengunduh folder itu (boleh .zip), membuka **`/rekap-offline.html`**, dan memuat semua berkas: nilai dihitung ulang dengan aturan server, lalu bisa diekspor ke Excel, CSV, cetak, atau PDF Menu Juara.
+
+Siswa yang pindah perangkat bisa memakai **Impor berkas hasil** di Paspor untuk melanjutkan progres.
+
+Bisa juga memakai GitHub Pages atau Netlify dengan folder `dist-statis/` sebagai isi situs.
 
 ## D. VPS sendiri
 
