@@ -205,6 +205,16 @@ export function createRumahGadang(scale = 1) {
   g.add(mesh(new THREE.BoxGeometry(3.6, 1.3, 1.7), carve, 0, 1.55, 0));
   // pola ukiran: pita emas
   g.add(mesh(new THREE.BoxGeometry(3.65, 0.14, 1.75), toon('#f5b72b'), 0, 1.6, 0));
+  // pintu berukir di tengah, dua jendela, dan janjang (tangga kayu) ke pintu
+  g.add(mesh(new THREE.BoxGeometry(0.78, 1.0, 0.04), toon('#f5b72b'), 0, 1.42, 0.86));
+  g.add(mesh(new THREE.BoxGeometry(0.62, 0.88, 0.05), toon('#5a2e12'), 0, 1.42, 0.88));
+  [-1.15, 1.15].forEach((x) => g.add(mesh(new THREE.BoxGeometry(0.5, 0.42, 0.05), toon('#3a2010'), x, 1.6, 0.87)));
+  [-0.28, 0.28].forEach((x) => {
+    const rail = mesh(new THREE.BoxGeometry(0.06, 1.1, 0.06), wood, x, 0.5, 1.15);
+    rail.rotation.x = -0.55;
+    g.add(rail);
+  });
+  [0.25, 0.5, 0.75].forEach((y) => g.add(mesh(new THREE.BoxGeometry(0.56, 0.05, 0.12), wood, 0, y, 1.38 - y * 0.6)));
   const s = new THREE.Shape();
   s.moveTo(-2.6, 2.4); s.quadraticCurveTo(-1.6, 0.4, 0, 0.6); s.quadraticCurveTo(
     1.6,

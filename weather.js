@@ -481,7 +481,8 @@ export function createWeather({ scene, sky, hemi, sun, gfx = 'high', reduce = fa
    * ctx: { island (id pulau atau null), active (bermain/terjun), camera, fogNear, fogFar, maxFar }
    */
   let lastT = 0;
-  function update(frameDt, t, { island, active, camera, fogNear, fogFar, maxFar = Infinity }) {
+  // sheltered: penjelajah di dalam gedung (sejak 2.4), partikel hujan/salju tidak ditampilkan.
+  function update(frameDt, t, { island, active, camera, fogNear, fogFar, maxFar = Infinity, sheltered = false }) {
     // Waktu nyata (bukan langkah bingkai yang dibatasi): di laptop lambat pun cuaca berganti dalam ±4 detik.
     const nowT = performance.now();
     const dt = lastT ? Math.min(1, (nowT - lastT) / 1000) : frameDt;
@@ -541,6 +542,7 @@ export function createWeather({ scene, sky, hemi, sun, gfx = 'high', reduce = fa
       updateRain(pdt, cam);
       updateFlakes(pdt, t, cam);
     } else { rain.visible = false; flakes.visible = false; }
+    if (sheltered) { rain.visible = false; flakes.visible = false; }
     rainbow.visible = active && mix.rainbow > 0.02;
     if (rainbow.visible) {
       // Pelangi selalu di arah membelakangi matahari, 450 m dari kamera (masih di dalam jarak pandang mode Ringan).

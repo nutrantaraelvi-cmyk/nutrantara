@@ -49,13 +49,17 @@ export function buildPostLandmark(g, id, ctx) {
   const low = ctx.gfx === 'low';
   const rand = seeded(4400 + id * 977);
   const updates = [];
+  // Induk tempat put()/label() menaruh benda: biasanya g, sementara diganti into() (mis. bagian atap yang
+  // disembunyikan saat penjelajah berada di dalam ruangan).
+  let parent = g;
+  const into = (grp, fn) => { const prev = parent; parent = grp; try { fn(); } finally { parent = prev; } };
 
   // ---------- Perkakas ----------
   const put = (mesh, x, y, z) => {
     mesh.position.set(x, y, z);
     mesh.castShadow = !low;
     mesh.receiveShadow = true;
-    g.add(mesh);
+    parent.add(mesh);
     return mesh;
   };
   const solid = (s) => { solids.push({ ...s, x: f.x + s.x, z: f.z + s.z }); };
@@ -141,7 +145,7 @@ export function buildPostLandmark(g, id, ctx) {
   const label = (text, x, y, z, scale = 0.05, color = '#7a3f1c') => {
     const l = createLabel(text, { color, bg: 'rgba(255,244,220,.95)', size: 30, scale });
     l.position.set(x, y, z);
-    g.add(l);
+    parent.add(l);
     return l;
   };
   const portalDisc = (r, x, y, z, color) => {
@@ -155,6 +159,126 @@ export function buildPostLandmark(g, id, ctx) {
     d.userData.pulse = true;
     g.add(d);
     return d;
+  };
+
+  // ---------- Ruang berpintu (sejak 2.4) ----------
+  // Gedung tidak lagi balok pejal: dindingnya dicatat padat per ruas, dengan bukaan pintu yang bisa dilewati.
+  // Ruang dicatat di ctx.interiors (koordinat dunia); world3d.js memakainya untuk menyembunyikan `hide`
+  // (plafon, lantai atas) dan menahan kamera di dalam ruangan selama penjelajah berada di dalamnya.
+  // Label papan di dalam ruangan tidak terhalang dinding (sprite tanpa uji kedalaman), jadi dikumpulkan di grup
+  // `dalam` yang hanya tampil selama penjelajah berada di ruangan itu (lihat inLabel).
+  let curDalam = g;
+  const interior = (it) => {
+    const dalam = new THREE.Group(); dalam.userData.dalam = true; dalam.visible = false; g.add(dalam);
+    curDalam = dalam;
+    if (ctx.interiors) ctx.interiors.push({ ...it, x: f.x + it.x, z: f.z + it.z, show: [dalam] });
+    return dalam;
+  };
+  const inLabel = (...a) => { let l; into(curDalam, () => { l = label(...a); }); return l; };
+  const glassMat = (color = '#bfefff', opacity = 0.28) => new THREE.MeshToonMaterial({
+    color,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  // Kusen, ambang atas, dan dua daun pintu yang terbuka ke dalam (rapat di sisi kusen, tidak menghalangi).
+  // along: arah dinding ('x' atau 'z'); out: +1/−1 arah luar dinding.
+  const doorway = (cx, cz, along, out, w, h, t, wood, leaf, text) => {
+    const X = along === 'x';
+    [-1, 1].forEach((s) => {
+      if (X) box(0.3, h, t + 0.2, cx + s * (w / 2 + 0.15), h / 2, cz, wood);
+      else box(t + 0.2, h, 0.3, cx, h / 2, cz + s * (w / 2 + 0.15), wood);
+      const lw = w / 2 - 0.1;
+      const ix = X ? cx + s * (w / 2 - 0.08) : cx - out * (t / 2 + lw / 2);
+      const iz = X ? cz - out * (t / 2 + lw / 2) : cz + s * (w / 2 - 0.08);
+      box(X ? 0.1 : lw, h - 0.15, X ? lw : 0.1, ix, (h - 0.15) / 2, iz, leaf);
+      // panel ukir & gagang emas di daun pintu
+      box(X ? 0.12 : lw * 0.6, h * 0.35, X ? lw * 0.6 : 0.12, ix, h * 0.62, iz, shade(leaf, 1.18));
+      box(X ? 0.12 : lw * 0.6, h * 0.22, X ? lw * 0.6 : 0.12, ix, h * 0.24, iz, shade(leaf, 1.18));
+    });
+    if (X) box(w + 0.9, 0.35, t + 0.25, cx, h + 0.17, cz, wood);
+    else box(t + 0.25, 0.35, w + 0.9, cx, h + 0.17, cz, wood);
+    const mat = put(new THREE.Mesh(new THREE.PlaneGeometry(X ? w : 1.4, X ? 1.4 : w), toon('#b5532f')), X ? cx : cx + out * (t / 2 + 0.8), 0.045, X ? cz + out * (t / 2 + 0.8) : cz);
+    mat.rotation.x = -Math.PI / 2; mat.castShadow = false;
+    if (text) label(text, X ? cx : cx + out * (t / 2 + 0.1), h + 0.7, X ? cz + out * (t / 2 + 0.1) : cz, 0.016);
+  };
+  // Ruang persegi berdinding: doors = [{ side: 's'|'n'|'e'|'w', at: geser dari tengah sisi, w, h, label }].
+  // Mengembalikan grup plafon/atap yang disembunyikan saat penjelajah di dalam (isi dengan into()).
+  const room = ({
+    x, z, w, d, h, doors = [], wall = '#f6ead2', floor = '#e9d3a8', wood = '#8a5a35', leaf = '#a0683e',
+    t = 0.4, ceil = wall, camY, name, cutaway = false
+  }) => {
+    const atas = new THREE.Group(); atas.userData.atap = true; g.add(atas);
+    [['s', 'x', z + d / 2, 1, w + t], ['n', 'x', z - d / 2, -1, w + t], ['e', 'z', x + w / 2, 1, d - t], ['w', 'z', x - w / 2, -1, d - t]]
+      .forEach(([side, along, pos, out, len]) => {
+        const base = along === 'x' ? x : z;
+        const seg = (a, b, y0, y1, hard) => {
+          if (b - a < 0.05 || y1 - y0 < 0.05) return;
+          const c = base + (a + b) / 2;
+          if (along === 'x') box(b - a, y1 - y0, t, c, (y0 + y1) / 2, pos, wall, { hard });
+          else box(t, y1 - y0, b - a, pos, (y0 + y1) / 2, c, wall, { hard });
+        };
+        let cur = -len / 2;
+        doors.filter((o) => o.side === side).sort((a, b) => a.at - b.at).forEach((o) => {
+          const dh = o.h || 3.2;
+          seg(cur, o.at - o.w / 2, 0, h, true);
+          seg(o.at - o.w / 2, o.at + o.w / 2, dh, h, false);
+          doorway(along === 'x' ? base + o.at : pos, along === 'x' ? pos : base + o.at, along, out, o.w, dh, t, wood, leaf, o.label);
+          cur = o.at + o.w / 2;
+        });
+        seg(cur, len / 2, 0, h, true);
+      });
+    const fl = put(new THREE.Mesh(new THREE.PlaneGeometry(w - t, d - t), toon(floor)), x, 0.035, z);
+    fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+    into(atas, () => box(w + t, 0.3, d + t, x, h + 0.15, z, ceil));
+    interior({ x, z, hw: w / 2 - t / 2, hd: d / 2 - t / 2, y1: h, camY: camY ?? h - 0.3, hide: [atas], name, cutaway });
+    return atas;
+  };
+  // Ruang bulat (batang pohon, menara): cangkang silinder terbuka dengan bukaan pintu menghadap selatan (+z).
+  // r0 jari-jari di lantai, r1 di ketinggian h. Dinding padat dicatat sebagai n ruas berputar.
+  const roundRoom = ({ x, z, r0, r1, h, dh = 3.4, dw = 3, color, floor, wood = '#8a5a35', n = 28, camY, name }) => {
+    const rAt = (y) => r0 + (r1 - r0) * (y / h);
+    const half = dw / 2 / r0;
+    const mat = toon(color, { side: THREE.DoubleSide });
+    put(new THREE.Mesh(new THREE.CylinderGeometry(rAt(dh), r0, dh, n * 2, 1, true, half, Math.PI * 2 - half * 2), mat), x, dh / 2, z);
+    put(new THREE.Mesh(new THREE.CylinderGeometry(r1, rAt(dh), h - dh, n * 2, 1, true), mat), x, dh + (h - dh) / 2, z);
+    for (let k = 0; k < n; k += 1) {
+      const a = ((k + 0.5) / n) * Math.PI * 2;
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < half) continue; // bukaan pintu
+      const r = r0 - 0.15;
+      solid({ x: x + Math.sin(a) * r, z: z + Math.cos(a) * r, hw: (Math.PI * r0 / n) * 1.08, hd: 0.35, y0: 0, top: h, rot: a });
+    }
+    // kusen pintu
+    const fz = z + Math.cos(half) * r0;
+    [-1, 1].forEach((s) => box(0.35, dh, 0.9, x + s * Math.sin(half) * r0, dh / 2, fz, wood, { rot: s * half }));
+    box(dw + 0.9, 0.45, 0.9, x, dh + 0.22, fz, wood);
+    const fl = put(new THREE.Mesh(new THREE.CircleGeometry(r0 - 0.05, 40), toon(floor)), x, 0.035, z);
+    fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+    const ce = put(new THREE.Mesh(new THREE.CircleGeometry(r1, 40), toon(shade(color, 0.85), { side: THREE.DoubleSide })), x, h, z);
+    ce.rotation.x = Math.PI / 2; ce.castShadow = false;
+    interior({ x, z, round: true, hw: r0 - 0.8, hd: r0 - 0.8, y1: h, camY: camY ?? Math.min(h - 0.5, 7), hide: [], name });
+  };
+  // Bulatan "piring" Isi Piringku: makanan pokok, lauk, sayur, buah (seperempat lingkaran tiap bagian).
+  const plate = (x, y, z, r = 0.32) => {
+    const p = put(new THREE.Mesh(new THREE.CylinderGeometry(r * 1.12, r, 0.05, 18), toon('#ffffff')), x, y, z);
+    p.castShadow = false;
+    ['#f6efd8', '#c9773a', '#5fb35a', '#f5a623'].forEach((c, k) => {
+      const s = put(new THREE.Mesh(new THREE.CircleGeometry(r * 0.92, 10, k * Math.PI / 2 + 0.05, Math.PI / 2 - 0.1), toon(c)), x, y + 0.03, z);
+      s.rotation.x = -Math.PI / 2; s.castShadow = false;
+    });
+  };
+  // Lampu gantung dengan cahaya hangat (emisif, tanpa sumber cahaya sungguhan agar shader tidak dikompilasi ulang).
+  const lamp = (x, y, z, c = '#ffe9a8') => {
+    cyl(0.02, 0.02, 0.9, x, y + 0.45, z, '#3a3a3a', { seg: 4 });
+    const s = put(new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.4, 12, 1, true), toon('#2f7f8c', { side: THREE.DoubleSide })), x, y, z);
+    s.castShadow = false;
+    sph(0.18, x, y - 0.12, z, c, glow('#ffd54f', 1.1)).castShadow = false;
+  };
+  const plant = (x, z, s = 1) => {
+    cyl(0.35 * s, 0.25 * s, 0.6 * s, x, 0.3 * s, z, '#b5532f', { seg: 10 });
+    sph(0.6 * s, x, 0.95 * s, z, '#4fae5e');
+    sph(0.42 * s, x + 0.25 * s, 1.35 * s, z - 0.1 * s, '#68c26a');
   };
 
   // ---------- Pelataran bersama ----------
@@ -219,7 +343,16 @@ export function buildPostLandmark(g, id, ctx) {
     low,
     rand,
     updates,
-    ctx
+    ctx,
+    into,
+    room,
+    roundRoom,
+    glassMat,
+    plate,
+    lamp,
+    plant,
+    interior,
+    inLabel
   }) : 10;
   return {
     top,
@@ -232,23 +365,100 @@ function shade(c, k) { return `#${new THREE.Color(c).multiplyScalar(k).getHexStr
 // ---------- Bangunan utama tiap pos ----------
 const HEROES = {
   // Pos 1 · Kantin Nusantara
-  1({ g, box, cyl, sph, put, stairs, label, portalDisc, glow, low, rand }) {
+  1({ g, box, cyl, sph, put, stairs, label, portalDisc, glow, low, rand, into, room, plate, lamp, plant, glassMat, inLabel }) {
     const z0 = -42;
-    box(46, 12, 16, 0, 6, z0, '#f6ead2', { hard: true });
-    box(46.4, 1.1, 16.4, 0, 4.7, z0, '#f08a3c');
-    box(46.6, 0.5, 16.6, 0, 12.1, z0, '#4f6d6b');
-    // Jendela: kaca toko di lantai dasar dan deretan jendela di lantai atas.
+    const H0 = 4.6; // lantai dasar berongga: ruang makan yang bisa dimasuki lewat dua pintu depan
+    const atas = room({
+      x: 0,
+      z: z0,
+      w: 46,
+      d: 16,
+      h: H0,
+      wall: '#f6ead2',
+      floor: '#f1dcb2',
+      ceil: '#e8d9b8',
+      doors: [{ side: 's', at: -15.5, w: 3, h: 3.3, label: 'MASUK' }, { side: 's', at: 15.5, w: 3, h: 3.3, label: 'MASUK' }],
+      camY: 9,
+      cutaway: true,
+      name: 'Kantin Nusantara'
+    });
     const pane = toonPane();
-    if (low) {
-      put(new THREE.Mesh(new THREE.BoxGeometry(42, 2.6, 0.1), pane), 0, 2.4, z0 + 8.06);
-      put(new THREE.Mesh(new THREE.BoxGeometry(42, 2.4, 0.1), pane), 0, 8, z0 + 8.06);
-    } else {
-      for (let i = 0; i < 9; i += 1) {
-        put(new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.8, 0.1), pane), -20 + i * 5, 2.3, z0 + 8.06);
-        put(new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.4, 0.1), pane), -20 + i * 5, 8, z0 + 8.06);
-        box(0.5, 12, 0.3, -22.5 + i * 5, 6, z0 + 8.1, '#e8d9b8');
-      }
+    // Kaca toko lantai dasar (tidak di depan pintu) dan tiang hias.
+    for (let i = 0; i < 9; i += 1) {
+      const x = -20 + i * 5;
+      if (Math.abs(Math.abs(x) - 15.5) > 2) put(new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.4, 0.1), pane), x, 2.2, z0 + 8.26);
+      box(0.5, H0, 0.3, -22.5 + i * 5, H0 / 2, z0 + 8.3, '#e8d9b8');
     }
+    // Lantai atas, pita oranye, dan taman atap: disembunyikan saat penjelajah di dalam ruang makan.
+    into(atas, () => {
+      const hu = 12 - H0 - 0.3;
+      box(46, hu, 16, 0, H0 + 0.3 + hu / 2, z0, '#f6ead2');
+      box(46.4, 1.1, 16.4, 0, H0 + 0.6, z0, '#f08a3c');
+      box(46.6, 0.5, 16.6, 0, 12.1, z0, '#4f6d6b');
+      if (low) put(new THREE.Mesh(new THREE.BoxGeometry(42, 2.4, 0.1), pane), 0, 8, z0 + 8.06);
+      else for (let i = 0; i < 9; i += 1) {
+        put(new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.4, 0.1), pane), -20 + i * 5, 8, z0 + 8.06);
+        box(0.5, 12 - H0, 0.3, -22.5 + i * 5, (12 + H0) / 2, z0 + 8.1, '#e8d9b8');
+      }
+    });
+
+    // ---- Isi ruang makan ----
+    // Etalase lauk di dinding belakang: alas kayu, kaca, dan nampan hidangan Nusantara.
+    box(24, 1, 1.6, 0, 0.5, z0 - 6.6, '#a0683e', { hard: true });
+    box(24.2, 0.12, 1.7, 0, 1.06, z0 - 6.6, '#f5b72b');
+    const vitrine = put(new THREE.Mesh(new THREE.BoxGeometry(24, 0.8, 1.4), glassMat('#d8f6ff', 0.22)), 0, 1.52, z0 - 6.6);
+    vitrine.castShadow = false;
+    const dishes = ['#f6efd8', '#5fb35a', '#d9b26a', '#c9773a', '#ffd54f', '#f5a623', '#f3e3b0', '#e9a23b'];
+    dishes.forEach((c, i) => {
+      const x = -10.5 + i * 3;
+      box(2.4, 0.08, 1, x, 1.16, z0 - 6.6, '#d9d9d9');
+      for (let k = 0; k < (low ? 1 : 3); k += 1) sph(0.3, x - 0.7 + k * 0.7, 1.3, z0 - 6.6, c).scale.y = 0.55;
+    });
+    // Tumpeng mini di atas etalase.
+    cyl(0.9, 0.9, 0.1, 0, 2.0, z0 - 6.6, '#7cc95a', { seg: 16 });
+    cyl(0.05, 0.6, 1.1, 0, 2.6, z0 - 6.6, '#ffd54f', { seg: 14 });
+    // Papan menu & poster Isi Piringku di dinding belakang.
+    box(9, 2, 0.12, -8, 3.3, z0 - 7.72, '#2f4f3f');
+    for (let k = 0; k < 4; k += 1) box(6.5 - (k % 2) * 1.6, 0.14, 0.04, -8.6 + (k % 2) * 0.8, 3.55 - k * 0.38, z0 - 7.64, '#f6ead2');
+    inLabel('MENU HARI INI', -8, 4.05, z0 - 7.55, 0.022, '#2f4f3f');
+    const poster = put(new THREE.Mesh(new THREE.CircleGeometry(1.15, 28), toon('#ffffff')), 8, 3.2, z0 - 7.74);
+    poster.castShadow = false;
+    ['#f6efd8', '#c9773a', '#5fb35a', '#f5a623'].forEach((c, k) => {
+      const s = put(new THREE.Mesh(new THREE.CircleGeometry(1, 12, k * Math.PI / 2 + 0.05, Math.PI / 2 - 0.1), toon(c)), 8, 3.2, z0 - 7.7);
+      s.castShadow = false;
+    });
+    inLabel('ISI PIRINGKU', 8, 4.6, z0 - 7.6, 0.02);
+    // Wastafel cuci tangan & dispenser air minum (sudut barat), kasir (sudut timur).
+    box(2.4, 0.9, 0.8, -17.5, 0.45, z0 - 7.2, '#ffffff', { hard: true });
+    cyl(0.45, 0.35, 0.2, -17.5, 0.95, z0 - 7.2, '#cfe9ef', { seg: 14 });
+    cyl(0.05, 0.05, 0.5, -17.5, 1.2, z0 - 7.6, '#c9d3cf', { seg: 6 });
+    box(1.4, 1, 0.06, -17.5, 2.2, z0 - 7.74, '#bfefff');
+    inLabel('CUCI TANGAN', -17.5, 3.1, z0 - 7.6, 0.018, '#1d6b74');
+    box(0.7, 1.1, 0.7, -21, 0.55, z0 - 7.1, '#e8eef0', { hard: true });
+    sph(0.42, -21, 1.5, z0 - 7.1, '#7fd3f0').scale.y = 1.25;
+    box(3, 1.1, 1, 18, 0.55, z0 - 7, '#c08a4a', { hard: true });
+    box(0.9, 0.5, 0.6, 17.4, 1.35, z0 - 7, '#4f6d6b');
+    box(0.7, 0.05, 0.5, 17.4, 1.63, z0 - 6.9, '#68dce7');
+    inLabel('KASIR', 18, 2.6, z0 - 7, 0.022);
+    // Meja makan panjang dengan bangku, piring Isi Piringku, dan gelas.
+    [-19, -9.5, 0, 9.5, 19].forEach((x) => [z0 + 2.5, z0 - 2].forEach((z) => {
+      box(3.6, 0.12, 1.4, x, 0.82, z, '#c08a4a', { hard: true });
+      [-1.5, 1.5].forEach((dx) => box(0.14, 0.76, 1.1, x + dx, 0.38, z, '#8a5a35'));
+      [-1.05, 1.05].forEach((dz) => box(3.6, 0.1, 0.4, x, 0.47, z + dz, '#a0683e', { hard: true }));
+      [-0.9, 0.9].forEach((dx, k) => {
+        plate(x + dx, 0.9, z + (k ? 0.3 : -0.3));
+        if (!low) cyl(0.08, 0.07, 0.22, x + dx + 0.45, 0.99, z + (k ? 0.3 : -0.3), '#bfefff', { seg: 8 });
+      });
+    }));
+    // Pojok Arsip Menu (dinding barat): lemari arsip dan papan petunjuk detektif.
+    box(0.9, 2, 2.4, -22.25, 1, z0 - 2, '#5a6d6b', { hard: true });
+    for (let k = 0; k < 4; k += 1) box(0.06, 0.38, 2, -21.78, 0.35 + k * 0.48, z0 - 2, '#c9d3cf');
+    box(0.1, 2, 4, -22.74, 2.5, z0 + 3.5, '#c8a27a');
+    for (let k = 0; k < (low ? 4 : 8); k += 1) box(0.06, 0.6, 0.75, -22.66, 1.9 + (k % 2) * 0.9, z0 + 2 + Math.floor(k / 2) * 0.95, ['#ffd17c', '#ff9f91', '#68dce7', '#ffffff'][k % 4]);
+    inLabel('ARSIP MENU', -22.5, 3.8, z0 + 3.5, 0.022);
+    // Lampu gantung & tanaman pot.
+    if (!low) [-14, -4.75, 4.75, 14].forEach((x) => [z0 + 2.5, z0 - 2].forEach((z) => lamp(x, 3.5, z)));
+    plant(-21.7, z0 + 6.7); plant(21.7, z0 + 6.7); plant(-12.6, z0 + 6.7, 0.8); plant(12.6, z0 + 6.7, 0.8);
     // Teras beratap di depan (bisa dilewati di bawahnya) dan meja saji.
     box(46, 0.4, 6, 0, 4.45, z0 + 11, '#c0573a', { hard: true });
     for (let i = 0; i < 6; i += 1) cyl(0.35, 0.35, 4.3, -21 + i * 8.4, 2.15, z0 + 13.6, '#f6ead2', {
@@ -266,24 +476,27 @@ const HEROES = {
     ].forEach((c, i) => box(2.4, 0.25, 1, -8 + i * 3.2, 1.25, z0 + 9.5, c));
     const tempe = createTempe(2.2); tempe.position.set(-9, 1.15, z0 + 9.5); g.add(tempe);
     const papaya = createPapaya(2.2); papaya.position.set(9, 1.12, z0 + 9.5); g.add(papaya);
-    // Taman atap dan tangga ke atap di sisi timur.
-    box(42, 0.3, 13, 0, 12.45, z0, '#7cc95a', { hard: true });
-    [[-14, -3], [-5, 2], [6, -2], [15, 3]].forEach(([x, z], k) => {
-      cyl(0.35, 0.45, 3, x, 14.1, z0 + z, '#8a5f37', { seg: 7 });
-      sph(2 + (k % 2) * 0.6, x, 16.4, z0 + z, k % 2 ? '#4fae5e' : '#68c26a');
+    // Taman atap (bagian dari lantai atas: ikut disembunyikan saat di dalam).
+    into(atas, () => {
+      box(42, 0.3, 13, 0, 12.45, z0, '#7cc95a', { hard: true });
+      [[-14, -3], [-5, 2], [6, -2], [15, 3]].forEach(([x, z], k) => {
+        cyl(0.35, 0.45, 3, x, 14.1, z0 + z, '#8a5f37', { seg: 7 });
+        sph(2 + (k % 2) * 0.6, x, 16.4, z0 + z, k % 2 ? '#4fae5e' : '#68c26a');
+      });
+      for (let i = 0; i < (low ? 0 : 14); i += 1) sph(0.4, -18 + rand() * 36, 12.8, z0 - 5 + rand() * 10, [
+        '#f472b6',
+        '#ffd17c',
+        '#ffffff',
+        '#f59e5b'
+      ][i % 4]);
+      // Papan nama di atap.
+      box(20, 3, 0.6, 0, 15, z0 + 7, '#2f7f8c');
+      label('KANTIN NUSANTARA', 0, 15, z0 + 7.5, 0.06, '#ffffff').renderOrder = 3;
     });
-    for (let i = 0; i < (low ? 0 : 14); i += 1) sph(0.4, -18 + rand() * 36, 12.8, z0 - 5 + rand() * 10, [
-      '#f472b6',
-      '#ffd17c',
-      '#ffffff',
-      '#f59e5b'
-    ][i % 4]);
+    // Tangga ke atap di sisi timur.
     const topY = stairs(25.5, z0 + 18, 0, -1, 3, 25, 0.5, 1, 0, '#d9b07a');
     box(4, 0.4, 3, 25, topY - 0.2, z0 - 8.5, '#d9b07a', { hard: true });
     box(4, topY - 0.4, 0.4, 25, (topY - 0.4) / 2, z0 - 9.8, '#c79a63');
-    // Papan nama di atap.
-    box(20, 3, 0.6, 0, 15, z0 + 7, '#2f7f8c');
-    label('KANTIN NUSANTARA', 0, 15, z0 + 7.5, 0.06, '#ffffff').renderOrder = 3;
     // Portal lengkung bersulur di sisi barat.
     const px = -33; const pz = z0 + 4;
     const arch = put(
@@ -318,7 +531,7 @@ const HEROES = {
   },
 
   // Pos 2 · Pasar & Lab Pencernaan
-  2({ g, box, cyl, sph, put, spiral, deck, label, glow, low, rand }) {
+  2({ g, box, cyl, sph, put, spiral, deck, label, glow, low, rand, room, updates, glassMat }) {
     const z0 = -42;
     // Balai pasar terbuka beratap joglo bertingkat.
     box(42, 0.4, 24, 0, 0.2, z0, '#c79a63', { hard: true }); // lantai balai: dipijak, bukan ditembus
@@ -391,10 +604,79 @@ const HEROES = {
     );
     knot.userData.spin = 0.5;
     [[-4, 2], [4, 2], [0, -4]].forEach(([dx, dz]) => box(2.6, 1, 1.2, lx + dx, 1.5, lz + dz, '#ffffff', { hard: true }));
+    // Kusen pintu kubah (selatan) dan perlengkapan uji makanan di meja lab.
+    [-1.7, 1.7].forEach((dx) => box(0.3, 3, 0.5, lx + dx, 2.5, lz + 7.5, '#ffffff'));
+    box(3.8, 0.3, 0.5, lx, 4.05, lz + 7.5, PALETTE.cyan);
+    // Rak tabung reaksi: Lugol (biru-hitam), Benedict (merah bata), Biuret (ungu), Sudan III (merah), air.
+    box(1.8, 0.12, 0.5, lx - 4, 2.06, lz + 2, '#a0683e');
+    ['#3b2a6b', '#e86b2a', '#8e4bb8', '#d23a3a', '#bfefff'].forEach((c, k) => {
+      const x = lx - 4.7 + k * 0.35;
+      const tube = put(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.6, 8), glassMat('#e8fbff', 0.4)), x, 2.42, lz + 2);
+      tube.castShadow = false;
+      cyl(0.07, 0.07, 0.3, x, 2.27, lz + 2, c, { seg: 8 });
+    });
+    // Mikroskop
+    box(0.7, 0.12, 0.5, lx + 4, 2.06, lz + 2, '#3a3a3a');
+    box(0.18, 0.8, 0.18, lx + 4.2, 2.5, lz + 2, '#3a3a3a');
+    box(0.5, 0.06, 0.4, lx + 3.95, 2.35, lz + 2, '#5a6d6b');
+    const ocular = cyl(0.1, 0.12, 0.7, lx + 3.95, 2.85, lz + 2, '#e2ecea', { seg: 10 });
+    ocular.rotation.z = 0.35;
+    // Botol reagen & cawan petri
+    ['#7a4a24', '#7a4a24', '#2f7f8c', '#7a4a24'].forEach((c, k) => {
+      cyl(0.2, 0.22, 0.55, lx - 0.9 + k * 0.6, 2.27, lz - 4, c, { seg: 10 });
+      cyl(0.08, 0.08, 0.15, lx - 0.9 + k * 0.6, 2.62, lz - 4, '#ffffff', { seg: 8 });
+    });
+    cyl(0.35, 0.35, 0.06, lx + 1.0, 2.03, lz - 3.8, '#e8fbff', { seg: 16 });
+    label('REAGEN', lx, 3.1, lz - 4, 0.02, '#1d6b74');
     label('LAB PENCERNAAN', lx, 10.6, lz, 0.045, '#1d6b74');
     // Menara jam pasar di barat dengan tangga melingkar ke puncak.
     const tx = -28; const tz = z0;
-    box(6, 20, 6, tx, 10, tz, '#f2e2c4', { hard: true });
+    // Lantai dasar menara = Ruang Timbangan Pasar (pintu timur, menghadap balai pasar).
+    room({
+      x: tx,
+      z: tz,
+      w: 6,
+      d: 6,
+      h: 5,
+      t: 0.5,
+      wall: '#f2e2c4',
+      floor: '#b98a55',
+      ceil: '#d9c29a',
+      doors: [{ side: 'e', at: 0, w: 2.2, h: 3, label: 'TIMBANGAN' }],
+      camY: 4.6,
+      name: 'Ruang Timbangan Pasar'
+    });
+    box(6, 14.7, 6, tx, 5.3 + 7.35, tz, '#f2e2c4');
+    // Mekanisme jam: dua roda gigi berputar di dinding barat.
+    [[3.1, 0.1, 1.05, 0.5], [1.9, 1.35, 0.7, -0.75]].forEach(([y, dz, r, speed]) => {
+      const gear = new THREE.Group(); gear.position.set(tx - 2.55, y, tz + dz); gear.rotation.y = Math.PI / 2; g.add(gear);
+      gear.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.12, 6, 24), toon('#c9a227')));
+      for (let k = 0; k < 10; k += 1) {
+        const a = (k / 10) * Math.PI * 2;
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.14), toon('#c9a227'));
+        tooth.position.set(Math.cos(a) * (r + 0.14), Math.sin(a) * (r + 0.14), 0); tooth.rotation.z = a; gear.add(tooth);
+      }
+      [0, Math.PI / 2].forEach((a) => {
+        const sp = new THREE.Mesh(new THREE.BoxGeometry(r * 2, 0.1, 0.08), toon('#8a6a1a')); sp.rotation.z = a; gear.add(sp);
+      });
+      gear.userData.dinamis = true;
+      updates.push((dt) => { gear.rotation.z += dt * speed; });
+    });
+    // Karung beras, jagung, kedelai di dinding utara.
+    [['#f6efd8', -1.5], ['#ffd54f', 0], ['#d9b26a', 1.5]].forEach(([c, dx]) => {
+      cyl(0.45, 0.55, 1, tx + dx, 0.5, tz - 2.1, '#d9c29a', { seg: 10 });
+      sph(0.4, tx + dx, 1.02, tz - 2.1, c).scale.y = 0.4;
+    });
+    // Dacin (timbangan gantung) dan timbangan duduk di dinding selatan.
+    cyl(0.02, 0.02, 1.6, tx + 0.6, 4.2, tz + 1.9, '#3a3a3a', { seg: 4 });
+    box(2, 0.08, 0.08, tx + 0.6, 3.4, tz + 1.9, '#8a5a35');
+    sph(0.18, tx + 1.5, 3.2, tz + 1.9, '#3a3a3a');
+    cyl(0.01, 0.01, 0.8, tx - 0.2, 3, tz + 1.9, '#3a3a3a', { seg: 4 });
+    cyl(0.4, 0.35, 0.1, tx - 0.2, 2.6, tz + 1.9, '#c9a227', { seg: 14 });
+    [['#ff7043', 0], ['#8bc34a', 0.2]].forEach(([c, d]) => sph(0.14, tx - 0.25 + d, 2.73, tz + 1.9, c));
+    box(1, 0.3, 0.8, tx - 1.6, 0.15, tz + 2, '#5a6d6b');
+    cyl(0.3, 0.3, 0.08, tx - 1.6, 0.85, tz + 2.35, '#ffffff', { seg: 16 }).rotation.x = Math.PI / 2;
+    box(0.12, 0.6, 0.12, tx - 1.6, 0.55, tz + 2.3, '#5a6d6b');
     [0, 1, 2, 3].forEach((k) => {
       const a = (k * Math.PI) / 2;
       const c = put(
@@ -427,9 +709,62 @@ const HEROES = {
   },
 
   // Pos 3 · Gerbang Usus Halus (pohon beringin raksasa)
-  3({ g, box, cyl, sph, put, spiral, deck, label, portalDisc, glow, low, rand, updates, ctx }) {
+  3({ g, box, cyl, sph, put, spiral, deck, label, portalDisc, glow, low, rand, updates, ctx, roundRoom, inLabel }) {
     const tx = 0; const tz = -44;
-    cyl(4.2, 7, 34, tx, 17, tz, '#7a5134', { hard: true, seg: 14 });
+    // Pangkal batang berongga = Ruang Vili (masuk lewat gerbang emas); di atas 9 m batang pejal.
+    roundRoom({
+      x: tx,
+      z: tz,
+      r0: 7,
+      r1: 6.26,
+      h: 9,
+      dh: 4.2,
+      dw: 3.2,
+      color: '#7a5134',
+      floor: '#f3b2a6',
+      wood: '#6d4a30',
+      camY: 7,
+      name: 'Ruang Vili'
+    });
+    cyl(4.2, 6.255, 24.98, tx, 9.02 + 12.49, tz, '#7a5134', { seg: 28 });
+    // Isi Ruang Vili: hutan vili (jonjot usus halus) di lantai, kecuali jalur dari pintu ke tengah.
+    const nv = low ? 14 : 34;
+    for (let k = 0; k < nv; k += 1) {
+      const a = (k / nv) * Math.PI * 2 + rand() * 0.15;
+      if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.62) continue;
+      const r = 3.1 + (k % 3) * 0.95 + rand() * 0.3;
+      const hv = 1.1 + rand() * 1.3;
+      const x = tx + Math.sin(a) * r; const z = tz + Math.cos(a) * r;
+      cyl(0.24, 0.32, hv, x, hv / 2, z, '#f08c8c', { seg: 8 });
+      sph(0.3, x, hv, z, '#ff9f91', glow('#ff6f61', 0.25));
+      if (!low && k % 2 === 0) cyl(0.04, 0.04, hv * 0.9, x + 0.12, hv * 0.45, z + 0.12, '#d23a3a', { seg: 4 });
+    }
+    // Lentera dinding (cahaya hangat) agar ruang di dalam batang tetap terang.
+    for (let k = 0; k < 8; k += 1) {
+      const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+      sph(0.3, tx + Math.sin(a) * 6.5, 3.2, tz + Math.cos(a) * 6.5, '#ffe9a8', glow('#ffd54f', 1.2)).castShadow = false;
+    }
+    // Panggung bundar di tengah dan butir nutrien yang naik dari vili ke "pembuluh" (langit-langit):
+    // glukosa (emas), asam amino (biru), asam lemak (kuning pucat).
+    cyl(1.4, 1.5, 0.5, tx, 0.25, tz, '#c9b08a', { hard: true, seg: 20 });
+    cyl(0.5, 0.5, 2.2, tx, 1.6, tz, '#d23a3a', { seg: 12, o: glow('#d23a3a', 0.3) });
+    inLabel('RUANG VILI · tempat sari makanan diserap', tx, 5.6, tz, 0.012);
+    const orbs = new THREE.Group(); orbs.position.set(tx, 0, tz); g.add(orbs);
+    orbs.userData.dinamis = true;
+    const cols = [['#f5b72b', '#e09a2a'], ['#5ec8ff', '#1fa3d3'], ['#fff1a8', '#f5d94f']];
+    const no = low ? 9 : 24;
+    for (let k = 0; k < no; k += 1) {
+      const [c, e] = cols[k % 3];
+      const o = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), toon(c, glow(e, 0.9)));
+      o.userData.k = k; orbs.add(o);
+    }
+    updates.push((dt, t) => orbs.children.forEach((o) => {
+      const k = o.userData.k;
+      const ph = (t * 0.18 + k / no) % 1;
+      const a = k * 2.4 + Math.PI * 0.15;
+      const r = 4 - ph * 2.6;
+      o.position.set(Math.sin(a) * r, 1.5 + ph * 7, Math.cos(a) * r);
+    }));
     // Akar banir yang melebar
     for (let k = 0; k < 7; k += 1) {
       const a = (k / 7) * Math.PI * 2 + 0.3;
@@ -520,12 +855,35 @@ const HEROES = {
   },
 
   // Pos 4 · Kota Terapung (menara sains & bola molekul)
-  4({ g, box, cyl, sph, put, spiral, deck, label, glow, low, rand, updates }) {
+  4({ g, box, cyl, sph, put, spiral, deck, label, glow, low, rand, updates, roundRoom, inLabel }) {
     const tx = 10; const tz = -44;
     let y = 0;
     [[6, 6.4, 12], [5, 5.4, 12], [4.2, 4.6, 12], [3.4, 3.8, 10]].forEach(([rt, rb, h], k) => {
-      cyl(rt, rb, h, tx, y + h / 2, tz, k % 2 ? '#e2ecea' : '#f4f7f6', { hard: true, seg: 24 });
-      cyl(rb + 0.08, rb + 0.08, 0.6, tx, y + 0.4, tz, PALETTE.cyan, { seg: 24, o: glow(PALETTE.cyan, 0.8) });
+      if (k === 0) {
+        // Lantai dasar menara = Ruang Data Sebab-Akibat (pintu selatan).
+        roundRoom({
+          x: tx,
+          z: tz,
+          r0: rb,
+          r1: rb - (rb - rt) * (11.9 / h),
+          h: 11.9,
+          dh: 3.4,
+          dw: 2.9,
+          color: '#f4f7f6',
+          floor: '#d7e4e2',
+          wood: '#2f7f8c',
+          camY: 8,
+          name: 'Ruang Data Sebab-Akibat'
+        });
+        const half = 1.45 / rb;
+        put(new THREE.Mesh(
+          new THREE.CylinderGeometry(rb + 0.08, rb + 0.08, 0.6, 48, 1, true, half, Math.PI * 2 - half * 2),
+          toon(PALETTE.cyan, { ...glow(PALETTE.cyan, 0.8), side: THREE.DoubleSide })
+        ), tx, 0.4, tz);
+      } else {
+        cyl(rt, rb, h, tx, y + h / 2, tz, k % 2 ? '#e2ecea' : '#f4f7f6', { hard: true, seg: 24 });
+        cyl(rb + 0.08, rb + 0.08, 0.6, tx, y + 0.4, tz, PALETTE.cyan, { seg: 24, o: glow(PALETTE.cyan, 0.8) });
+      }
       if (!low) for (let w = 0; w < 8; w += 1) {
         const a = (w / 8) * Math.PI * 2;
         const p = put(
@@ -538,6 +896,46 @@ const HEROES = {
       }
       y += h;
     });
+    // ---- Isi Ruang Data Sebab-Akibat ----
+    // Meja hologram di tengah: kota terapung mini dengan cincin cahaya berputar.
+    cyl(1.6, 1.8, 0.9, tx, 0.45, tz, '#5a6d6b', { hard: true, seg: 20 });
+    cyl(1.5, 1.5, 0.06, tx, 0.93, tz, PALETTE.cyan, { seg: 24, o: glow(PALETTE.cyan, 1) });
+    [[0, 0, 1.1], [0.7, 0.3, 0.7], [-0.6, 0.5, 0.8], [0.2, -0.7, 0.6], [-0.5, -0.5, 0.5]].forEach(([dx, dz, hh]) => {
+      cyl(0.16, 0.2, hh, tx + dx, 0.96 + hh / 2, tz + dz, '#f4f7f6', { seg: 10 });
+      sph(0.09, tx + dx, 0.98 + hh, tz + dz, GOLD, glow(GOLD, 0.8));
+    });
+    const holo = put(new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.04, 6, 40), toon(PALETTE.cyan, glow(PALETTE.cyan, 1))), tx, 1.6, tz);
+    holo.rotation.x = Math.PI / 2; holo.castShadow = false; holo.userData.dinamis = true;
+    updates.push((dt, t) => { holo.position.y = 1.5 + Math.sin(t * 1.2) * 0.35; holo.rotation.y += dt; });
+    inLabel('RUANG DATA SEBAB-AKIBAT', tx, 4.6, tz, 0.014, '#1d6b74');
+    // Layar data di dinding: grafik batang MINGGU 1 vs MINGGU 2 (emisif, terbaca di dalam ruang).
+    [Math.PI, Math.PI * 0.62, -Math.PI * 0.62].forEach((a, i) => {
+      const r = 5.95; const x = tx + Math.sin(a) * r; const z = tz + Math.cos(a) * r;
+      const scr = box(3, 1.9, 0.1, x, 2.6, z, '#123c44', { rot: a, o: glow('#0e3a44', 0.4) });
+      scr.castShadow = false;
+      for (let b = 0; b < 5; b += 1) {
+        const hb = 0.3 + ((b * 7 + i * 3) % 5) * 0.25;
+        const off = -1.1 + b * 0.55;
+        const bx = x - Math.sin(a) * 0.08 + Math.cos(a) * off; const bz = z - Math.cos(a) * 0.08 - Math.sin(a) * off;
+        box(0.22, hb, 0.04, bx, 1.8 + hb / 2, bz, b % 2 ? GOLD : PALETTE.cyan, { rot: a, o: glow(b % 2 ? GOLD : PALETTE.cyan, 0.9) });
+      }
+      // Konsol di bawah layar
+      box(2.6, 1, 0.8, tx + Math.sin(a) * 5.3, 0.5, tz + Math.cos(a) * 5.3, '#5a6d6b', { rot: a, hard: true });
+    });
+    // Kalender "catatan harian" dua minggu (dinding timur-laut) & meja siaran (barat daya).
+    const ca = Math.PI * 0.32; const cr = 5.95;
+    box(2.8, 1.5, 0.08, tx + Math.sin(ca) * cr, 2.4, tz + Math.cos(ca) * cr, '#fff8ea', { rot: ca });
+    for (let d = 0; d < 14; d += 1) {
+      const off = -1.15 + (d % 7) * 0.38; const yy = 2.75 - Math.floor(d / 7) * 0.6;
+      box(0.3, 0.4, 0.04, tx + Math.sin(ca) * (cr - 0.07) + Math.cos(ca) * off, yy, tz + Math.cos(ca) * (cr - 0.07) - Math.sin(ca) * off,
+        d < 7 ? '#ff9f91' : '#9bdc5a', { rot: ca });
+    }
+    const ma = -Math.PI * 0.3;
+    box(1.8, 0.9, 0.9, tx + Math.sin(ma) * 4.9, 0.45, tz + Math.cos(ma) * 4.9, '#c08a4a', { rot: ma, hard: true });
+    cyl(0.03, 0.03, 0.5, tx + Math.sin(ma) * 4.9, 1.15, tz + Math.cos(ma) * 4.9, '#3a3a3a', { seg: 5 });
+    sph(0.12, tx + Math.sin(ma) * 4.9, 1.45, tz + Math.cos(ma) * 4.9, '#3a3a3a');
+    inLabel('SIARAN', tx + Math.sin(ma) * 4.9, 2.1, tz + Math.cos(ma) * 4.9, 0.02, '#e2553f');
+
     cyl(4.4, 4.4, 0.6, tx, y + 0.3, tz, '#f08a3c', { hard: true, seg: 24 });
     cyl(0.25, 0.25, 6, tx, y + 3.5, tz, '#c9d3cf', { seg: 6 });
     const beaconLight = sph(0.6, tx, y + 6.8, tz, GOLD, glow(GOLD, 1.2)); beaconLight.userData.blink = true;
@@ -635,13 +1033,56 @@ const HEROES = {
   },
 
   // Pos 5 · Studio Iklan (ruang riset raksasa)
-  5({ g, box, cyl, sph, put, stairs, label, glow, low, rand, updates }) {
+  5({ g, box, cyl, sph, put, stairs, label, glow, low, rand, updates, solid, glassMat, interior, lamp, inLabel }) {
     const z0 = -42;
     box(36, 0.3, 20, 0, 0.15, z0, '#d9c3a0', { hard: true });
     box(36, 10, 1, 0, 5, z0 - 10, '#f2e8d6', { hard: true });
     [-18, 18].forEach((x) => box(1, 10, 20, x, 5, z0, '#f2e8d6', { hard: true }));
     box(37.4, 0.6, 21.4, 0, 10.3, z0, '#5a6d6b', { hard: true });
     [-17.5, 17.5].forEach((x) => box(1.2, 10, 1.2, x, 5, z0 + 10, '#c79a63', { hard: true }));
+    // Dinding kaca depan dengan pintu geser di tengah (kaca tembus pandang, tetapi padat).
+    const zf = z0 + 10;
+    [-1, 1].forEach((sx) => {
+      const gl = put(new THREE.Mesh(new THREE.BoxGeometry(14.7, 9.7, 0.15), glassMat('#cdf3ff', 0.22)), sx * 9.55, 5.15, zf);
+      gl.castShadow = false;
+      solid({ x: sx * 9.55, z: zf, hw: 7.35, hd: 0.12, y0: 0, top: 10 });
+      box(0.3, 3.6, 0.4, sx * 2.35, 2.1, zf, '#2f7f8c');
+      const sl = put(new THREE.Mesh(new THREE.BoxGeometry(2, 3.3, 0.08), glassMat('#bfefff', 0.32)), sx * 3.4, 1.95, zf - 0.22);
+      sl.castShadow = false;
+    });
+    box(5.1, 0.35, 0.4, 0, 3.95, zf, '#2f7f8c');
+    const gt = put(new THREE.Mesh(new THREE.BoxGeometry(4.4, 5.9, 0.15), glassMat('#cdf3ff', 0.22)), 0, 7.05, zf);
+    gt.castShadow = false;
+    label('PINTU STUDIO', 0, 4.6, zf + 0.3, 0.026, '#1d6b74');
+    interior({ x: 0, z: z0, hw: 17.2, hd: 9.4, y1: 10, camY: 9.3, hide: [], name: 'Studio Iklan' });
+    // Kamera di atas tripod, lampu sorot, meja produk "iklan", dan monitor siaran.
+    const cz = z0 + 5;
+    [0, 2.1, 4.2].forEach((a) => {
+      const leg = cyl(0.04, 0.04, 1.7, Math.sin(a) * 0.35, 0.8, cz + Math.cos(a) * 0.35, '#3a3a3a', { seg: 5 });
+      leg.rotation.set(Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22);
+    });
+    box(0.9, 0.6, 0.6, 0, 1.85, cz, '#3a3a3a');
+    const lensC = cyl(0.22, 0.26, 0.5, 0, 1.85, cz - 0.5, '#1d2b2f', { seg: 12 }); lensC.rotation.x = Math.PI / 2;
+    const rec = sph(0.07, 0.35, 2.2, cz + 0.25, '#e2553f', glow('#e2553f', 1.2)); rec.userData.dinamis = true;
+    updates.push((dt, t) => { rec.visible = Math.sin(t * 4) > 0; });
+    [-7, 7].forEach((x) => {
+      cyl(0.06, 0.08, 3, x, 1.5, z0 + 3, '#3a3a3a', { seg: 6 });
+      const head = put(new THREE.Mesh(new THREE.ConeGeometry(0.7, 1, 12, 1, true), toon('#2b2b2b', { side: THREE.DoubleSide })), x, 3.2, z0 + 3);
+      head.rotation.x = -1.9; head.rotation.z = x > 0 ? 0.5 : -0.5; head.castShadow = false;
+      sph(0.35, x, 3.1, z0 + 2.8, '#fff6cf', glow('#ffe08a', 1.2)).castShadow = false;
+    });
+    box(4.4, 0.9, 1.6, 9, 0.75, z0 + 2, '#f2e8d6', { hard: true });
+    [['#e2553f', 'A'], ['#f5a623', 'B'], ['#2fa36b', 'C']].forEach(([c], k) => {
+      const x = 7.6 + k * 1.4;
+      cyl(0.3, 0.3, 1, x, 1.7, z0 + 2, c, { seg: 12 });
+      cyl(0.31, 0.31, 0.35, x, 1.7, z0 + 2, '#ffffff', { seg: 12 });
+      cyl(0.12, 0.2, 0.3, x, 2.35, z0 + 2, c, { seg: 10 });
+    });
+    inLabel('MENU A · B · C — klaim? cek buktinya!', 9, 3.1, z0 + 2, 0.022);
+    box(0.3, 1.6, 0.3, -9, 0.95, z0 + 2.5, '#3a3a3a');
+    const tv = box(3.2, 1.9, 0.15, -9, 2.6, z0 + 2.5, '#123c44', { o: glow('#1fa3d3', 0.35) }); tv.castShadow = false;
+    inLabel('IKLAN: "ENERGI TINGGI = SEHAT?"', -9, 2.6, z0 + 2.62, 0.018, '#e2553f');
+    if (!low) [-8, 0, 8].forEach((x) => lamp(x, 8.6, z0 - 2));
     // Meja kerja raksasa, kertas, lampu meja
     box(14, 1, 5, 0, 0.8, z0 - 2, '#a0683e', { hard: true });
     for (let i = 0; i < (low ? 5 : 12); i += 1) {
@@ -735,7 +1176,7 @@ const HEROES = {
   },
 
   // Pos 6 · Dapur Juara (pendopo dapur joglo & portal daun emas)
-  6({ g, box, cyl, sph, put, label, portalDisc, glow, low, rand, updates }) {
+  6({ g, box, cyl, sph, put, label, portalDisc, glow, low, rand, updates, room, into, plate, inLabel }) {
     const z0 = -42;
     box(34, 1, 22, 0, 0.5, z0, '#b8a07a', { hard: true });
     for (let i = 0; i < 4; i += 1) for (let j = 0; j < 4; j += 1) cyl(0.5, 0.55, 7, -15 + i * 10, 4.5, z0 - 9 + j * 6, '#7a4a2a', {
@@ -783,6 +1224,58 @@ const HEROES = {
     box(12, 0.25, 2.2, 0, 1.95, z0 + 1, '#c08a4a', { hard: true });
     [-5.5, 5.5].forEach((x) => box(0.3, 0.9, 1.8, x, 1.45, z0 + 1, '#8a5a35', { hard: true }));
     ['#ffd17c', '#9bdc5a', '#e9d8a6', '#ff9f43', '#f5f0e6'].forEach((c, i) => sph(0.4, -4 + i * 2, 2.35, z0 + 1, c));
+    [-5, 5].forEach((x) => plate(x, 2.1, z0 + 1, 0.4));
+    // Rak bumbu di pendopo (dekat tungku barat): kunyit, jahe, cabai, bawang, garam, gula aren.
+    [-16, -12.5].forEach((x) => box(0.15, 2.8, 0.6, x, 2.4, z0 - 9.6, '#7a4a2a'));
+    [1.9, 2.8, 3.7].forEach((yy, r) => {
+      box(3.6, 0.08, 0.6, -14.25, yy, z0 - 9.6, '#a0683e');
+      for (let k = 0; k < 5; k += 1) cyl(0.17, 0.17, 0.35, -15.6 + k * 0.68, yy + 0.22, z0 - 9.6,
+        ['#f5a623', '#d9b26a', '#e2553f', '#f3e3b0', '#ffffff', '#7a4a24'][(k + r) % 6], { seg: 8 });
+    });
+    label('RAK BUMBU', -14.25, 4.4, z0 - 9.3, 0.02);
+
+    // Lumbung bahan lokal (barat laut): berpintu, isinya rak bahan, karung beras, jagung & cabai gantung.
+    const bx = -31; const bz = z0 - 13;
+    const roofL = room({
+      x: bx,
+      z: bz,
+      w: 8,
+      d: 7,
+      h: 3.6,
+      wall: '#c08a4a',
+      floor: '#b98a55',
+      ceil: '#8a5a35',
+      wood: '#6d4a30',
+      leaf: '#8a5a35',
+      doors: [{ side: 's', at: 0, w: 2.2, h: 2.8, label: 'LUMBUNG BAHAN' }],
+      camY: 6,
+      cutaway: true,
+      name: 'Lumbung Bahan Lokal'
+    });
+    into(roofL, () => {
+      const rf = put(new THREE.Mesh(new THREE.ConeGeometry(6.6, 3.4, 4), toon('#73301f')), bx, 3.9 + 1.7, bz);
+      rf.rotation.y = Math.PI / 4; rf.scale.set(1, 1, 0.85);
+    });
+    [0.8, 1.6, 2.4].forEach((yy, r) => {
+      box(6, 0.08, 0.8, bx, yy, bz - 2.9, '#a0683e');
+      for (let k = 0; k < (low ? 3 : 7); k += 1) {
+        const x = bx - 2.6 + k * (low ? 2.6 : 0.87);
+        if (r === 0) sph(0.22, x, yy + 0.22, bz - 2.9, '#f6efd8'); // telur
+        else if (r === 1) cyl(0.2, 0.2, 0.42, x, yy + 0.25, bz - 2.9, ['#f5a623', '#e2553f', '#5fb35a'][k % 3], { seg: 8 }); // stoples
+        else sph(0.26, x, yy + 0.24, bz - 2.9, ['#ff7043', '#8bc34a', '#ffd54f'][k % 3]); // buah & umbi
+      }
+    });
+    [-1, 1].forEach((sx) => box(0.12, 2.6, 0.8, bx + sx * 3.05, 1.3, bz - 2.9, '#7a4a2a'));
+    [[-3, 1.8], [-3, 0.6], [3, 1.2]].forEach(([dx, dz]) => {
+      cyl(0.45, 0.55, 1, bx + dx, 0.5, bz + dz, '#d9c29a', { seg: 10 });
+      sph(0.4, bx + dx, 1.02, bz + dz, '#f6efd8').scale.y = 0.4;
+    });
+    if (!low) for (let k = 0; k < 5; k += 1) {
+      const x = bx - 2 + k;
+      cyl(0.015, 0.015, 0.6, x, 3.2, bz - 0.5, '#3a3a3a', { seg: 4 });
+      cyl(0.12, 0.08, 0.6, x, 2.65, bz - 0.5, k % 2 ? '#e2553f' : '#ffd54f', { seg: 6 });
+    }
+    inLabel('GUDANG BAHAN LOKAL', bx, 2.9, bz - 3.2, 0.02);
     // Portal daun emas di atas undakan batu (timur)
     const px = 28; const pz = z0 + 6;
     [[11, 0.6], [8, 1.2], [5, 1.8]].forEach(([s, top]) => box(s, top, s, px, top / 2, pz, '#c9b08a', { hard: true }));

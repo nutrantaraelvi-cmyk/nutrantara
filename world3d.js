@@ -127,6 +127,46 @@ const inWater = (x, z) => terrainH(x, z) < WATER_Y + 0.1;
 // kaki (anak tangga), berdiri di atasnya, dan bisa lewat di bawahnya (teras, anak tangga melayang).
 const solids = [];
 const BODY_H = 1.6;
+// Ruang dalam gedung (landmarks.js, sejak 2.4): { x, z, hw, hd, round?, y1, camY, hide, show: [Object3D], name }.
+// Selama penjelajah di dalam: bagian `hide` (plafon, lantai atas, atap) disembunyikan, `show` (label papan di
+// dalam, yang tembus dinding) ditampilkan, dan kamera ditahan di dalam
+// ruangan, sehingga dinding tidak menutupi pandangan.
+const interiors = [];
+let insideRoom = null;
+function roomAt(x, z, h) {
+  return interiors.find((r) => h < r.y1 - 0.4 && (r.round
+    ? Math.hypot(x - r.x, z - r.z) < r.hw + 0.3
+    : Math.abs(x - r.x) < r.hw + 0.2 && Math.abs(z - r.z) < r.hd + 0.2)) || null;
+}
+function updateInterior() {
+  const r = mode === 'play' ? roomAt(self.x, self.z, self.h) : null;
+  if (r === insideRoom) return;
+  if (insideRoom) {
+    insideRoom.hide.forEach((o) => { o.visible = true; });
+    (insideRoom.show || []).forEach((o) => { o.visible = false; });
+  }
+  if (r) {
+    r.hide.forEach((o) => { o.visible = false; });
+    (r.show || []).forEach((o) => { o.visible = true; });
+  }
+  insideRoom = r;
+}
+/** Tahan kamera di dalam ruangan: jaraknya dipendekkan sepanjang arah pandang (bukan digeser ke dinding),
+ * sehingga sudut pandang tetap sama dan kamera mendekat ke penjelajah seperti terhalang dinding. */
+function clampToRoom(pos, target, r) {
+  const m = 0.5;
+  const fits = (x, y, z) => y <= r.camY && (r.round
+    ? Math.hypot(x - r.x, z - r.z) <= r.hw + 0.4 - m
+    : Math.abs(x - r.x) <= r.hw - m && Math.abs(z - r.z) <= r.hd - m);
+  if (fits(pos.x, pos.y, pos.z)) return;
+  let lo = 0; let hi = 1;
+  for (let k = 0; k < 12; k += 1) {
+    const t = (lo + hi) / 2;
+    if (fits(target.x + (pos.x - target.x) * t, target.y + (pos.y - target.y) * t, target.z + (pos.z - target.z) * t)) lo = t;
+    else hi = t;
+  }
+  pos.lerpVectors(target, pos, Math.max(lo, 0.12));
+}
 const SOLID_PAD = 0.4; // jari-jari badan penjelajah
 function solidHit(s, x, z, pad = SOLID_PAD) {
   const dx = x - s.x; const dz = z - s.z;
@@ -1242,7 +1282,7 @@ function buildLandmark(id) {
   const f = frame(id);
   const g = new THREE.Group();
   if (W.isPost(id)) {
-    const lm = buildPostLandmark(g, id, { f, gfx, solids, waterfall: () => {
+    const lm = buildPostLandmark(g, id, { f, gfx, solids, interiors, waterfall: () => {
       const t = waterfallTexture();
       waterfalls.push(t);
       return t;
@@ -3586,6 +3626,7 @@ function updatePlay(dt) {
 
   updateShards(dt);
   updateNearby();
+  updateInterior();
   updateCamera(dt);
   drawMinimap();
 }
@@ -3951,6 +3992,9 @@ function updateCamera(dt) {
       if (lineY < g) pos.y = target.y + (g - target.y) / k;
     }
   }
+  // Di dalam gedung: kamera tetap di dalam ruangan agar dinding tidak menutupi penjelajah.
+  // Ruang beratap terbuka (cutaway: atap ikut disembunyikan) boleh dilihat dari atas di mode Isometrik.
+  if (insideRoom && camMode !== 'fp' && !(camMode === 'iso' && insideRoom.cutaway)) clampToRoom(pos, target, insideRoom);
   // Setelah ganti mode (atau mendarat), kamera berpindah halus ke posisi barunya.
   if (camCtl.blend > 0) {
     camCtl.blend -= dt;
@@ -4294,6 +4338,7 @@ function frameLoop() {
     updateWeatherHud();
   }
   pollGamepad(dt);
+  if (mode !== 'play' && insideRoom) updateInterior();
   if (mode === 'overview') updateOverview(dt);
   else if (mode === 'drop') updateDrop(dt);
   else if (mode === 'play') updatePlay(dt);
@@ -4319,7 +4364,8 @@ function frameLoop() {
     camera,
     fogNear: viewFog.near,
     fogFar: viewFog.far,
-    maxFar: blocks ? terrain.radius - 10 : Infinity
+    maxFar: blocks ? terrain.radius - 10 : Infinity,
+    sheltered: Boolean(insideRoom)
   });
   // Sudut pandang (FOV) mengikuti mode kamera; Orang Pertama memakai FOV sebagai zoom.
   const wantFov = mode === 'play' ? camFov() : 50;
@@ -4535,7 +4581,7 @@ window.NutraWorld3D = {
   /** Untuk uji otomatis (QA): akses posisi pemain & interaksi. */
   debug: { get stats() {
     return sceneStats();
-  }, get solids() { return solids.length; }, solidsAt: (x, z, r = 4) => solidsNear(x, z).filter((s) => Math.hypot(s.x - x, s.z - z) < r + Math.max(s.hw, s.hd)),  // Uji jangkauan: bisakah penjelajah berkaki setinggi h melangkah ke (x, z)? → lantai baru, atau null.
+  }, get solids() { return solids.length; }, get interiors() { return interiors.map(({ hide, show, ...r }) => r); }, get insideRoom() { return insideRoom && insideRoom.name; }, solidsAt: (x, z, r = 4) => solidsNear(x, z).filter((s) => Math.hypot(s.x - x, s.z - z) < r + Math.max(s.hw, s.hd)),  // Uji jangkauan: bisakah penjelajah berkaki setinggi h melangkah ke (x, z)? → lantai baru, atau null.
   step: (x, z, h) => {
     if (groundAt(x, z) > h + STEP_UP) return null;
     if (solidsNear(x, z).some((s) => s.top > h + STEP_UP && s.y0 < h + BODY_H && solidHit(s, x, z))) return null;
@@ -4569,8 +4615,15 @@ window.NutraWorld3D = {
       pan: camCtl.pan.length(),
       freeLook: camCtl.freeLook
     };
-  }, interact: () => interact(), get items() {
-    return quests ? quests.items.map(({ kind, pos, row, x, z, reach }) => ({ kind, pos, row, x, z, reach })) : [];
+  }, interact: () => interact(),
+  // Rekaman demo (tools/rekam-demo.js): berjalan ke (x, z) lewat jalur klik-tanah yang sama dengan pemain.
+  walk: (x, z) => {
+    walkTo.point = new THREE.Vector3(x, groundAt(x, z), z);
+    walkTo.lastD = null; walkTo.stuck = 0;
+  }, get walking() { return Boolean(walkTo.point); }, get items() {
+    return quests ? quests.items.map(({ kind, pos, row, x, z, reach, distractor, st, ing }) => ({
+      kind, pos, row, x, z, reach, distractor: Boolean(distractor), st: st ? st.id : null, ing: ing || null
+    })) : [];
   }, get kampung() {
     return kampung ? kampung.targets.map(({ kind, id, item, x, z }) => ({ kind, id, item, x, z })) : [];
   } },

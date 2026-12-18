@@ -481,6 +481,33 @@ async function waitServer() {
           await sleep(300);
         }
         ok(opened === info.items, `Pos ${id}: ${opened}/${info.items} objek misi bisa didekati & dibuka`);
+        // Ruang dalam gedung (2.4): dari luar gedung, penjelajah harus bisa berjalan masuk lewat pintunya
+        // (pencarian jalur berkisi 0,5 m memakai aturan langkah & benda padat yang sama dengan permainan).
+        const rooms = await evaluate(`(() => { const d = NutraWorld3D.debug;
+          return d.interiors.filter((r) => Math.hypot(r.x - d.self.x, r.z - d.self.z) < 400).map((r) => {
+            const S = 0.5; const ni = Math.ceil((r.hw + 7) / S); const nj = Math.ceil((r.hd + 7) / S);
+            const inRoom = (x, z) => (r.round ? Math.hypot(x - r.x, z - r.z) < r.hw - 0.8
+              : Math.abs(x - r.x) < r.hw - 1 && Math.abs(z - r.z) < r.hd - 1);
+            const seen = new Set(); const q = [];
+            for (let i = -ni; i <= ni; i += 1) for (let j = -nj; j <= nj; j += 1) {
+              if (Math.abs(i) !== ni && Math.abs(j) !== nj) continue;
+              const x = r.x + i * S; const z = r.z + j * S; const h = d.step(x, z, d.ground(x, z));
+              if (h !== null) { seen.add(i + ',' + j); q.push([i, j, h]); }
+            }
+            while (q.length) {
+              const [i, j, h] = q.shift();
+              if (inRoom(r.x + i * S, r.z + j * S)) return { name: r.name, ok: true };
+              for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const a = i + di; const b = j + dj;
+                if (Math.abs(a) > ni || Math.abs(b) > nj || seen.has(a + ',' + b)) continue;
+                const nh = d.step(r.x + a * S, r.z + b * S, h);
+                if (nh === null) continue;
+                seen.add(a + ',' + b); q.push([a, b, nh]);
+              }
+            }
+            return { name: r.name, ok: false };
+          }); })()`);
+        ok(rooms.length > 0 && rooms.every((r) => r.ok), `Pos ${id}: ruang dalam bisa dimasuki lewat pintu (${rooms.map((r) => `${r.name} ${r.ok ? '✓' : '✗'}`).join(', ')})`);
         report(`Pos ${id}`);
       }
     }
